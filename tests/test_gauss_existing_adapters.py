@@ -12,8 +12,9 @@ from src.settings import get_gauss_config
 
 def test_existing_stock_provider_uses_delayed_sip_without_second_history_delay():
     provider = AlpacaDataProvider.__new__(AlpacaDataProvider)
+    provider.is_pro_tier = False
     provider.settings = SimpleNamespace(session_runtime=SimpleNamespace(
-        data_profile='FREE_DELAYED', entitlement_boundary_buffer=2))
+        entitlement_boundary_buffer=2))
     provider.stock_historical_client = Mock()
     provider._process_stock_bars = Mock(return_value=pd.DataFrame())
     now = datetime(2026, 9, 8, 15, tzinfo=timezone.utc)

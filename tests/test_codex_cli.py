@@ -3,6 +3,7 @@
 import json
 import os
 import sys
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -388,3 +389,90 @@ def test_quota_app_server_protocol_is_read_only(tmp_path, quota_reader):
         "account/read",
         "account/rateLimits/read",
     ]
+
+
+def test_analysis_serializes_other_analysis_and_quota_poll(monkeypatch, quota_reader):
+    calls = fake_cli(monkeypatch)
+    process_type = codex_cli.subprocess.Popen
+    communicate = process_type.communicate
+    entered = threading.Event()
+    release = threading.Event()
+    results = []
+    errors = []
+
+    def blocked_communicate(self, input=None, timeout=None):
+        if not entered.is_set():
+            entered.set()
+            assert release.wait(2)
+        return communicate(self, input=input, timeout=timeout)
+
+    def analyze():
+        try:
+            results.append(codex_cli.run_codex("fixture", output_type=Review, timeout_seconds=2))
+        except BaseException as error:
+            errors.append(error)
+
+    monkeypatch.setattr(process_type, "communicate", blocked_communicate)
+    worker = threading.Thread(target=analyze)
+    worker.start()
+    try:
+        assert entered.wait(1)
+        with pytest.raises(codex_cli.CodexCLIError, match="CODEX_BUSY"):
+            codex_cli.run_codex("competing analysis", timeout_seconds=0.03)
+        with pytest.raises(codex_cli.CodexCLIError, match="CODEX_BUSY"):
+            quota_reader(timeout_seconds=0.03)
+        assert len(calls) == 1  # Neither contender opened another credential-using process.
+    finally:
+        release.set()
+        worker.join(2)
+    assert not worker.is_alive() and not errors
+    assert results[0].value.decision == "SUPPORT"
+    # Failed contenders do not retain the lock.
+    assert codex_cli.run_codex("next analysis", output_type=Review).value.decision == "SUPPORT"
+
+
+def test_waiting_for_auth_reduces_analysis_time_budget(monkeypatch):
+    fake_cli(monkeypatch)
+    process_type = codex_cli.subprocess.Popen
+    communicate = process_type.communicate
+    entered = threading.Event()
+    release = threading.Event()
+    quota_timeouts = []
+    errors = []
+
+    def blocked_communicate(self, input=None, timeout=None):
+        if threading.current_thread().name == "auth-owner" and not entered.is_set():
+            entered.set()
+            assert release.wait(2)
+        return communicate(self, input=input, timeout=timeout)
+
+    @codex_cli._serialized_auth(default_timeout=20)
+    def read_usage(**kwargs):
+        # These nested checks must reacquire the lock without deadlocking.
+        if threading.current_thread().name == "auth-waiter":
+            quota_timeouts.append(kwargs["timeout_seconds"])
+        return codex_cli._quota({"rateLimits": {"primary": {"usedPercent": 10}}})
+
+    def analyze(timeout):
+        try:
+            codex_cli.run_codex("fixture", output_type=Review, timeout_seconds=timeout)
+        except BaseException as error:
+            errors.append(error)
+
+    monkeypatch.setattr(process_type, "communicate", blocked_communicate)
+    monkeypatch.setattr(codex_cli, "read_codex_usage", read_usage)
+    owner = threading.Thread(target=analyze, args=(2,), name="auth-owner")
+    waiter = threading.Thread(target=analyze, args=(0.5,), name="auth-waiter")
+    owner.start()
+    try:
+        assert entered.wait(1)
+        waiter.start()
+        time.sleep(0.15)
+    finally:
+        release.set()
+        owner.join(2)
+        if waiter.ident is not None:
+            waiter.join(2)
+    assert not owner.is_alive() and not waiter.is_alive() and not errors
+    assert len(quota_timeouts) == 2
+    assert all(0 < timeout < 0.45 for timeout in quota_timeouts)

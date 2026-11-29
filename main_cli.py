@@ -364,6 +364,144 @@ def backtest(
     _print_backtest_results(results)
 
 
+EARNINGS_TAG = "earnings-"
+
+
+def _earnings_account(account: str):
+    """Return (trading client, order engine or None); only paper gets an order engine."""
+    if account == "paper":
+        from src.trade.engine import TradingOptionEngine
+
+        engine = TradingOptionEngine()
+        if not engine.paper_trading:
+            raise RuntimeError("Default ALPACA_* credentials are not a paper account")
+        return engine.api, engine
+    from alpaca.trading.client import TradingClient
+    from src.settings import get_alpaca_live_credentials
+
+    live = get_alpaca_live_credentials()
+    return TradingClient(
+        live.api_key, live.secret_key, paper=False, url_override=live.base_url
+    ), None
+
+
+def _earnings_orders(client, status: str) -> list:
+    """Orders created by earlier earnings-plan runs (tagged entries and their leg exits)."""
+    from alpaca.trading.requests import GetOrdersRequest
+
+    request = GetOrdersRequest(
+        status=status, nested=True, limit=500, after=now_et() - timedelta(days=45)
+    )
+    orders = client.get_orders(request)
+    tagged = [o for o in orders if (o.client_order_id or "").startswith(EARNINGS_TAG)]
+    owned = {leg.symbol for order in tagged for leg in order.legs or []}
+    return tagged + [o for o in orders if o.symbol in owned and o not in tagged]
+
+
+def _execute_earnings_plan(engine, strategy, plan, quantities, budget, pay_spread) -> None:
+    """Cancel stale strategy orders, sell flagged legs at the bid, buy entries near mid."""
+    from alpaca.trading.enums import OrderSide, PositionIntent
+    from alpaca.trading.requests import OptionLegRequest
+
+    for order in _earnings_orders(engine.api, "open"):
+        engine.cancel_order(str(order.id))
+    for item in plan["exits"]:
+        if not item["action"].startswith("SELL"):
+            continue
+        for leg in item["legs"]:
+            bid = strategy.provider.get_option_latest_quote(leg)["bid_price"]
+            if bid <= 0:
+                print(f"EXIT {leg}: no bid, left to expire")
+                continue
+            engine.place_limit_order(leg, quantities[leg], bid, side="sell")
+            print(f"EXIT {leg}: sell {quantities[leg]:.0f} at {bid:.2f}")
+    for item in plan["entries"]:
+        limit = round(item["mid"] + pay_spread * (item["ask"] - item["mid"]), 2)
+        qty = int(budget // (limit * 100))
+        legs = [
+            OptionLegRequest(
+                symbol=item[kind], ratio_qty=1, side=OrderSide.BUY,
+                position_intent=PositionIntent.BUY_TO_OPEN,
+            )
+            for kind in ("call", "put")
+        ]
+        tag = f"{EARNINGS_TAG}{item['symbol']}-{now_et():%Y%m%d%H%M%S}"
+        engine.submit_mleg_limit_order(legs, qty, limit, client_order_id=tag)
+        print(f"ENTRY {item['symbol']}: buy {qty} {item['kind']} at {limit:.2f}")
+
+
+@app.command("earnings-plan")
+def earnings_plan(
+    strategy_param: list[str] | None = typer.Option(
+        None, "--strategy-param", "-p", help="Strategy param override, e.g. max_cost_pct=0.15",
+    ),
+    account: str = typer.Option("live", help="live (plan only) or paper"),
+    capital: float | None = typer.Option(None, help="Capital the strategy may use"),
+    execute: bool = typer.Option(False, help="Place the plan's orders (paper account only)"),
+    pay_spread: float = typer.Option(0.0, help="Share of mid-to-ask paid on entries (0-1)"),
+) -> None:
+    """Print today's pre-earnings plan: exits, then entries. Orders only with --execute."""
+    from rich.text import Text
+    from src.utils.branding import banner, make_console, table
+
+    client, engine = _earnings_account(account)
+    if execute and engine is None:
+        print("--execute is only available with --account paper")
+        raise typer.Exit(1)
+    owned = None
+    if engine is not None:
+        filled = [o for o in _earnings_orders(client, "all") if float(o.filled_qty or 0) > 0]
+        owned = {leg.symbol for order in filled for leg in order.legs or []}
+    equity = capital or float(client.get_account().portfolio_value)
+    positions = []
+    for position in client.get_all_positions():
+        contract = AlpacaDataProvider._parse_option_symbol(position.symbol)
+        if contract and (owned is None or position.symbol in owned):
+            positions.append({
+                "symbol": position.symbol,
+                "underlying": contract["underlying_symbol"],
+                "expiration": contract["expiration_date"],
+                "cost_basis": float(position.cost_basis),
+                "market_value": float(position.market_value),
+                "qty": float(position.qty),
+            })
+    strategy = get_strategy_registry().create(
+        "earnings_straddle", _parse_strategy_params(strategy_param or []) or None
+    )
+    plan = strategy.daily_plan(equity, positions)
+
+    console = make_console()
+    feeds = strategy.provider.get_data_feed_info()["feed_description"]
+    mode = "placing orders" if execute else "no orders"
+    banner(console, "Earnings straddle plan", f"{account} capital ${equity:,.2f} · {mode}")
+    console.print(f"Data: {feeds}", style="dim")
+    exits = table("Open positions", "Underlying", "Action", "P&L", "Value", "Why")
+    for item in plan["exits"]:
+        exits.add_row(
+            Text(item["symbol"]), Text(item["action"]), f"{item['pnl_pct']:+.0%}",
+            f"${item['value']:,.0f}", Text(item["reason"]),
+        )
+    console.print(exits)
+    entries = table(
+        "Entries for today's close (limit at mid)",
+        "Underlying", "Report", "Structure", "Qty", "Mid", "Implied", "Past", "Sell by",
+    )
+    for item in plan["entries"]:
+        entries.add_row(
+            Text(item["symbol"]), Text(item["report"]),
+            Text(f"{item['kind']} {item['call']} / {item['put']}"), str(item["contracts"]),
+            f"${item['mid']:.2f}", f"{item['implied_move']:.1%}", f"{item['hist_move']:.1%}",
+            Text(f"{item['exit_date']} close"),
+        )
+    console.print(entries)
+    for item in plan["skipped"]:
+        console.print(f"skip {item['symbol']}: {item['reason']}", style="dim")
+    if execute:
+        budget = equity * float(strategy.params["max_cost_pct"])
+        quantities = {position["symbol"]: position["qty"] for position in positions}
+        _execute_earnings_plan(engine, strategy, plan, quantities, budget, pay_spread)
+
+
 @app.command("stream-market")
 def stream_market(
     symbols: list[str] | None = typer.Option(

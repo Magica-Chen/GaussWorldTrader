@@ -8,7 +8,7 @@ from typing import Any, Union
 
 from .base import StrategyBase, StrategyMeta
 from .crypto import BTCVolatilityBreakoutStrategy
-from .option import VerticalSpreadStrategy, WheelStrategy
+from .option import EarningsStraddleStrategy, VerticalSpreadStrategy, WheelStrategy
 from .stock import (
     MacroFactorStrategy,
     MeanReversionStrategy,
@@ -91,6 +91,7 @@ class StrategyRegistry:
             "btc_volatility_breakout": BTCVolatilityBreakoutStrategy,
             "wheel": WheelStrategy,
             "vertical_spread": VerticalSpreadStrategy,
+            "earnings_straddle": EarningsStraddleStrategy,
         }
         # Separate meta registry for factories that aren't classes
         self._meta_overrides: dict[str, StrategyMeta] = {

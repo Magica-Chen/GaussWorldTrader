@@ -1,0 +1,14 @@
+# Whitelist only image inputs. Credentials, ledgers, git and host Codex state stay out.
+**
+!src/
+!src/**
+!main_cli.py
+!gauss_bot.py
+!watchlist.json
+!requirements.txt
+!examples/
+!examples/docker/
+!examples/docker/Dockerfile
+!examples/docker/constraints.txt
+**/__pycache__/
+**/*.pyc

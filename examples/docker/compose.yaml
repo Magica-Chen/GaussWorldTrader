@@ -1,0 +1,112 @@
+name: gaussworldtrader
+
+# Paths are relative to the repository root. Use the docker_control module,
+# which supplies --project-directory, or set it explicitly with Compose.
+x-image: &image
+  image: gaussworldtrader:agent-development
+  build:
+    context: .
+    dockerfile: examples/docker/Dockerfile
+
+x-runtime: &runtime
+  <<: *image
+  init: true
+  restart: unless-stopped
+  user: "1000:1000"
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  read_only: true
+  tmpfs:
+    - /tmp:uid=1000,gid=1000,mode=1777
+  env_file:
+    - path: ./.env
+      format: raw
+  environment:
+    GAUSS_CONFIG: /app/results/gauss/paper-deployment.toml
+    GAUSS_DATABASE_PATH: /app/results/gauss/paper-codex.sqlite3
+    GAUSS_ENVIRONMENT: paper
+    GAUSS_MODE: paper
+    GAUSS_LIVE_TRADING_ENABLED: "false"
+    ALPACA_BASE_URL: https://paper-api.alpaca.markets
+  volumes:
+    - type: bind
+      source: ./results
+      target: /app/results
+      bind:
+        create_host_path: false
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  trader:
+    <<: *runtime
+    stop_grace_period: 180s
+    volumes:
+      - type: bind
+        source: ./results
+        target: /app/results
+        bind:
+          create_host_path: false
+      - codex-state:/home/trader/.codex
+    healthcheck:
+      test: [CMD, python, -m, src.runtime.container_runtime, health]
+      interval: 30s
+      timeout: 10s
+      start_period: 180s
+      retries: 3
+
+  dashboard:
+    <<: *runtime
+    volumes:
+      - type: bind
+        source: ./results
+        target: /app/results
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./watchlist.json
+        target: /app/watchlist.json
+        bind:
+          create_host_path: false
+    command:
+      - python
+      - -m
+      - streamlit
+      - run
+      - src/ui/dashboard.py
+      - --server.address=0.0.0.0
+      - --server.port=3721
+      - --server.headless=true
+      - --browser.gatherUsageStats=false
+    ports: ["127.0.0.1:3721:3721"]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3721/_stcore/health', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+
+  # A dedicated login owns only Codex state, never trading credentials or the ledger.
+  codex-auth:
+    <<: *image
+    profiles: [auth]
+    init: true
+    user: "1000:1000"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp:uid=1000,gid=1000,mode=1777
+    volumes:
+      - codex-state:/home/trader/.codex
+    command: [codex, login, --device-auth, -c, 'cli_auth_credentials_store="file"']
+
+volumes:
+  codex-state:

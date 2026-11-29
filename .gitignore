@@ -90,6 +90,7 @@ tests/runtime/*
 !tests/ui/
 tests/ui/*
 !tests/ui/test_four_agent_dashboard.py
+!tests/ui/test_close_learning_browser.py
 !tests/ui/test_session*.py
 backtest_results/
 

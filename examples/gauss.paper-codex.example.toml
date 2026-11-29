@@ -15,7 +15,8 @@ payload_directory = "results/gauss/evidence"
 
 [gauss.data]
 profile = "FREE_DELAYED"
-# Explicit operational feed; IEX quotes never enter delayed SIP strategy evidence.
+# One startup entitlement check selects SIP or delayed SIP research + IEX confirmation.
+stock_feed_policy = "auto"
 stock_execution_feed = "iex"
 
 [gauss.data.free_delayed]
@@ -59,3 +60,12 @@ review_interval_seconds = 600
 
 [gauss.notifications]
 channels = ["slack"]
+
+[gauss.learning]
+enabled = true
+max_output_tokens = 3072
+max_new_experiments = 2
+max_active_experiments = 6
+min_sessions = 20
+# Additional round-trip cost beyond the recorded bid/ask spread, in basis points.
+cost_bps = 5.0

@@ -56,6 +56,11 @@ class FinnhubProvider:
         )
         return self._unwrap(payload, "Fetch earnings calendar")
 
+    def get_filings(self, symbol: str, from_date: str, to_date: str) -> List[Dict[str, Any]]:
+        """Get SEC filings with acceptance timestamps (US Eastern)"""
+        payload = self.client.filings(symbol=symbol, _from=from_date, to=to_date)
+        return self._unwrap(payload, f"Fetch filings for {symbol}")
+
     def get_company_news(
         self, symbol: str,
         from_date: str = None,

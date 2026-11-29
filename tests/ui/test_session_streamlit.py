@@ -16,7 +16,7 @@ render_gauss_session(Client())
 def test_session_renders_real_streamlit_widgets():
     app = AppTest.from_string(FIXTURE).run()
     assert not app.exception
-    assert len(app.tabs) == 6
+    assert len(app.tabs) == 7
     assert any('SHADOW MODE' in x.value for x in app.info)
     assert any('HYPOTHETICAL' in x.value for x in app.warning)
     app.button[0].click().run()
@@ -48,7 +48,7 @@ def test_persisted_replay_client_renders_without_runtime_start(tmp_path):
             f'render_gauss_session(SessionClient({str(database)!r}))\n')
     app=AppTest.from_string(source).run(timeout=20)
     assert not app.exception
-    assert len(app.tabs)==6
+    assert len(app.tabs)==7
     assert len(app.json)>5
 
 

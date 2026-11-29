@@ -26,7 +26,12 @@ from src.runtime.models import (
     StrategyApproval,
     TradingSession,
 )
-from src.runtime.research import ResearchAnnotation, ResearchJobRunner, record_codex_quota
+from src.runtime.research import (
+    CLOSE_PANEL_ROLES,
+    ResearchAnnotation,
+    ResearchJobRunner,
+    record_codex_quota,
+)
 from src.runtime.roles import CloseGauss, LiveGauss, PostGauss, PreGauss
 from src.runtime.service import SessionClient, SessionService
 
@@ -100,12 +105,38 @@ def model(monkeypatch):
         result = outcomes.get(payload["role"], "SUPPORT")
         if isinstance(result, Exception):
             raise result
+        learning = payload["decision_context"].get("mode") == "close_session_review"
         annotation = ResearchAnnotation(
-            outcome=result,
+            outcome="INSUFFICIENT_EVIDENCE" if learning else result,
             summary="Offline evidence review for " + payload["role"],
             source_ids=tuple(payload["source_ids"][:1]),
             uncertainties=("Synthetic evidence only",),
             experiment_hypothesis=None,
+            close_review=(
+                {
+                    "schema_version": 1,
+                    "outcome": "INSUFFICIENT_EVIDENCE",
+                    "perspectives": [
+                        {
+                            "role": role,
+                            "observations": [
+                                {
+                                    "assessment": "INSUFFICIENT_EVIDENCE",
+                                    "finding": "Synthetic fixture does not establish strategy improvement.",
+                                    "source_ids": payload["source_ids"][:1],
+                                }
+                            ],
+                        }
+                        for role in CLOSE_PANEL_ROLES
+                    ],
+                    "parameter_experiments": [],
+                    "limitations": [
+                        "Offline panel response; no parameter comparison was performed."
+                    ],
+                }
+                if learning
+                else None
+            ),
         )
         return CodexResult(annotation.model_dump_json(), annotation, 100, 20, usage_limits=quota())
 
@@ -323,8 +354,23 @@ def test_first_research_waits_for_retired_legacy_holdings_and_confirmed_flat_ord
         assert not value.service.entries_ready
         value.service.run_once(task="PostGauss")
         value.service.run_once(task="CloseGauss")
-        assert value.store.db.execute("SELECT count(*) FROM jobs").fetchone()[0] == 0
-        assert calls == []
+        value.finish()
+
+        def assert_planning_waits():
+            assert (
+                value.store.db.execute(
+                    "SELECT count(*) FROM jobs WHERE id LIKE ? AND id NOT LIKE '%:review:%'",
+                    (value.scope + ":%",),
+                ).fetchone()[0]
+                == 0
+            )
+            assert all(
+                call["decision_context"].get("mode") == "close_session_review" for call in calls
+            )
+            assert value.store.list("candidates", value.scope) == []
+            assert value.store.list("plans", value.scope) == []
+
+        assert_planning_waits()
 
         monkeypatch.setenv(value.service.config.control_token_env, "offline-adoption-secret")
         command = SessionClient(
@@ -351,7 +397,7 @@ def test_first_research_waits_for_retired_legacy_holdings_and_confirmed_flat_ord
         ]
         assert not value.service.entries_ready
         value.service.run_once(task="PostGauss")
-        assert value.store.db.execute("SELECT count(*) FROM jobs").fetchone()[0] == 0
+        assert_planning_waits()
 
         value.now = current.open
         value.ready()
@@ -375,14 +421,14 @@ def test_first_research_waits_for_retired_legacy_holdings_and_confirmed_flat_ord
             len(value.broker.writes) == 1
         ), "retirement supervision continues while research waits"
         assert value.broker.writes[0][1].purpose == "close"
-        assert value.store.db.execute("SELECT count(*) FROM jobs").fetchone()[0] == 0
+        assert_planning_waits()
 
         value.broker.holdings = ()
         value.service.run_once(task="PostGauss")
         group = value.store.projection("position_groups", "unmanaged:LEGACY")
         assert group["legs"] == [] and group["unresolved_orders"]
         assert not value.service.entries_ready
-        assert value.store.db.execute("SELECT count(*) FROM jobs").fetchone()[0] == 0
+        assert_planning_waits()
         value.broker.rows[0].update(
             status="filled",
             filled_qty="100",
@@ -398,7 +444,8 @@ def test_first_research_waits_for_retired_legacy_holdings_and_confirmed_flat_ord
         value.service.run_once(task="CloseGauss")
         value.finish()
         jobs = value.store.db.execute(
-            "SELECT id,state FROM jobs WHERE id LIKE ?", (value.scope + ":%",)
+            "SELECT id,state FROM jobs WHERE id LIKE ? AND id NOT LIKE '%:review:%'",
+            (value.scope + ":%",),
         ).fetchall()
         assert len(jobs) == 2 and all(row["state"] == "COMPLETED" for row in jobs)
         assert {call["role"] for call in calls} == {"PostGauss", "CloseGauss"}
@@ -515,7 +562,12 @@ def test_candidate_context_changes_research_cache_without_cross_symbol_reuse(tmp
     try:
         plans = value.research()
         assert len(plans) == 2
-        close_calls = [c for c in calls if c["role"] == "CloseGauss"]
+        close_calls = [
+            c
+            for c in calls
+            if c["role"] == "CloseGauss"
+            and c["decision_context"].get("mode") != "close_session_review"
+        ]
         assert len(close_calls) == 2
         assert {tuple(c["decision_context"]["symbols"]) for c in close_calls} == {
             ("TEST_STOCK",),
@@ -528,7 +580,21 @@ def test_candidate_context_changes_research_cache_without_cross_symbol_reuse(tmp
         reports = value.store.list("research_reports", value.scope)
         assert len({r["annotation"]["input_hash"] for r in reports}) == 2
         CloseGauss().run(value.service, value.sessions[0], value.now)
-        assert len([c for c in calls if c["role"] == "CloseGauss"]) == 2
+        assert (
+            len(
+                [
+                    c
+                    for c in calls
+                    if c["role"] == "CloseGauss"
+                    and c["decision_context"].get("mode") != "close_session_review"
+                ]
+            )
+            == 2
+        )
+        assert (
+            len([c for c in calls if c["decision_context"].get("mode") == "close_session_review"])
+            == 1
+        )
     finally:
         value.close()
 

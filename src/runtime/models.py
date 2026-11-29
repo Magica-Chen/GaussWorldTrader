@@ -92,6 +92,12 @@ class RuntimeConfig(Record):
     research_max_output_tokens: int = Field(default=1024, ge=16, le=8192)
     research_max_retries: int = Field(default=0, ge=0, le=2)
     research_max_parallel_jobs: int = Field(default=2, ge=1, le=4)
+    close_learning_enabled: bool = True
+    learning_max_output_tokens: int = Field(default=3072, ge=512, le=8192)
+    learning_max_new_experiments: int = Field(default=2, ge=0, le=2)
+    learning_max_active_experiments: int = Field(default=6, ge=1, le=6)
+    learning_min_sessions: int = Field(default=20, ge=20, le=60)
+    learning_cost_bps: float = Field(default=5.0, ge=0, le=100, allow_inf_nan=False)
     research_role_budget_shares: tuple[Decimal, Decimal, Decimal, Decimal] = (
         Decimal(".10"),
         Decimal(".60"),
@@ -109,6 +115,9 @@ class RuntimeConfig(Record):
     news_reserved_requests_per_minute: int = Field(default=20, ge=1)
     stock_quote_max_age_seconds: int = Field(default=5, gt=0)
     stock_execution_feed: Literal["sip", "iex"] = "sip"
+    stock_feed_policy: Literal["configured", "auto"] = "configured"
+    # Resolved at startup; research retains its own profile/clock.
+    stock_confirmation_feed: Literal["sip", "iex"] | None = None
     stock_exit_order_type: Literal["limit", "market"] = "limit"
     option_quote_max_age_seconds: int = Field(default=2, gt=0)
     capital_scenario_file: str | None = None

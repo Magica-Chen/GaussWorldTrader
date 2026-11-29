@@ -32,6 +32,141 @@ def show_records(label, records):
         st.info(f"No {label.lower()} recorded.")
 
 
+def render_close_learning(report):
+    st.subheader("CloseGauss learning review")
+    st.caption(
+        "Review the session, discuss the evidence, and compare proposed settings on later sessions."
+    )
+    cycles = report.get("close_learning_cycles") or []
+    journals = {
+        row["id"]: row
+        for row in report.get("session_reviews", [])
+        if row.get("review_type") == "CLOSED_SESSION_REVIEW"
+    }
+    if not cycles:
+        st.info("The first review will appear after CloseGauss completes a closed session.")
+    else:
+        selected = st.selectbox(
+            "Learning session",
+            range(len(cycles)),
+            format_func=lambda i: f"{cycles[i]['session_id']} · {cycles[i]['state']}",
+        )
+        cycle = cycles[selected]
+        journal = journals.get(cycle.get("journal_id"), {})
+        performance = journal.get("performance", {})
+        counts = journal.get("counts", {})
+        columns = st.columns(4)
+        for column, label, value in zip(
+            columns,
+            ("Plans", "Confirmed fills", "Risk rejections", "Realized gross P&L"),
+            (
+                counts.get("plans"),
+                counts.get("fills"),
+                counts.get("risk_rejections"),
+                performance.get("gross_realized_pnl"),
+            ),
+        ):
+            column.metric(label, "Unknown" if value is None else str(value))
+        st.caption("Profit and loss describe the outcome; process quality is assessed separately.")
+        ai = cycle.get("ai_review") or {}
+        annotation = ai.get("annotation") or {}
+        panel = annotation.get("close_review") or {}
+        if panel:
+            st.write("Review outcome:", panel["outcome"].replace("_", " ").title())
+            st.write(annotation.get("summary", ""))
+            names = {
+                "performance": "Performance analyst",
+                "execution": "Execution analyst",
+                "strategy_researcher": "Strategy researcher",
+                "critic": "Independent critic",
+            }
+            for perspective in panel.get("perspectives", []):
+                st.subheader(names.get(perspective["role"], perspective["role"]))
+                for observation in perspective.get("observations", []):
+                    st.write(
+                        observation["assessment"].replace("_", " ").title(),
+                        "—",
+                        observation["finding"],
+                    )
+                    st.caption("Evidence: " + ", ".join(observation.get("source_ids", [])))
+                for key in ("proposal", "critique"):
+                    if perspective.get(key):
+                        st.write(key.title() + ":", perspective[key])
+            for proposal in panel.get("parameter_experiments", []):
+                with st.expander("Proposed experiment: " + proposal["strategy_id"]):
+                    st.write(proposal["hypothesis"])
+                    st.table(
+                        [
+                            {"Parameter": change["parameter"], "Proposed value": change["value"]}
+                            for change in proposal["parameter_changes"]
+                        ]
+                    )
+                    st.write("Expected tradeoff:", proposal["expected_tradeoff"])
+            for limitation in panel.get("limitations", []):
+                st.caption(limitation)
+        else:
+            reason = ", ".join(ai.get("reasons", [])) or cycle.get("failure", cycle["state"])
+            st.info("Session journal recorded; AI discussion unavailable: " + str(reason))
+        with st.expander("Session evidence and completeness"):
+            st.json(journal)
+        with st.expander("Review audit"):
+            st.json(cycle)
+    st.subheader("Strategy experiments")
+    st.caption(
+        "Settings are frozen before future observations. Paired quote-mark returns are research "
+        "diagnostics, not broker fills or full strategy returns. A promising result requires "
+        "full execution validation and strategy approval before adoption."
+    )
+    experiments = report.get("strategy_parameter_experiments") or []
+    evaluations = report.get("strategy_parameter_evaluations") or []
+    latest = {}
+    for evaluation in sorted(evaluations, key=lambda row: row.get("created_at", ""), reverse=True):
+        latest.setdefault(evaluation.get("experiment_id"), evaluation)
+    if not experiments:
+        st.info("No parameter comparisons registered yet.")
+    for experiment in experiments:
+        evaluation = latest.get(experiment.get("id"), {})
+        st.write(
+            experiment["strategy_id"].replace("_", " ").title(),
+            "·",
+            evaluation.get("status", experiment.get("status", "Pending")).replace("_", " ").title(),
+        )
+        baseline, candidate = experiment.get("baseline_parameters", {}), experiment.get(
+            "candidate_parameters", {}
+        )
+        st.table(
+            [
+                {
+                    "Parameter": name,
+                    "Approved baseline": baseline.get(name),
+                    "Proposed value": value,
+                }
+                for name, value in candidate.items()
+                if value != baseline.get(name)
+            ]
+        )
+        required = experiment.get("criteria", {}).get("minimum_sessions", 20)
+        st.caption(f"Scored sessions: {evaluation.get('scored_sessions', 0)} / {required} minimum")
+        gain = evaluation.get("mean_daily_paired_improvement_bps")
+        coverage = evaluation.get("evidence_coverage_fraction")
+        if gain is not None:
+            st.write(f"Mean paired improvement: {gain:.2f} basis points per scored session")
+        if coverage is not None:
+            st.caption(f"Evidence coverage: {coverage:.0%}")
+        if evaluation.get("recommendation"):
+            st.write(evaluation["recommendation"])
+    with st.expander("Comparison evidence and evaluation details"):
+        show_records("Registered parameter comparisons", experiments)
+        show_records("Evaluation results", evaluations)
+    with st.expander("Forecasts, observations and rejected proposals"):
+        for key in (
+            "strategy_parameter_forecasts",
+            "strategy_parameter_observations",
+            "strategy_parameter_rejections",
+        ):
+            show_records(key.replace("strategy_parameter_", "").title(), report.get(key))
+
+
 def render_controls(client, status):
     st.caption("Commands are authenticated, recorded, and handled by the separate session service.")
     scope_fields = (
@@ -158,7 +293,9 @@ def render_gauss_session(client=None):
     except FileNotFoundError:
         st.info("Your session workspace is ready. Start the service to see its activity here.")
         st.markdown("Use the same configuration for the service and dashboard.")
-        st.code("python gauss_bot.py --config examples/gauss.free-delayed.example.toml", language="bash")
+        st.code(
+            "python gauss_bot.py --config examples/gauss.free-delayed.example.toml", language="bash"
+        )
         st.caption("Explore the interface without credentials with the offline preview:")
         st.code("python -m streamlit run examples/dashboard_preview.py", language="bash")
         return
@@ -182,17 +319,26 @@ def render_gauss_session(client=None):
         counters[1].metric("Recorded output tokens", f"{totals['output_tokens']:,}")
         counters[2].metric("Recorded total tokens", f"{totals['total_tokens']:,}")
         remaining = allowance["remaining_percent"]
-        counters[3].metric("Codex allowance remaining", "Unknown" if remaining is None else f"{remaining:g}%")
+        counters[3].metric(
+            "Codex allowance remaining", "Unknown" if remaining is None else f"{remaining:g}%"
+        )
         st.caption(usage["note"])
         if allowance["stale"]:
-            st.warning("Allowance data is stale or unavailable; the displayed percentage is not a fresh check.")
+            st.warning(
+                "Allowance data is stale or unavailable; the displayed percentage is not a fresh check."
+            )
         if allowance["monitor_only"]:
             st.warning("Analysis and new order actions are stopped; monitoring continues.")
-        st.caption(f"Calls: {totals['calls']} · Failed: {totals['failed']} · "
-                   f"Pending/unresolved: {totals['pending']} · Unknown usage: {totals['unknown_usage_calls']}")
+        st.caption(
+            f"Calls: {totals['calls']} · Failed: {totals['failed']} · "
+            f"Pending/unresolved: {totals['pending']} · Unknown usage: {totals['unknown_usage_calls']}"
+        )
         if usage["by_role"]:
-            st.dataframe([{"stage": role, **values} for role, values in usage["by_role"].items()],
-                         hide_index=True, use_container_width=True)
+            st.dataframe(
+                [{"stage": role, **values} for role, values in usage["by_role"].items()],
+                hide_index=True,
+                use_container_width=True,
+            )
     if str(mode).lower() == "shadow":
         st.info("SHADOW MODE — decisions are observations; broker submission is disabled.")
     else:
@@ -233,9 +379,11 @@ def render_gauss_session(client=None):
         [
             market_as_of or "Unavailable",
             "15 minutes" if delayed else "Real time requested",
-            f"{observed_lag:g} seconds"
-            if isinstance(observed_lag, (int, float))
-            else "Unavailable",
+            (
+                f"{observed_lag:g} seconds"
+                if isinstance(observed_lag, (int, float))
+                else "Unavailable"
+            ),
             ", ".join(quality)
             or status.get("feed_quality", health.get("feed_quality", "Unverified")),
         ],
@@ -286,6 +434,7 @@ def render_gauss_session(client=None):
             "Account suitability",
             "Hypothetical capital",
             "Operator controls",
+            "CloseGauss learning",
         ]
     )
     with tabs[0]:
@@ -347,3 +496,5 @@ def render_gauss_session(client=None):
         show_records("Command completion and rejection", report.get("command_results"))
         show_records("Registered model pricing", report.get("model_pricing"))
         show_records("Strategy approvals", report.get("strategy_approvals"))
+    with tabs[6]:
+        render_close_learning(report)

@@ -325,6 +325,7 @@ def get_gauss_config(config_file: str | Path | None = None):
         'data.free_delayed.max_additional_lag_seconds': 'maximum_additional_lag_seconds',
         'data.subscribed_realtime.stock_execution_quote_max_age_seconds': 'stock_quote_max_age_seconds',
         'data.stock_execution_feed': 'stock_execution_feed',
+        'data.stock_feed_policy': 'stock_feed_policy',
         'data.subscribed_realtime.option_execution_quote_max_age_seconds': 'option_quote_max_age_seconds',
         'universe.scan_universe_limit': 'scan_universe_limit',
         'universe.active_candidate_limit': 'active_candidate_limit',
@@ -348,6 +349,12 @@ def get_gauss_config(config_file: str | Path | None = None):
         'research.model': 'research_model', 'research.pricing_id': 'research_pricing_id',
         'research.max_output_tokens': 'research_max_output_tokens',
         'research.max_retries': 'research_max_retries',
+        'learning.enabled': 'close_learning_enabled',
+        'learning.max_output_tokens': 'learning_max_output_tokens',
+        'learning.max_new_experiments': 'learning_max_new_experiments',
+        'learning.max_active_experiments': 'learning_max_active_experiments',
+        'learning.min_sessions': 'learning_min_sessions',
+        'learning.cost_bps': 'learning_cost_bps',
     }
     risk_aliases = {
         'account.snapshot_max_age_seconds': 'account_max_age_seconds',
@@ -419,6 +426,8 @@ def get_gauss_config(config_file: str | Path | None = None):
         values['research_role_budget_shares'] = tuple(
             shares.get(role, Decimal(defaults[role])) for role in defaults
         )
+    # Always probe the subscription at startup unless the policy is pinned to "configured".
+    values.setdefault('stock_feed_policy', 'auto')
     env_fields = {
         'GAUSS_ENABLED': 'enabled', 'GAUSS_ACCOUNT_ID': 'account_id',
         'GAUSS_ENVIRONMENT': 'environment', 'GAUSS_MODE': 'execution_mode',
@@ -468,6 +477,15 @@ def get_alpaca_base_url() -> str:
     return get_config().alpaca.base_url or DEFAULT_ALPACA_BASE_URL
 
 
+def get_alpaca_live_credentials() -> APICredentials:
+    """Live-account credentials, kept apart from the default (paper) ALPACA_* variables."""
+    return APICredentials(
+        api_key=os.environ["ALPACA_API_LIVE_KEY"],
+        secret_key=os.environ["ALPACA_SECRET_LIVE_KEY"],
+        base_url=os.environ["ALPACA_BASE_LIVE_URL"],
+    )
+
+
 def is_paper_trading() -> bool:
     """Return whether the configured base URL targets Alpaca paper trading."""
     return get_alpaca_base_url() != LIVE_ALPACA_BASE_URL
@@ -488,6 +506,7 @@ __all__ = [
     "get_gauss_config",
     "has_alpaca_credentials",
     "get_alpaca_base_url",
+    "get_alpaca_live_credentials",
     "is_paper_trading",
     "reload_config",
 ]

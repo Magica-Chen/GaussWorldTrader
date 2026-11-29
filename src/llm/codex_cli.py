@@ -17,8 +17,10 @@ import shutil
 import signal
 import subprocess
 import tempfile
+import threading
 import time
 from dataclasses import dataclass
+from functools import wraps
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +29,11 @@ from pydantic import TypeAdapter, ValidationError
 MAX_INPUT_BYTES = 2_000_000
 MAX_OUTPUT_BYTES = 1_000_000
 MAX_EVENT_BYTES = 4_000_000
+
+# Codex may rotate its managed login while either analysis or quota polling runs.
+# All invocations in this runtime share one cache, so only one may use it at once.
+# Reentrancy permits analysis to perform its own pre/post-call quota checks.
+_AUTH_PROCESS_LOCK = threading.RLock()
 
 # Verified against Codex CLI 0.157.0 and the official configuration reference.
 # These are invocation overrides, never writes to the user's configuration.
@@ -65,6 +72,30 @@ class CodexCLIError(RuntimeError):
         self.reason = reason
         self.usage_limits = usage_limits
         super().__init__(reason)
+
+
+def _serialized_auth(default_timeout):
+    """Serialize cache users and count waiting against their existing deadline."""
+
+    def decorate(function):
+        @wraps(function)
+        def invoke(*args, timeout_seconds=default_timeout, **kwargs):
+            if not math.isfinite(timeout_seconds) or not 0 < timeout_seconds <= 3600:
+                raise CodexCLIError("CODEX_TIMEOUT_INVALID")
+            deadline = time.monotonic() + timeout_seconds
+            if not _AUTH_PROCESS_LOCK.acquire(timeout=timeout_seconds):
+                raise CodexCLIError("CODEX_BUSY")
+            try:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise CodexCLIError("CODEX_BUSY")
+                return function(*args, timeout_seconds=remaining, **kwargs)
+            finally:
+                _AUTH_PROCESS_LOCK.release()
+
+        return invoke
+
+    return decorate
 
 
 @dataclass(frozen=True, slots=True)
@@ -209,6 +240,7 @@ def _quota(result: dict) -> CodexUsage:
         raise CodexCLIError("CODEX_QUOTA_UNAVAILABLE") from None
 
 
+@_serialized_auth(default_timeout=20)
 def read_codex_usage(*, executable: str = "codex", timeout_seconds: float = 20) -> CodexUsage:
     """Read authoritative ChatGPT quotas through the supported app-server protocol.
 
@@ -466,6 +498,7 @@ def _events(raw: bytes) -> tuple[int, int, int]:
         raise CodexCLIError("CODEX_EVENTS_INVALID") from None
 
 
+@_serialized_auth(default_timeout=120)
 def run_codex(
     prompt: str,
     *,

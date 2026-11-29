@@ -173,6 +173,7 @@ class TradingOptionEngine(TradingEngine):
         qty: int = 1,
         limit_price: float | None = None,
         time_in_force: str | TimeInForce = "day",
+        client_order_id: str | None = None,
     ) -> Dict[str, Any]:
         """Submit a multi-leg (MLEG) limit order."""
         if not legs:
@@ -189,6 +190,7 @@ class TradingOptionEngine(TradingEngine):
             time_in_force=self._coerce_time_in_force(time_in_force),
             limit_price=limit_price,
             legs=legs,
+            client_order_id=client_order_id,
         )
         order = self._submit_order(order_request)
 

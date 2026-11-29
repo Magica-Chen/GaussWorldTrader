@@ -44,8 +44,13 @@ Profit exits retain limits; urgent stock exits use paper market orders. Partial 
 unknown submissions, cancellations and replacements retain their reservations until
 broker reconciliation resolves them.
 
-Delayed SIP bars supply signals with a 905-second minimum release delay. Current IEX
-quotes support execution only. Finnhub earnings and FRED release calendars supply
+The initial deployment used delayed SIP bars for signals and confirmations, with a
+905-second minimum release delay, and current IEX quotes for execution. The updated
+configuration selects the data path at startup: SIP entitlement enables real-time SIP;
+an explicit subscription denial uses delayed SIP research and real-time IEX bar
+confirmations and quotes. This changes entry timing and requires a fresh forward trial;
+the historical study below does not validate the IEX confirmation policy.
+Finnhub earnings and FRED release calendars supply
 event checks; date-only major releases conservatively block the day. Each of the four
 stages requires supporting Codex review before a new entry can proceed. Deterministic
 price, account and risk checks remain independent.

@@ -15,7 +15,8 @@ def parser():
         description=(
             "GAUSS WORLD TRADER | Session service\n\n"
             "Run PostGauss, CloseGauss, PreGauss and LiveGauss in one persistent service. "
-            "Default: paper account, shadow execution, FREE_DELAYED information."
+            "Default: paper account, shadow execution; a startup check uses the real-time "
+            "subscription when present, otherwise 15-minute delayed data."
         )
     )
     result.add_argument("--config", help="Existing TOML configuration file")
@@ -59,6 +60,8 @@ def load_configuration(args):
         values["execution_mode"] = args.mode
     if args.data_profile is not None:
         values["data_profile"] = args.data_profile
+        values["stock_feed_policy"] = "configured"
+        values["stock_confirmation_feed"] = None
     if args.symbols is not None:
         symbols = tuple(
             dict.fromkeys(

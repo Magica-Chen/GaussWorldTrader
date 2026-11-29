@@ -1173,29 +1173,15 @@ class Dashboard(MarketViewsMixin, AccountViewsMixin, TradingViewsMixin, Analysis
 
     def render_account_tier_sidebar(self):
         """Render account tier and data source info in sidebar."""
-        current_time = now_et()
         try:
             provider = AlpacaDataProvider()
             account_info = provider.get_data_feed_info()
-            vip = account_info.get('vip', False)
-            using_iex = account_info.get('using_iex', False)
-            account_tier = "VIP Account" if vip else "Free Tier"
-            is_trading_day = current_time.weekday() < 5
-
-            if vip:
-                st.success(f"✨ {account_tier}")
+            if account_info['vip']:
+                st.success("✨ Market-data subscription")
+                st.success(f"📊 {account_info['feed_description']}")
             else:
-                st.info(f"🆓 {account_tier}")
-
-            if not vip and is_trading_day:
-                if using_iex:
-                    st.info("📊 15 Mins Delay")
-                else:
-                    st.info("📊 Live Data")
-            elif vip:
-                st.success("📊 Live Data")
-            else:
-                st.info("📊 Market Closed")
+                st.info("🆓 No market-data subscription")
+                st.info(f"📊 {account_info['feed_description']}")
         except Exception as exc:
             logger.exception("Failed to load account tier info")
             st.error(f"Account tier error: {exc}")

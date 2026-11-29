@@ -58,10 +58,12 @@ formatted strategy library, and `live_script.py` walks through account and strat
 
 ## Choose a workflow
 
-Run commands from the repository root with your Python environment activated.
+Run commands from the repository root. Activate your Python environment for native
+commands; the Docker controls need only host Python 3.12+ and Docker Desktop.
 
 | Workflow | Command | Behavior |
 |---|---|---|
+| Docker paper deployment | `python3 -m src.runtime.docker_control start` | Starts the configured paper trader and dashboard; see [Docker setup and controls](#docker-setup-and-controls) |
 | One-shot market research | `python gauss_bot.py --config examples/gauss.free-delayed.example.toml --once` | Discovers symbols, screens strategies, writes a next-session report, then exits |
 | Continuous Gauss session | `python gauss_bot.py --config examples/gauss.free-delayed.example.toml` | Runs the four session roles and supervises account exposure; defaults to shadow execution |
 | Codex paper session | `python gauss_bot.py --config examples/gauss.paper-codex.example.toml` | Requires scoped validated or paper-trial approvals; uses subscription AI in all four stages, paper execution and Slack notifications |
@@ -214,9 +216,76 @@ a Slack alert when configured and stops analysis and all new broker actions, inc
 exits and cancellations, while reconciliation and monitoring continue. Resuming after
 that threshold requires a fresh allowance above 5% and an authenticated resume command.
 
-### Start, pause and stop the background service
+### Docker setup and controls
+
+Docker is the preferred way to control the paper deployment on `agent-development`.
+It runs the trader and dashboard together as the **gaussworldtrader** project in
+Docker Desktop. Keep Docker Desktop running and use Python 3.12+ on the host; trading
+dependencies are installed in the image.
+
+Use your private `.env`, `results/gauss/paper-deployment.toml`, and existing session
+ledger with its scoped strategy approvals. The deployment configuration must use
+`results/gauss/paper-codex.sqlite3`. New deployments require the configuration and
+approval setup described in the [operations guide](docs/FOUR_AGENT_OPERATIONS.md).
+
+Before migrating, stop the host `gauss-paper.service` using the
+[graceful shutdown procedure below](#native-linuxwsl-service), confirm it is `inactive`,
+and disable automatic startup with `systemctl --user disable gauss-paper.service`.
+Run one account supervisor at a time. Docker startup checks the host service and
+shared database lease; after an abrupt exit, a lease can take up to 120 seconds to expire.
+
+```bash
+cd ~/GaussWorldTrader
+
+# Build the image. Repeat after changing application code or dependencies.
+python3 -m src.runtime.docker_control build
+
+# First setup: follow the device sign-in instructions for your ChatGPT account.
+# The trading container must be stopped before login.
+python3 -m src.runtime.docker_control login
+
+# Start both containers, then check the session.
+python3 -m src.runtime.docker_control start
+python3 -m src.runtime.docker_control status
+```
+
+Open **http://127.0.0.1:3721** and select **Gauss Session**. Docker starts the dashboard
+alongside the trader. Closing the browser leaves both services running.
+
+```bash
+# Pause new entries; monitoring and position exits continue.
+python3 -m src.runtime.docker_control pause
+
+# Request entries again after reviewing status; all risk checks still apply.
+python3 -m src.runtime.docker_control resume
+
+# Follow logs or token usage. Ctrl+C closes only the viewer.
+python3 -m src.runtime.docker_control logs
+python3 -m src.runtime.docker_control usage --watch
+
+# Stop both containers and end supervision, leaving paper holdings in the account.
+python3 -m src.runtime.docker_control stop
+```
+
+**Start preserves entry pauses.** Use `resume` when ready; its audited request is
+processed by the trader, and `status` shows the resulting state. Use the application's
+`pause` command for a trading pause. Docker Desktop's **Pause** freezes the entire
+container, including price monitoring and position management. Docker Desktop's
+**Start/Stop** buttons control the process; **Stop ends monitoring and does not sell
+holdings**. Existing broker orders can still fill while the application is stopped.
+
+The [Compose deployment](examples/docker/compose.yaml) binds the existing `results/`
+directory so decisions, approvals, tokens, and order history survive container
+replacement. The dashboard also shares `watchlist.json` so watchlist edits persist.
+Credentials are loaded from the local `.env` at runtime and are excluded
+from the image. Codex device sign-in uses a separate Docker volume; the host's Codex
+login is not copied into the deployment. Keep these private files and volumes when
+rebuilding or replacing containers.
+
+### Native Linux/WSL service
 
 These commands apply to the installed Linux/WSL user service, `gauss-paper.service`.
+Use this deployment option when the Docker trader is stopped.
 The [service template](examples/gauss-paper.service) requires host-specific interpreter
 paths and a private deployment configuration. The current host uses the
 `myalpacatrading` Conda environment. New installations should follow the

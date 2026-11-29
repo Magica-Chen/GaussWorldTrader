@@ -78,6 +78,7 @@ def test_stream_queue_overflow_is_visible_without_dropping_holdings(service_fact
         handler = None
         def subscribe_quotes(self, handler, *symbols): self.handler = handler
         def subscribe_bars(self, handler, *symbols): pass
+        def subscribe_updated_bars(self, handler, *symbols): pass
 
     stream = Stream()
     adapter = AlpacaMarket.__new__(AlpacaMarket)

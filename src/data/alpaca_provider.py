@@ -44,6 +44,10 @@ class AlpacaDataProvider:
     # Data-feed tier is a per-account property; probe once per process since
     # this provider is constructed ad hoc across the CLI, dashboard and engines.
     _pro_tier: Optional[bool] = None
+    DELAYED_NOTICE = (
+        "No market-data subscription: stock data is 15 minutes delayed "
+        "and option quotes use the indicative feed"
+    )
 
     def __init__(self):
         if not has_alpaca_credentials():
@@ -58,8 +62,7 @@ class AlpacaDataProvider:
         if AlpacaDataProvider._pro_tier is None:
             AlpacaDataProvider._pro_tier = self._check_pro_tier()
         self.is_pro_tier = AlpacaDataProvider._pro_tier
-
-        logging.info(f"Alpaca Provider initialized - Pro tier: {self.is_pro_tier}")
+        self.option_feed = 'opra' if self.is_pro_tier else 'indicative'
     
     def _init_clients(self):
         """Initialize all Alpaca clients"""
@@ -116,13 +119,13 @@ class AlpacaDataProvider:
             feed=CryptoFeed.US,
         )
 
-    def create_option_stream(self, raw_data: bool = False, feed: str = 'indicative'):
-        """Create a real-time option data stream (quotes/trades/bars)."""
+    def create_option_stream(self, raw_data: bool = False, feed: str | None = None):
+        """Create an option data stream on the subscribed feed (OPRA, else indicative)."""
         return OptionDataStream(
             api_key=self.settings.alpaca.api_key,
             secret_key=self.settings.alpaca.secret_key or "",
             raw_data=raw_data,
-            feed=OptionsFeed(feed),
+            feed=OptionsFeed(feed or self.option_feed),
         )
 
     def create_news_stream(self, raw_data: bool = False):
@@ -134,22 +137,23 @@ class AlpacaDataProvider:
         )
     
     def _check_pro_tier(self) -> bool:
-        """Check if account has pro-tier data access"""
+        """Probe the real-time market-data subscription (one plan covers SIP and OPRA)."""
         try:
-            # Test SIP feed access with a simple stock quote
             request = StockLatestQuoteRequest(
                 symbol_or_symbols="SPY",
                 feed="sip"
             )
             self.stock_historical_client.get_stock_latest_quote(request)
-            return True
         except APIError as e:
             if "subscription" in str(e).lower() or "upgrade" in str(e).lower():
+                logging.warning(self.DELAYED_NOTICE)
                 return False
             # Re-raise if it's a different error
             raise
         except Exception as exc:
             raise RuntimeError("Failed to determine Alpaca data feed tier") from exc
+        logging.info("Market-data subscription active: real-time SIP stocks and OPRA options")
+        return True
     
     def _get_account_info(self) -> Dict[str, Any]:
         """Get basic account information"""
@@ -183,11 +187,10 @@ class AlpacaDataProvider:
             end = end.tz_localize('UTC')
         
         tf = self._parse_timeframe(timeframe)
-        profile = self.settings.session_runtime.data_profile
-        feed = "sip"
-        if profile == 'FREE_DELAYED':
-            cutoff = now_et() - timedelta(seconds=900 + self.settings.session_runtime.entitlement_boundary_buffer)
-            end = min(end, cutoff)
+        if not self.is_pro_tier:
+            # Unsubscribed accounts may only read SIP history older than 15 minutes.
+            buffer = self.settings.session_runtime.entitlement_boundary_buffer
+            end = min(end, now_et() - timedelta(seconds=900 + buffer))
         if start >= end:
             return pd.DataFrame()
 
@@ -197,13 +200,11 @@ class AlpacaDataProvider:
             start=start,
             end=end,
             limit=limit,
-            feed=feed
+            feed="sip"
         )
 
         bars = self.stock_historical_client.get_stock_bars(request)
-        result = self._process_stock_bars(bars, symbol)
-        result.attrs.update(data_profile=str(profile), feed='sip', request_cutoff=end.isoformat())
-        return result
+        return self._process_stock_bars(bars, symbol)
     
     def get_stock_latest_quote(self, symbol: str) -> Dict[str, Any]:
         """Get latest quote for a stock"""
@@ -253,7 +254,7 @@ class AlpacaDataProvider:
     
     def get_option_latest_quote(self, symbol: str, feed: str | None = None) -> Dict[str, Any]:
         """Get latest quote for an option"""
-        feed = feed or ('opra' if self.settings.session_runtime.data_profile == 'SUBSCRIBED_REALTIME' else 'indicative')
+        feed = feed or self.option_feed
 
         request = OptionLatestQuoteRequest(
             symbol_or_symbols=symbol,
@@ -275,13 +276,12 @@ class AlpacaDataProvider:
             'feed_type': feed
         }
     
-    def get_options_chain(self, underlying_symbol: str) -> pd.DataFrame:
-        """Get options chain for an underlying symbol"""
-        feed = 'opra' if self.settings.session_runtime.data_profile == 'SUBSCRIBED_REALTIME' else 'indicative'
-
+    def get_options_chain(self, underlying_symbol: str, **filters: Any) -> pd.DataFrame:
+        """Get options chain for an underlying symbol; filters narrow expiry/strike/type."""
         request = OptionChainRequest(
             underlying_symbol=underlying_symbol,
-            feed=feed
+            feed=self.option_feed,
+            **filters,
         )
 
         chain = self.option_historical_client.get_option_chain(request)
@@ -520,11 +520,15 @@ class AlpacaDataProvider:
         return {
             'vip': self.is_pro_tier,
             'using_iex': not self.is_pro_tier,  # Free tier uses IEX
+            'option_feed': self.option_feed,
             'account_equity': account_data.get('equity', 0),
             'account_status': account_data.get('status', 'unknown'),
             'pattern_day_trader': False,  # Would need to be fetched from trading client
             'default_feed': 'sip' if self.is_pro_tier else 'iex',
-            'has_real_time_data': True,
-            'data_delay': 'Real-time',
-            'feed_description': 'Securities Information Processor (SIP)' if self.is_pro_tier else 'IEX Real-time + SIP Historical'
+            'has_real_time_data': self.is_pro_tier,
+            'data_delay': 'Real-time' if self.is_pro_tier else '15 min delay',
+            'feed_description': (
+                'Real-time SIP stocks + OPRA options' if self.is_pro_tier
+                else '15 min delayed SIP stocks + indicative options'
+            ),
         }

@@ -115,6 +115,17 @@ class Store:
             f"{utc_json_time('effective_event_time')} DESC, sequence DESC) "
             "WHERE kind='market_events' AND json_extract(body, '$.event_type')='quote'"
         )
+        # Research retains a global non-IEX history window. Resolve its boundary
+        # using sequence numbers, then fetch only the requested symbol's JSON.
+        self.db.execute(
+            "CREATE INDEX IF NOT EXISTS records_research_window ON records(scope, sequence DESC) "
+            "WHERE kind='market_events' AND json_extract(body, '$.feed') != 'iex'"
+        )
+        self.db.execute(
+            "CREATE INDEX IF NOT EXISTS records_research_symbol ON records("
+            "scope, json_extract(body, '$.symbol'), sequence DESC) "
+            "WHERE kind='market_events' AND json_extract(body, '$.feed') != 'iex'"
+        )
         existing = self.db.execute("SELECT max(version) FROM schema_migrations").fetchone()[0]
         if existing and existing > 1:
             raise RuntimeError("database schema is newer than this deployment")

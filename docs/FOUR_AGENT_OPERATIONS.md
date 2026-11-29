@@ -5,7 +5,9 @@ and operator commands. `gauss_bot.py` runs the service continuously. The CLI and
 Gauss Session dashboard inspect its durable SQLite state. Opening the dashboard does
 not start a service.
 
-The supplied operating default is **shadow execution with `FREE_DELAYED` data**.
+The supplied operating default is **shadow execution**. At startup the service checks the
+market-data subscription: real-time SIP/OPRA when entitled, otherwise `FREE_DELAYED`
+(15-minute delayed stocks, indicative options). Set `stock_feed_policy = "configured"` to pin.
 Broker-connected account information uses the configured account's actual balances.
 Offline runs require an explicit synthetic account fixture. Stock and options research
 share the session controller; options entries remain subject to their separate policy,
@@ -13,11 +15,17 @@ permission, contract and quote gates.
 
 For subscription-backed automatic paper execution, use
 `examples/gauss.paper-codex.example.toml`. It selects the paper account, Codex CLI,
-Slack, delayed SIP strategy observations and explicitly selected current IEX stock
-execution quotes. IEX is a single-exchange feed: its quotes remain labelled IEX and
-never become consolidated SIP evidence or enter the delayed strategy snapshot.
-Startup checks endpoint access; an unavailable feed does not select another feed.
+Slack and automatic stock feed selection (`[gauss.data].stock_feed_policy = "auto"`).
+One startup check requests a current SIP quote. Entitled accounts use real-time SIP
+for research, completed-bar confirmations and execution quotes. An explicit SIP
+subscription denial selects delayed SIP research plus real-time IEX bars and quotes
+for intraday confirmation and execution. IEX observations remain labelled IEX and
+never enter the consolidated research snapshot. Authentication, network and rate-limit
+errors leave selection unresolved. The chosen path stays fixed until restart; later
+endpoint failures block entries. An explicit `--data-profile` selects the configured
+path instead of automatic selection.
 The example requires scoped validated-strategy or explicit paper-trial approval records.
+Existing approvals still need to cover the selected profile and quote feed.
 
 ## Configuration and startup
 
@@ -170,6 +178,56 @@ a role explicitly does not extend an expired entry window, fabricate a complete 
 or make a hypothetical account executable. The continuous bot should run under one
 host supervisor with restart policy and a persistent working directory. A second
 service targeting the same account/environment must fail ownership acquisition.
+
+## CloseGauss learning review
+
+The dashboard's **CloseGauss learning** tab shows the closed-session journal, an AI
+discussion, and prospective parameter comparisons. Read the same persisted evidence with:
+
+```bash
+python main_cli.py session learning --config results/gauss/paper-deployment.toml
+python main_cli.py session learning --config results/gauss/paper-deployment.toml --session SESSION_ID
+```
+
+Each session gets one review per data policy, including sessions with no candidates or
+unavailable market history. Retrospective review can run while next-session planning is
+blocked; it cannot publish plans. The journal counts plans, rejected decisions and confirmed
+fills, records the exact approved settings, and compares prior sessions. Gross realized
+P&L uses matched single-instrument fill increments. Missing execution prices, timestamps,
+entry fills or multi-leg attribution remain unknown. Net P&L remains unknown without costs.
+Profit does not establish a good decision, and a loss does not establish a bad one.
+
+One structured AI call contains performance, execution, strategy-researcher and critic
+perspectives. Observations and hypotheses cite the supplied journal or frozen snapshot.
+The call uses the existing CloseGauss time, quota and spending controls. A failed or blocked
+AI review leaves the journal available and does not interrupt independent planning.
+With the deterministic backend, CloseGauss records the journal without an AI discussion.
+
+The panel can propose up to two experiments per session, with at most six active. Each
+changes one or two signal parameters in momentum, trend following or mean reversion,
+within fixed bounds and half to twice the approved value. Sizing, stops, targets, account
+limits and trading permissions are excluded. Baseline and candidate parameters, code hash,
+feed policy and evaluation criteria are pinned before future observations. Research
+continues after the original approval expires; this grants no trading authority.
+
+At each close, existing experiments are evaluated and their results are supplied to the
+panel. The next comparison is frozen before the following exchange session opens. It
+compares long-or-cash signals at a fixed time, using the selected current feed for confirmation
+and genuine recorded bid/ask quotes for a one-hour mark return. Spread and additional costs
+are included once. Unavailable quotes, late data or missing bars produce missing evidence,
+never fabricated fills. Feed or implementation changes stop an incompatible comparison.
+
+These comparisons are **signal diagnostics**, not full trading backtests: they omit actual
+order fills, stop/target execution, sizing, news vetoes and intraday AI decisions. A result
+can recommend separate full-execution validation after at least 20 scored sessions and
+the pinned coverage, trade-count and stability checks. It cannot approve itself, change
+active strategy settings or place orders. Existing strategy-approval controls remain the
+adoption path; automatic parameter promotion is not enabled.
+
+`[gauss.learning]` configures `enabled`, `max_output_tokens` (default 3072),
+`max_new_experiments` (2), `max_active_experiments` (6), `min_sessions` (20), and
+`cost_bps` (5 additional round-trip basis points). These are operator settings; AI output
+cannot relax them. Restarting the service with the updated code activates the review.
 
 ## Research and options policy
 

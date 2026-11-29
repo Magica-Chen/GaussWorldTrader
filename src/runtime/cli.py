@@ -109,7 +109,9 @@ def usage(
     session: str | None = typer.Option(None, help="Exact session ID; omit for all recorded calls."),
     watch: bool = typer.Option(False, help="Refresh until Ctrl+C; does not control trading."),
     interval: float = typer.Option(5, min=1, max=60, help="Refresh interval in seconds."),
-    json_output: bool = typer.Option(False, "--json", help="Print a single machine-readable snapshot."),
+    json_output: bool = typer.Option(
+        False, "--json", help="Print a single machine-readable snapshot."
+    ),
 ):
     """Monitor recorded bot tokens and the separate account-wide Codex allowance."""
     if watch and json_output:
@@ -139,6 +141,32 @@ def usage(
 def plans(config: Path | None = typer.Option(None), session: str = typer.Option("latest")):
     client = client_for(config)
     emit(client.plans() if session == "latest" else client.report(session).get("plans", []))
+
+
+@app.command()
+def learning(config: Path | None = typer.Option(None), session: str | None = typer.Option(None)):
+    """Read CloseGauss discussions and prospective strategy comparisons."""
+    report = client_for(config).report(session)
+    emit(
+        {
+            key: report.get(key, [])
+            for key in (
+                "close_learning_cycles",
+                "strategy_parameter_experiments",
+                "strategy_parameter_forecasts",
+                "strategy_parameter_observations",
+                "strategy_parameter_evaluations",
+                "strategy_parameter_rejections",
+            )
+        }
+        | {
+            "session_reviews": [
+                row
+                for row in report.get("session_reviews", [])
+                if row.get("review_type") == "CLOSED_SESSION_REVIEW"
+            ]
+        }
+    )
 
 
 @app.command("assess-account")

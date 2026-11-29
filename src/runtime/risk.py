@@ -346,7 +346,10 @@ class RiskGate:
                             reasons.append("NEWS_COVERAGE_UNAVAILABLE")
                         if approval.requires_event_calendar and not event_calendar_ready:
                             reasons.append("EVENT_CALENDAR_UNAVAILABLE")
-                        observations = self.evidence.market(now, plan.alternative.signal_symbol)
+                        observations = self.evidence.confirmation_market(
+                            now, plan.alternative.signal_symbol,
+                            sessions=tuple(self.calendar.sessions.values()),
+                        )
                         if (
                             not observations
                             or (now - observations[-1].effective_event_time).total_seconds()
@@ -1125,7 +1128,7 @@ class ExecutionGateway:
                 ):
                     raise ValueError("REPLACEMENT_EVENT_COVERAGE_UNAVAILABLE")
                 symbol = plan.alternative.signal_symbol
-                observations = self.evidence.market(now, symbol)
+                observations = self.evidence.confirmation_market(now, symbol, sessions=(session,))
                 if (
                     not observations
                     or (now - observations[-1].effective_event_time).total_seconds()

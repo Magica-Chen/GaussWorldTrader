@@ -174,6 +174,12 @@ class SessionClient:
                     "operator_commands",
                     "incidents",
                     "session_reviews",
+                    "close_learning_cycles",
+                    "strategy_parameter_experiments",
+                    "strategy_parameter_forecasts",
+                    "strategy_parameter_observations",
+                    "strategy_parameter_evaluations",
+                    "strategy_parameter_rejections",
                     "research_reports",
                     "ai_decisions",
                     "strategy_approvals",
@@ -234,6 +240,27 @@ class SessionClient:
                 result["fills"] = [v for v in result["fills"] if v.get("intent_id") in intent_ids]
                 result["session_reviews"] = [
                     v for v in result["session_reviews"] if v.get("session_id") == session_id
+                ]
+                for key in (
+                    "close_learning_cycles", "strategy_parameter_forecasts",
+                    "strategy_parameter_observations", "strategy_parameter_evaluations",
+                    "strategy_parameter_rejections",
+                ):
+                    result[key] = [
+                        v for v in result[key]
+                        if v.get("session_id") == session_id
+                        or (key == "strategy_parameter_forecasts"
+                            and v.get("target_session_id") == session_id)
+                    ]
+                experiment_ids = {
+                    v["experiment_id"]
+                    for key in ("strategy_parameter_forecasts", "strategy_parameter_observations",
+                                "strategy_parameter_evaluations")
+                    for v in result[key] if v.get("experiment_id")
+                }
+                result["strategy_parameter_experiments"] = [
+                    v for v in result["strategy_parameter_experiments"]
+                    if v.get("session_id") == session_id or v["id"] in experiment_ids
                 ]
             return result
         finally:
@@ -398,6 +425,7 @@ class SessionService(SessionClient):
         self._quote_future = None
         self._last_quote_collection = None
         self._last_collection = None
+        self._stock_feed_selected = False
         self._wire()
 
     def _wire(self):
@@ -418,6 +446,7 @@ class SessionService(SessionClient):
             and not self.monitor_only
             and self.state == "READY"
             and self.price_ready
+            and (self.config.stock_feed_policy != "auto" or self._stock_feed_selected)
             and self.account_profile is not None
             and self.health_state["reconciliation"] == "HEALTHY"
             and self._research_holdings_ready()
@@ -668,14 +697,54 @@ class SessionService(SessionClient):
     def _probe(self, now):
         if self.market:
             try:
+                if self.config.stock_feed_policy == "auto" and not self._stock_feed_selected:
+                    selection = self._select_stock_feed(now)
+                    self.store.put("data_capabilities", selection, self.scope)
+                    self.store.project(
+                        "configuration", self.scope, self.config.model_dump(mode="json"), self.scope
+                    )
                 for capability in self.market.probe(
                     self.config.account_id, now, self._market_symbols()
                 ):
                     self.store.put("data_capabilities", capability, self.scope)
+                if not self._stock_data_available(now):
+                    self.price_ready = False
                 self._last_probe = now
             except Exception as exc:
+                self.price_ready = False
                 self._incident("CAPABILITY_PROBE_FAILED", now, error=type(exc).__name__)
         self._refresh_event_calendar(now)
+
+    def _select_stock_feed(self, now, account_id=None):
+        self.config, selection = self.market.select_stock_feed(
+            account_id or self.config.account_id, now, self._market_symbols()
+        )
+        self.market.config = self.config
+        self._stock_feed_selected = True
+        self._wire()
+        return selection
+
+    def _stock_data_available(self, now):
+        if self.config.stock_feed_policy == "auto" and not self._stock_feed_selected:
+            return False
+        if self.config.stock_confirmation_feed:
+            required = [("stock_historical", "sip"), ("stock_latest", self.config.stock_execution_feed)]
+            if self.config.stock_confirmation_feed == "iex":
+                required.append(("stock_confirmation", "iex"))
+        else:
+            required = [(
+                "stock_latest" if self.config.data_profile == DataProfile.SUBSCRIBED_REALTIME
+                else "stock_historical",
+                self.config.stock_execution_feed if self.config.data_profile == DataProfile.SUBSCRIBED_REALTIME
+                else "sip",
+            )]
+        capabilities = self.store.list("data_capabilities", self.scope)
+        for endpoint, feed in required:
+            current = next((c for c in capabilities if c["endpoint"] == endpoint and c["feed"] == feed), None)
+            if not (current and current["outcome"] == "AVAILABLE"
+                    and datetime.fromisoformat(current["expires_at"]) > now):
+                return False
+        return True
 
     def _refresh_event_calendar(self, now):
         if self.event_calendar is None:
@@ -712,7 +781,7 @@ class SessionService(SessionClient):
     def _collect(self, now):
         if self.market is None:
             # Injected replay writes exact evidence before stepping the runtime.
-            self.price_ready = bool(self.evidence.market(now))
+            self.price_ready = bool(self.evidence.market_watermarks(now))
             return
         holdings = [
             p.symbol
@@ -880,19 +949,7 @@ class SessionService(SessionClient):
             self.news_ready = self.market.health.get("news") == "HEALTHY"
             self.health_state["news"] = self.market.health.get("news", "UNKNOWN")
             self.health_state["price_data"] = self.market.health.get("price_data", "UNKNOWN")
-            capabilities = self.store.list("data_capabilities", self.scope)
-            required = (
-                "stock_latest"
-                if self.config.data_profile == DataProfile.SUBSCRIBED_REALTIME
-                else "stock_historical"
-            )
-            current = next((c for c in capabilities if c["endpoint"] == required), None)
-            entitled = bool(
-                current
-                and current["outcome"] == "AVAILABLE"
-                and datetime.fromisoformat(current["expires_at"]) > now
-            )
-            self.price_ready = entitled and not self.market.gaps
+            self.price_ready = self._stock_data_available(now) and not self.market.gaps
         except Exception as exc:
             self.price_ready = False
             self.health_state["price_data"] = "FAILED"
@@ -1035,24 +1092,7 @@ class SessionService(SessionClient):
             self.health_state["price_data"] = "HEALTHY_RECOVERED"
             self.market.health["price_data"] = "HEALTHY"
             # Entitlements remain independently required after a transport recovery.
-            required = (
-                "stock_latest"
-                if self.config.data_profile == DataProfile.SUBSCRIBED_REALTIME
-                else "stock_historical"
-            )
-            capability = next(
-                (
-                    v
-                    for v in self.store.list("data_capabilities", self.scope)
-                    if v["endpoint"] == required
-                ),
-                None,
-            )
-            self.price_ready = bool(
-                capability
-                and capability["outcome"] == "AVAILABLE"
-                and datetime.fromisoformat(capability["expires_at"]) > now
-            )
+            self.price_ready = self._stock_data_available(now)
 
     def _safety_events(self, now):
         for plan in self.store.list("plans", self.scope):
@@ -1396,7 +1436,8 @@ class SessionService(SessionClient):
                 elif action == "change_profile":
                     profile = DataProfile(payload["data_profile"])
                     self.config = self.config.model_copy(
-                        update={"data_profile": profile, "data_policy_version": uuid4().hex}
+                        update={"data_profile": profile, "data_policy_version": uuid4().hex,
+                                "stock_feed_policy": "configured", "stock_confirmation_feed": None}
                     )
                     self.entries_paused = True
                     self.state = "ENTRY_PAUSED"
@@ -1414,6 +1455,7 @@ class SessionService(SessionClient):
                         self.market.close()
                         self.market.config = self.config
                         self.market.cursors = {}
+                        self.market.confirmation_cursors = {}
                         self.market.subscribed = set()
                         self.market.stream = None
                     self._wire()
@@ -1732,10 +1774,32 @@ class SessionService(SessionClient):
                 return False
         return True
 
-    def _run_role(self, role, session, now, job_key):
+    def _post_research_ready(self, session, now):
+        """Check close coverage without reconstructing market history on every poll."""
+        if (
+            session is None
+            or self.evidence.clock.signal_as_of(now) < session.close
+            or not self._research_holdings_ready()
+        ):
+            return False
+        if not self.config.symbols:
+            return True
+        job_id = f"{self.scope}:PostGauss:{session.id}:{self.config.data_policy_version}"
+        with self.store.lock:
+            job = self.store.db.execute("SELECT state FROM jobs WHERE id=?", (job_id,)).fetchone()
+        if job and job["state"] == "COMPLETED":
+            # The completed job already froze its evidence for this session/data policy.
+            return True
+        watermarks = self.evidence.market_watermarks(
+            now, event_type="bar", after=session.open, through=session.close
+        )
+        return all(watermarks.get(symbol) == session.close for symbol in self.config.symbols)
+
+    def _run_role(self, role, session, now, job_key, *, review_only=False):
         if self.monitor_only:
             return
-        if role in {"PostGauss", "CloseGauss"} and not self._research_holdings_ready():
+        if (role in {"PostGauss", "CloseGauss"} and not review_only
+                and not self._research_holdings_ready()):
             return
         inputs = digest(
             [
@@ -1776,7 +1840,8 @@ class SessionService(SessionClient):
             view.suitability = AccountSuitabilityService(view.config.policy)
             view.broker = view.market = view.gateway = view.risk = view.reconciler = None
             view.calendar = SessionCalendar(tuple(self.calendar.sessions.values()))
-            future = self._research_pool.submit(self.roles[role].run, view, session, now)
+            task = self.roles[role].review_session if review_only else self.roles[role].run
+            future = self._research_pool.submit(task, view, session, now)
             self._research_futures[job_id] = (future, run)
             return
         try:
@@ -1894,19 +1959,7 @@ class SessionService(SessionClient):
                 raise ValueError("unknown role")
             self._force_role = None
             # Market completeness belongs to each symbol and actual close, not current age alone.
-            post_ready = bool(
-                previous
-                and self.evidence.clock.signal_as_of(now) >= previous.close
-                and self._research_holdings_ready()
-            )
-            if post_ready and self.config.symbols:
-                for symbol in self.config.symbols:
-                    bars = self.evidence.market(now, symbol, "bar")
-                    bars = [
-                        b for b in bars if previous.open < b.effective_event_time <= previous.close
-                    ]
-                    if not bars or max(b.effective_event_time for b in bars) < previous.close:
-                        post_ready = False
+            post_ready = self._post_research_ready(previous, now)
             if post_ready and requested in {None, "PostGauss"}:
                 self._run_role("PostGauss", previous, now, previous.id)
             close_target = (
@@ -1930,6 +1983,22 @@ class SessionService(SessionClient):
                 ).fetchone()
                 if row and row["state"] == "COMPLETED":
                     self._run_role("CloseGauss", previous, now, previous.id)
+                elif self.config.close_learning_enabled:
+                    self._run_role(
+                        "CloseGauss", previous, now, previous.id + ":review", review_only=True
+                    )
+            elif (
+                previous
+                and self.config.close_learning_enabled
+                and (not post_ready or not close_useful)
+                and now >= previous.close + timedelta(minutes=self.config.research_offset_minutes)
+                and requested in {None, "CloseGauss"}
+            ):
+                # A retrospective remains useful when market collection or next-session planning
+                # is unavailable. It cannot publish plans or change trading authorizations.
+                self._run_role(
+                    "CloseGauss", previous, now, previous.id + ":review", review_only=True
+                )
             if schedule["pre_start"] <= now < schedule["entry_cutoff"] and requested in {
                 None,
                 "PreGauss",
@@ -2000,6 +2069,9 @@ class SessionService(SessionClient):
             "execution_mode": str(self.config.execution_mode),
             "data_profile": str(self.config.data_profile),
             "data_policy_version": self.config.data_policy_version,
+            "stock_feed_policy": self.config.stock_feed_policy,
+            "stock_execution_feed": self.config.stock_execution_feed,
+            "stock_confirmation_feed": self.config.stock_confirmation_feed,
             "risk_policy_id": self.config.policy.id,
             "deployment_version": self.config.deployment_version,
             "approved_strategy_versions": self.approved_strategy_versions(now),
@@ -2131,6 +2203,13 @@ class SessionService(SessionClient):
             result["checks"]["broker"] = "VERIFIED"
             if self.config.account_id and self.config.account_id != account.account_id:
                 result["blockers"].append("ACCOUNT_ID_MISMATCH")
+            if self.market and self.config.stock_feed_policy == "auto":
+                selection = self._select_stock_feed(now, account.account_id)
+                result["stock_feed_selection"] = selection.model_dump(mode="json")
+                result["data_profile"] = str(self.config.data_profile)
+                result["signal_as_of"] = self.evidence.clock.signal_as_of(now).isoformat()
+            result["stock_execution_feed"] = self.config.stock_execution_feed
+            result["stock_confirmation_feed"] = self.config.stock_confirmation_feed
             capabilities = (
                 self.market.probe(account.account_id, now, self.config.symbols)
                 if self.market
