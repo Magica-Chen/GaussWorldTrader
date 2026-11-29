@@ -1,0 +1,162 @@
+\chapter{Regime (state changes)}\label{ch:regime}
+\cue{Axis focus} Financial markets do not stay in one volatility or drift state: calm
+trending regimes give way abruptly to range-bound consolidation or high-variance crash
+regimes. A static strategy---such as blindly selling strangles every month or buying calls
+every week---inevitably bleeds when the market shifts into an incompatible regime. Regime
+trading adapts the \emph{choice of option structure}, the \emph{strike selection}, and the
+\emph{position size} directly to a predictive return distribution updated at each decision
+point. Following our seed framework, this chapter presents an end-to-end Gaussian Process
+(GP) regime pipeline that couples predictive quantiles with a bid/ask edge filter and
+conditional value-at-risk (CVaR) tail sizing.
+
+\section{GP regime + edge filter + tail-risk sizing}
+\cue{Position (dynamic rule)} At decision time $t$, choose a target horizon $T$ (weekly
+5--10 DTE or monthly 20--45 DTE), infer the predictive log-return distribution
+\[
+  X_{t,T} = \log(S_T / S_t) \sim \mathcal{N}(\mu_t, s_t^2), \qquad S_T = S_t e^{X_{t,T}},
+\]
+from a Gaussian Process (or comparable probabilistic state-space model) conditioned on
+recent returns, realized volatility, and surface features, and map the predicted regime to
+signed stock lots $h$ and option legs $\{n_i\}$ priced strictly at live bid/ask quotes.
+
+\cue{Payoff, extrema, and tail-risk constraint}
+For whatever candidate package $(h, \{n_i\})$ the regime mapper selects, terminal PnL obeys
+the universal single-expiry ledger \eqref{eq:pnl}:
+\[
+  \Pi(S_T) = M\left[h(S_T - S_0) + \sum_i n_i g_i(S_T) + B\right].
+\]
+Instead of relying solely on maximum loss (which can be infinite for short strangles) or
+variance (which treats upside gains identically to downside losses), position sizing
+enforces an explicit tail-risk budget using Conditional Value-at-Risk (Expected Shortfall)
+at confidence level $\alpha$ (typically $\alpha = 0.95$ or $0.99$). Writing $p = 1 - \alpha$
+and $F_{\Pi}^{-1}(u)$ for the quantile function of $\Pi$,
+\begin{equation}\label{eq:cvar-constraint}
+  \mathrm{CVaR}_\alpha(N_{\rm pkg}\,\Pi)
+  = N_{\rm pkg}\,\frac{1}{p}\int_0^{p} F_{\Pi}^{-1}(u)\,du
+  \ge -L_{\max},
+\end{equation}
+where $L_{\max} > 0$ is the maximum allowable expected shortfall in the worst $p = 1-\alpha$
+fraction of outcomes (for instance, 2--3\% of account equity per position). Unlike the
+naive conditional average $\E[\Pi \mid \Pi \le \mathrm{VaR}_\alpha(\Pi)]$, which
+overweights a point mass at the VaR cutoff (for example, a payoff with 4\% probability at
+$-\$100$ and 96\% at $\$0$ has true worst-5\% ES of $-\$80$, whereas averaging over all
+$\Pi \le 0$ gives $-\$4$), the quantile integral \eqref{eq:cvar-constraint} splits any
+boundary atom cleanly so exactly probability mass $p$ enters the tail. Whenever
+$\mathrm{CVaR}_\alpha(\Pi) < 0$, this constraint yields the integer contract ceiling
+$N_{\rm pkg} = \lfloor L_{\max} / |\mathrm{CVaR}_\alpha(\Pi)| \rfloor$.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+A GP predictive distribution provides two complementary summary statistics at every step:
+\begin{enumerate}
+  \item \textbf{Directional conviction:} the probability of finishing above spot,
+  \[
+    p_{\uparrow} = \mathbb{P}(S_T > S_t) = \Phi(\mu_t / s_t).
+  \]
+  \item \textbf{Dispersion width:} predictive quantiles $q_p = S_t \exp(\mu_t + s_t z_p)$
+  (where $z_p = \Phi^{-1}(p)$) and the 10\%--90\% log-interval width
+  \[
+    W = \log(q_{0.90} / q_{0.10}) = 2 z_{0.90}\,s_t \approx 2.563\,s_t.
+  \]
+\end{enumerate}
+
+Table~\ref{tab:gp-regime-map} maps the pair $(p_{\uparrow}, W)$ together with the chain's
+IV percentile to a concrete candidate structure. Once a structure is nominated, it must
+pass the \emph{bid/ask edge filter}: expected profit computed under the GP distribution
+via \eqref{eq:ev}--\eqref{eq:lognormal-V} must exceed a minimum reserve $e_{\min}$ after
+executable spreads and fees. For a long call, $V_c^{\rm GP}(K) - C_a(K, T) \ge e_{\min}$;
+for a bull call spread, $[V_c^{\rm GP}(K_1) - V_c^{\rm GP}(K_2)] - [C_a(K_1) - C_b(K_2)]
+\ge e_{\min}$. If no candidate passes both the regime screen and the edge filter, hold
+cash---no trade is a valid regime decision.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}l l l X@{}}
+\toprule
+Direction $|p_{\uparrow} - 0.5|$ & Width $W$ vs implied & IV regime & Nominated structure \& strike mapping \\
+\midrule
+Strong ($p_{\uparrow} \ge 0.60$) & Small / Mod.\ ($W \le W_{\rm imp}$) & Low--High &
+Bull put spread (high IV) or bull call spread ($K_1 \approx S_0, K_2 \approx q_{0.80}$--$q_{0.90}$) for lower debit/max loss. \\
+Strong ($p_{\uparrow} \ge 0.60$) & Large ($W > W_{\rm imp}$) & Low &
+Long call near $S_0$ or call backspread (uncapped right tail). \\
+Strong ($p_{\uparrow} \le 0.40$) & Moderate / Large & Low--Mid &
+Bear put spread ($K_1 \approx S_0$, $K_2 \approx q_{0.10}$--$q_{0.20}$) or long put. \\
+Neutral ($|p_{\uparrow}-0.5| < 0.10$) & Small ($W < W_{\rm imp}$) & High ($\mathrm{IVP}>60$) &
+Short strangle or iron condor: short strikes near $q_{0.10}, q_{0.90}$. \\
+Neutral ($|p_{\uparrow}-0.5| < 0.10$) & Large ($W > W_{\rm imp}$) & Low ($\mathrm{IVP}<40$) &
+Long straddle ($K \approx S_0$) or long strangle. \\
+\bottomrule
+\end{tabularx}
+\caption{Mapping GP predictive direction ($p_{\uparrow}$), dispersion width ($W$), and
+chain IV percentile to candidate structures and quantile-anchored strikes.}
+\label{tab:gp-regime-map}
+\end{table}
+
+Empirically, require $|p_{\uparrow} - 0.5| \ge 0.10$ before taking a directional bet, and
+match volatility-driven structures to the gap between predicted width $W$ and implied width
+$W_{\rm imp} = 2.563\,\sigma_{\rm ATM}\sqrt{T}$ (sell neutral short-vol premium only when
+$W < W_{\rm imp}$ and IVP is high; buy uncapped long convexity such as straddles,
+strangles, outright calls, or backspreads only when $W > W_{\rm imp}$ and IVP is low).
+Directional vertical spreads are an explicit exception: when strong directional conviction
+($p_{\uparrow} \ge 0.60$) meets narrow width ($W \le W_{\rm imp}$), Table~\ref{tab:gp-regime-map}
+and the worked example below allow a defined-risk bull call spread (despite its modest
+positive entry gamma) whenever executable EV and lower debit/max loss favor it over a bull
+put spread. For execution,
+round quantile targets ($q_{0.10}$--$q_{0.20}$ and $q_{0.80}$--$q_{0.90}$) to the nearest
+liquid listed strikes, screen out wide spreads or zero bids, and submit an MLEG limit
+order near mid.
+
+\cue{Vol-aware note} A GP regime model naturally separates \emph{epistemic uncertainty}
+(how confident the model is about the current state, inflating $s_t$ when market inputs
+move far from recent training observations) from \emph{aleatoric volatility}. Whenever the
+GP widens $s_t$ during a structural break, the regime mapper automatically backs off short
+premium and pivots to defined-risk or convex structures---exactly when naive static
+short-vol rules blow up.
+
+\cue{Chain checklist} Verify synchronized spot and chain timestamps, check implied width
+$W_{\rm imp} = 2.563\,\sigma_{\rm ATM}\sqrt{T}$ against GP width $W$, confirm that listed
+strikes nearest to $(q_{0.10}, q_{0.50}, q_{0.90})$ pass spread and OI screens, verify
+executable $\E[\Pi] \ge 100 e_{\min}$, and compute stressed $\mathrm{CVaR}_{0.95}$ under
+both the base GP $s_t$ and a $1.5\times$ volatility shock.
+
+\cue{Worked example} Suppose at $S_0 = 100$ our GP model outputs a 30-day predictive
+distribution with $\mu_t = 0.04$ and $s_t = 0.09$ (annualized forecast vol $\approx
+31.4\%$, well below the chain's 42.0\% ATM IV). Compute the regime indicators:
+\begin{align*}
+  p_{\uparrow} &= \Phi(0.04 / 0.09) = \Phi(0.4444) = 0.6716, \\
+  q_{0.10} &= 100 e^{0.04 - 1.2816(0.09)} = 92.74, \qquad
+  q_{0.50} = 100 e^{0.04} = 104.08, \\
+  q_{0.90} &= 100 e^{0.04 + 1.2816(0.09)} = 116.81,
+\end{align*}
+with log-width $W = \log(116.81 / 92.74) = 0.2307$, strictly smaller than the chain's
+implied width $W_{\rm imp} = 2.563(0.42)\sqrt{30/365} = 0.3086$. Because $p_{\uparrow} =
+0.672 > 0.60$ and the forecast distribution is narrow relative to implied dispersion, we
+evaluate the 30-day 100/110 bull call spread from Table~\ref{tab:chain30} to cap debit
+outlay and maximum loss: buy the 100 call ($C_a = 4.86$) and sell the 110 call
+($C_b = 1.22$) for executable debit $D = \$3.64$ ($\$364$; mid $\$3.52$, spread drag
+$\$12.00$).
+
+Now run the bid/ask edge filter via \eqref{eq:lognormal-V}: $F = 104.5035$,
+$V_c^{\rm GP}(100) = 6.3525$, and $V_c^{\rm GP}(110) = 1.7087$. Notice the leg-by-leg
+trade-off under this strongly bullish forecast: the long 100 call carries standalone EV
+$100(6.3525 - 4.86) = +\$149.25$, while selling the 110 call at $\$1.22$ gives up
+$100(1.22 - 1.7087) = -\$48.87$ of right-tail EV. Capping upside does \emph{not} earn
+extra expected profit here---instead, it trims debit and worst-case loss by 25\% (from
+$\$486$ to $\$364$) and cuts net vega by more than 70\% (from $+\$11.42$/pt to
+$+\$3.09$/pt), leaving net expected profit
+\[
+  \E[\Pi] = 100(6.3525 - 1.7087 - 3.64) = +\$100.37\text{ per spread}
+\]
+(an edge of $\$1.00$ per share, passing an error reserve of $e_{\min} = \$0.25$/share).
+Maximum profit is $+\$636$ above $110$, maximum loss is $-\$364$ below $100$, and
+executable breakeven is $\$103.64$ (win probability $\mathbb{P}(S_T > 103.64) = 51.9\%$).
+Entry Greeks are $\Delta = +31.1$ sh, $\Gamma = +0.71$ sh/\$, $\Theta_{\rm day} = -\$2.58$/day,
+and $\nu_{\rm pt} = +\$3.09$/pt. Finally, apply CVaR sizing: because
+$\mathbb{P}(S_T \le 100) = 1 - p_{\uparrow} = 32.8\% > 5\%$, the entire worst 5\% tail
+realizes maximum loss, so $\mathrm{VaR}_{0.95} = \mathrm{CVaR}_{0.95} = -\$364.00$. On a
+$\$50{,}000$ account with a 2\% tail budget ($L_{\max} = \$1{,}000$), equation
+\eqref{eq:cvar-constraint} sizes the trade to $\lfloor 1{,}000 / 364 \rfloor = 2$ spreads
+(risking $\$728$).
+
+\paychart{Terminal spot $S_T$ (USD) --- GP-selected 100/110 bull call spread ($D=3.64$)}{%
+  (70,-364)(100,-364)(110,636)(135,636)}

@@ -1,0 +1,395 @@
+\chapter{Mixed strategies (multiple axes)}\label{ch:mixed}
+\cue{Axis focus} Most institutional option tickets do not isolate a single Greek or a
+single moment: they combine direction, volatility, time decay, and skew into one
+defined-risk package. Vertical spreads pair directional exposure with capped risk and
+partial volatility insulation; iron condors and iron butterflies harvest time decay and
+implied volatility inside a hard maximum-loss box; broken-wing butterflies sculpt
+asymmetric skew and income with zero risk on one side. Every leg added to shape a payoff
+adds another bid/ask spread, so this chapter tracks both the midpoint price and the exact
+executable natural price for all seven structures.
+
+\begin{table}[ht]
+\centering
+\scriptsize\setlength{\tabcolsep}{2.9pt}
+\begin{tabular}{@{}l l r r r l@{}}
+\toprule
+Strategy & Legs (30 DTE) & $B_{\rm exec}$ (\$) & Max profit & Max loss & Exec.\ BE(s) \\
+\midrule
+Bull call spread & $+100C, -110C$ & $-3.64$ & $+\$636$ & $-\$364$ & 103.64 \\
+Bull put spread & $-100P, +90P$ & $+3.25$ & $+\$325$ & $-\$675$ & 96.75 \\
+Bear call spread & $-100C, +110C$ & $+3.40$ & $+\$340$ & $-\$660$ & 103.40 \\
+Bear put spread & $+100P, -90P$ & $-3.49$ & $+\$651$ & $-\$349$ & 96.51 \\
+Iron condor & $+80P, -90P, -110C, +120C$ & $+2.02$ & $+\$202$ & $-\$798$ & 87.98 / 112.02 \\
+Iron butterfly & $+90P, -100P, -100C, +110C$ & $+6.65$ & $+\$665$ & $-\$335$ & 93.35 / 106.65 \\
+Put BWB & $+105P, -2\times 100P, +90P$ & $+0.28$ & $+\$528$ & $-\$472$ & 94.72 \\
+\bottomrule
+\end{tabular}
+\caption{Defined-risk mixed strategies priced at executable bid/ask from
+Table~\ref{tab:chain30} ($S_0=100$). All maxima and minima are strictly bounded.}
+\label{tab:mixed-summary}
+\end{table}
+
+\section{Vertical spreads (directional, defined risk)}
+A vertical spread pairs one long option and one short option of the same type and
+expiration at different strikes ($K_1$ and $K_2$). Debit verticals (bull call, bear put)
+seek directional follow-through toward the short strike with lower outlay and lower theta
+than outright options; credit verticals (bull put, bear call) collect upfront premium and
+profit if spot stays on the favorable side of the short strike. Notice an important parity
+check across Table~\ref{tab:mixed-summary}: at zero carry, the 100/110 bull call
+(debit $\$3.64$, max profit $\$636$) and the 100/110 bear call (credit $\$3.40$, max loss
+$\$660$) are exact mirror images separated only by the $\$0.24$ round-trip spread of the
+two strikes.
+
+\subsection{Bull call spread (call debit spread)}
+\cue{Position} Buy one lower-strike call at $K_1$ ($n_1 = +1$) and sell one higher-strike
+call at $K_2 > K_1$ ($n_2 = -1$), paying executable debit $D = C_a(K_1, T) - C_b(K_2, T)$
+($B = -D$).
+
+\cue{Payoff, extrema, and breakeven} At expiration,
+\[
+  \Pi_{\rm BC}(S_T) = 100(S_T - K_1)^+ - 100(S_T - K_2)^+ - 100 D.
+\]
+Maximum loss is $\Pi_{\min} = -100 D$ for $S_T \le K_1$; maximum profit is
+$\Pi_{\max} = 100(K_2 - K_1 - D)$ for $S_T \ge K_2$; executable breakeven is
+$S_{\rm BE} = K_1 + D$.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+Bullish directional view with a defined upside target near $K_2$ and capped loss. Expected
+profit is $\E[\Pi_{\rm BC}] = 100(V_c(K_1) - V_c(K_2)) - 100 D$. Empirically, favor bull
+call spreads when forecasting a $+5\%$ to $+15\%$ rally and IV percentile sits below 50.
+Execute by buying $K_1$ near ATM ($\Delta \in [0.45, 0.60]$) and selling $K_2$ near your
+target ($1.10 S_0$ to $1.20 S_0$) at 20--45 DTE via an MLEG debit limit order, keeping
+debit around 40--60\% of width.
+
+\cue{Vol-aware note} Near $K_1$, the spread is slightly long vega and negative theta; once
+spot rises past midpoint toward $K_2$, vega flips negative and theta flips positive.
+Because you sell the lower-IV upper strike on a downside-skewed curve, a steeper skew
+slightly increases debit cost relative to a flat surface.
+
+\cue{Chain checklist} Check MLEG net debit against 40--60\% of strike width, two-leg
+spread drag, ask/bid sizes $Q_a(K_1)$ and $Q_b(K_2)$, and ex-dividend dates if $K_2$
+moves in the money.
+
+\cue{Worked example} Buy the 30-day 100 call ($C_a = 4.86$) and sell the 110 call
+($C_b = 1.22$) from Table~\ref{tab:chain30}. Executable debit is $D = \$3.64$ ($\$364$;
+mid $\$3.52$, spread drag $\$12.00$). Maximum profit is $+\$636$ for $S_T \ge 110$;
+maximum loss is $-\$364$ for $S_T \le 100$; executable breakeven is $\$103.64$. Entry
+Greeks are $\Delta = +31.1$ sh, $\Gamma = +0.71$ sh/\$, $\Theta_{\rm day} = -\$2.58$/day,
+and $\nu_{\rm pt} = +\$3.09$/pt. Under $(\mu = 0.04, s = 0.09)$, $V_c(100) = 6.3525$,
+$V_c(110) = 1.7087$, and $\E[\Pi_{\rm BC}] = 100(6.3525 - 1.7087 - 3.64) = +\$100.37$.
+
+\paychart{Terminal spot $S_T$ (USD) --- Bull call spread 100/110 ($D=3.64$)}{%
+  (70,-364)(100,-364)(110,636)(135,636)}
+
+\subsection{Bull put spread (put credit spread)}
+\cue{Position} Sell one higher-strike put at $K_1$ ($n_1 = -1$) and buy one lower-strike
+put at $K_2 < K_1$ ($n_2 = +1$), collecting executable credit
+$\mathrm{Cr} = P_b(K_1, T) - P_a(K_2, T)$ ($B = +\mathrm{Cr}$).
+
+\cue{Payoff, extrema, and breakeven} At expiration,
+\[
+  \Pi_{\rm BP}(S_T) = -100(K_1 - S_T)^+ + 100(K_2 - S_T)^+ + 100\,\mathrm{Cr}.
+\]
+Maximum profit is $\Pi_{\max} = +100\,\mathrm{Cr}$ for $S_T \ge K_1$; maximum loss is
+$\Pi_{\min} = -100(K_1 - K_2 - \mathrm{Cr})$ for $S_T \le K_2$; executable breakeven is
+$S_{\rm BE} = K_1 - \mathrm{Cr}$.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+Moderately bullish or neutral view harvesting theta with defined downside risk (a capped
+alternative to a cash-secured put). Expected profit is
+$\E[\Pi_{\rm BP}] = -100(V_p(K_1) - V_p(K_2)) + 100\,\mathrm{Cr}$. Empirically, enter when
+expected drawdown is under 5--8\% and IV percentile exceeds 60. Execute by selling an ATM
+or OTM put ($0.90 S_0$ to $1.00 S_0$, $|\Delta| \in [0.20, 0.50]$) and buying a put
+5--10\% lower at 20--45 DTE via an MLEG credit limit order, targeting credit of at least
+25--40\% of strike width.
+
+\cue{Vol-aware note} Short vega and positive theta at entry; benefits when IV compresses
+and spot stays above $K_1$. Note that steep downside skew makes the protective lower put
+$K_2$ more expensive in IV terms than $K_1$, slightly narrowing net credit compared to a
+flat smile.
+
+\cue{Chain checklist} Check net credit-to-width ratio ($\ge 25$--$33\%$), relative spread
+on the protective lower put $K_2$, bid/ask sizes, earnings calendar, and pin risk near
+$K_1$ into expiration week.
+
+\cue{Worked example} Sell the 30-day 100 put ($P_b = 4.74$) and buy the 90 put
+($P_a = 1.49$) from Table~\ref{tab:chain30}. Executable credit is $\mathrm{Cr} = \$3.25$
+($\$325$; mid $\$3.37$, spread drag $\$12.00$), or $32.5\%$ of the \$10 width. Maximum
+profit is $+\$325$ for $S_T \ge 100$; maximum loss is $-\$675$ for $S_T \le 90$;
+executable breakeven is $\$96.75$. Entry Greeks are $\Delta = +28.7$ sh,
+$\Gamma = -1.21$ sh/\$, $\Theta_{\rm day} = +\$2.17$/day, and $\nu_{\rm pt} = -\$3.66$/pt.
+Under $(\mu = 0.03, s = 0.09)$, $V_p(100) = 2.1777$, $V_p(90) = 0.2272$, and
+$\E[\Pi_{\rm BP}] = 100(3.25 - 2.1777 + 0.2272) = +\$129.96$. (An OTM 95/85 bull put
+from the same chain collects $\$2.70 - \$0.71 = \$1.99$, lowering breakeven to $\$93.01$
+for max loss $-\$801$.)
+
+\paychart{Terminal spot $S_T$ (USD) --- Bull put spread 100/90 ($\mathrm{Cr}=3.25$)}{%
+  (70,-675)(90,-675)(100,325)(135,325)}
+
+\subsection{Bear call spread (call credit spread)}
+\cue{Position} Sell one lower-strike call at $K_1$ ($n_1 = -1$) and buy one higher-strike
+call at $K_2 > K_1$ ($n_2 = +1$), collecting executable credit
+$\mathrm{Cr} = C_b(K_1, T) - C_a(K_2, T)$ ($B = +\mathrm{Cr}$).
+
+\cue{Payoff, extrema, and breakeven} At expiration,
+\[
+  \Pi_{\rm BCall}(S_T) = -100(S_T - K_1)^+ + 100(S_T - K_2)^+ + 100\,\mathrm{Cr}.
+\]
+Maximum profit is $\Pi_{\max} = +100\,\mathrm{Cr}$ for $S_T \le K_1$; maximum loss is
+$\Pi_{\min} = -100(K_2 - K_1 - \mathrm{Cr})$ for $S_T \ge K_2$; executable breakeven is
+$S_{\rm BE} = K_1 + \mathrm{Cr}$.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+Neutral-to-bearish view collecting premium with capped upside loss. Expected profit is
+$\E[\Pi_{\rm BCall}] = -100(V_c(K_1) - V_c(K_2)) + 100\,\mathrm{Cr}$. Empirically, enter
+when expected upside is small (under 5\%) and IV percentile exceeds 60. Execute by
+selling $K_1$ at $1.00 S_0$ to $1.10 S_0$ ($\Delta \in [0.20, 0.50]$) and buying $K_2$
+5--10\% higher at 20--45 DTE via an MLEG credit limit order, targeting credit of 25--40\%
+of width.
+
+\cue{Vol-aware note} Short vega and positive theta at entry, AND favored by normal
+downside equity skew: you sell higher model IV at $K_1$ (42.00\%, executing at 41.47\%
+bid IV) and buy lower model IV at $K_2$ (39.00\%, executing at 39.68\% ask IV). That skew
+tailwind explains why our 100/110 bear call collects $\$3.40$ credit
+while the equidistant 100/90 bull put collects $\$3.25$.
+
+\cue{Chain checklist} Check credit-to-width ratio, relative spread on the upper wing
+$K_2$, ex-dividend date (short call early-assignment risk if $K_1$ goes ITM), and bid/ask
+sizes on both legs.
+
+\cue{Worked example} Sell the 30-day 100 call ($C_b = 4.74$) and buy the 110 call
+($C_a = 1.34$) from Table~\ref{tab:chain30}. Executable credit is $\mathrm{Cr} = \$3.40$
+($\$340$; mid $\$3.52$, spread drag $\$12.00$), or $34.0\%$ of width. Maximum profit is
+$+\$340$ for $S_T \le 100$; maximum loss is $-\$660$ for $S_T \ge 110$; executable
+breakeven is $\$103.40$. Entry Greeks are $\Delta = -31.1$ sh, $\Gamma = -0.71$ sh/\$,
+$\Theta_{\rm day} = +\$2.58$/day, and $\nu_{\rm pt} = -\$3.09$/pt. Under
+$(\mu = -0.03, s = 0.09)$, $V_c(100) = 2.4087$, $V_c(110) = 0.3830$, and
+$\E[\Pi_{\rm BCall}] = 100(3.40 - 2.4087 + 0.3830) = +\$137.43$. (An OTM 105/115 bear
+call collects $\$2.61 - \$0.57 = \$2.04$, lifting breakeven to $\$107.04$.)
+
+\paychart{Terminal spot $S_T$ (USD) --- Bear call spread 100/110 ($\mathrm{Cr}=3.40$)}{%
+  (70,340)(100,340)(110,-660)(135,-660)}
+
+\subsection{Bear put spread (put debit spread)}
+\cue{Position} Buy one higher-strike put at $K_1$ ($n_1 = +1$) and sell one lower-strike
+put at $K_2 < K_1$ ($n_2 = -1$), paying executable debit $D = P_a(K_1, T) - P_b(K_2, T)$
+($B = -D$).
+
+\cue{Payoff, extrema, and breakeven} At expiration,
+\[
+  \Pi_{\rm BPut}(S_T) = 100(K_1 - S_T)^+ - 100(K_2 - S_T)^+ - 100 D.
+\]
+Maximum loss is $\Pi_{\min} = -100 D$ for $S_T \ge K_1$; maximum profit is
+$\Pi_{\max} = 100(K_1 - K_2 - D)$ for $S_T \le K_2$; executable breakeven is
+$S_{\rm BE} = K_1 - D$.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+Bearish directional view targeting a decline toward $K_2$ with lower premium outlay and
+reduced exposure to high put skew compared with an outright long put. Expected profit is
+$\E[\Pi_{\rm BPut}] = 100(V_p(K_1) - V_p(K_2)) - 100 D$. Empirically, favor when
+forecasting a 5--15\% decline in a low-to-mid IV percentile regime. Execute by buying
+$K_1$ near $0.95 S_0$ to $1.00 S_0$ and selling $K_2$ near $0.85 S_0$ to $0.90 S_0$ at
+20--45 DTE via an MLEG debit limit order, targeting a debit around 35--55\% of width.
+
+\cue{Vol-aware note} Downside skew works in favor of a bear put spread: you buy 42.00\%
+model IV at $K_1=100$ (42.52\% ask IV) and sell richer 45.00\% model IV at $K_2=90$
+(44.27\% bid IV), discounting the net debit to
+$\$3.49$ versus $\$3.64$ for the symmetric 100/110 bull call spread!
+
+\cue{Chain checklist} Check net debit-to-width ratio, executable skew advantage
+$\sigma_{\rm bid}(K_2) - \sigma_{\rm ask}(K_1)$, wing liquidity at $K_2$, and MLEG order
+routing.
+
+\cue{Worked example} Buy the 30-day 100 put ($P_a = 4.86$) and sell the 90 put
+($P_b = 1.37$) from Table~\ref{tab:chain30}. Executable debit is $D = \$3.49$ ($\$349$;
+mid $\$3.37$, spread drag $\$12.00$). Maximum profit is $+\$651$ for $S_T \le 90$;
+maximum loss is $-\$349$ for $S_T \ge 100$; executable breakeven is $\$96.51$. Entry
+Greeks are $\Delta = -28.7$ sh, $\Gamma = +1.21$ sh/\$, $\Theta_{\rm day} = -\$2.17$/day,
+and $\nu_{\rm pt} = +\$3.66$/pt. Under $(\mu = -0.05, s = 0.11)$, $V_p(100) = 6.7794$,
+$V_p(90) = 1.8403$, and $\E[\Pi_{\rm BPut}] = 100(6.7794 - 1.8403 - 3.49) = +\$144.92$.
+
+\paychart{Terminal spot $S_T$ (USD) --- Bear put spread 100/90 ($D=3.49$)}{%
+  (70,651)(90,651)(100,-349)(135,-349)}
+
+\section{Winged premium (iron condor, iron butterfly, and broken-wing butterfly)}
+Adding long protective wings outside a short strangle or short straddle converts unlimited
+tail risk into a strictly defined maximum loss, slashing margin requirements and bounding
+gap exposure. The price you pay for those wings is twofold: lower net credit and four
+bid/ask crossings instead of two.
+
+\subsection{Iron condor}
+\cue{Position} Combine a short put spread ($n_{p1}=-1$ at $K_{p1}$, $n_{p2}=+1$ at
+$K_{p2} < K_{p1}$) and a short call spread ($n_{c1}=-1$ at $K_{c1}$, $n_{c2}=+1$ at
+$K_{c2} > K_{c1}$) with $K_{p2} < K_{p1} < S_0 < K_{c1} < K_{c2}$ and equal wing width
+$w = K_{p1} - K_{p2} = K_{c2} - K_{c1}$. Executable net credit is
+$\mathrm{Cr} = P_b(K_{p1}) - P_a(K_{p2}) + C_b(K_{c1}) - C_a(K_{c2})$ ($B = +\mathrm{Cr}$).
+
+\cue{Payoff, extrema, and breakevens} At expiration,
+\[
+  \Pi_{\rm IC}(S_T) = -100\big[(K_{p1}-S_T)^+ - (K_{p2}-S_T)^+\big]
+  - 100\big[(S_T-K_{c1})^+ - (S_T-K_{c2})^+\big] + 100\,\mathrm{Cr}.
+\]
+Maximum profit is $\Pi_{\max} = +100\,\mathrm{Cr}$ across $[K_{p1}, K_{c1}]$; maximum loss
+is $\Pi_{\min} = -100(w - \mathrm{Cr})$ for $S_T \le K_{p2}$ or $S_T \ge K_{c2}$;
+executable breakevens are $K_{p1} - \mathrm{Cr}$ and $K_{c1} + \mathrm{Cr}$.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+Range-bound income structure with hard tail caps. Expected profit is
+\[
+  \E[\Pi_{\rm IC}] = -100\big(V_p(K_{p1}) - V_p(K_{p2}) + V_c(K_{c1}) - V_c(K_{c2})\big)
+  + 100\,\mathrm{Cr}.
+\]
+Empirically, deploy when forecasted dispersion sits inside the short strikes (roughly
+one-sigma) and IV percentile exceeds 60. Execute short strikes at 0.15--0.25 delta with
+wings 5--10\% further out at 20--45 DTE via a single four-leg MLEG credit limit order,
+seeking net credit of at least 20--35\% of wing width (taking profit near 50\% of credit).
+
+\cue{Vol-aware note} Short vega and positive theta; thrives in elevated IV percentile
+regimes with normal or steep smile (avoid overpaying for far-OTM wings when $\mathrm{BF}_{25}$
+is extreme).
+
+\cue{Chain checklist} Check \emph{all four} leg spreads---especially the outer wings
+($K_{p2}, K_{c2}$), where relative spreads often exceed 40\%! Verify four-leg MLEG credit
+versus midpoint credit, total wing width $w$, earnings dates, and minimum displayed size
+across all four rows.
+
+\cue{Worked example} Sell the 30-day 90 put ($1.37$) and 110 call ($1.22$), and buy the
+80 put ($0.33$) and 120 call ($0.24$) from Table~\ref{tab:chain30} ($w = 10$). Executable
+credit is $\mathrm{Cr} = 1.37 - 0.33 + 1.22 - 0.24 = \$2.02$ ($\$202$ per package) versus
+$\$2.26$ at mid---a four-leg spread drag of $\$24.00$ ($11.88\%$ of executable credit).
+Because each of the four legs carries a $\$0.12$ bid/ask spread, each contributes exactly
+$\$6.00$ to the $\$24.00$ entry drag---the two outer wings cost $\$12.00$ in dollars,
+matching the two shorts, while showing observed entry full spreads of 44.44\% and 66.67\%
+of midpoint (one-way midpoint-to-touch costs of 22.22\% and 33.33\%, or $\$6.00$ per wing
+contract; future exit spreads are unknown and can widen further if the wings decay).
+Maximum profit is $+\$202$ on
+$[90, 110]$; maximum loss is $-\$798$ outside $[80, 120]$; executable breakevens are
+$\$87.98$ and $\$112.02$. Entry Greeks are $\Delta = -2.6$ sh, $\Gamma = -3.11$ sh/\$,
+$\Theta_{\rm day} = +\$7.46$/day, and $\nu_{\rm pt} = -\$10.72$/pt. Under
+$(\mu = 0, s = 0.09)$, $V_p(80) = 0.0150, V_p(90) = 0.4644, V_c(110) = 0.7667,
+V_c(120) = 0.0882$ (their full-precision net expected liability rounds to $1.1280$ per
+share), giving
+$\E[\Pi_{\rm IC}] = 100(2.02 - 1.1280) = +\$89.20$ at natural prices (versus $+\$113.20$
+at mid).
+
+\paychart{Terminal spot $S_T$ (USD) --- Iron condor 80/90/110/120 ($\mathrm{Cr}=2.02$)}{%
+  (70,-798)(80,-798)(90,202)(110,202)(120,-798)(135,-798)}
+
+\subsection{Iron butterfly}
+\cue{Position} Sell an ATM straddle at center strike $K$ ($n_{c0}=-1, n_{p0}=-1$) and buy
+symmetric protective wings at $K_p = K - w$ ($n_{p1}=+1$) and $K_c = K + w$ ($n_{c1}=+1$).
+Executable net credit is
+$\mathrm{Cr} = C_b(K) + P_b(K) - C_a(K_c) - P_a(K_p)$ ($B = +\mathrm{Cr}$).
+
+\cue{Payoff, extrema, and breakevens} At expiration,
+\[
+  \Pi_{\rm IB}(S_T) = -100|S_T - K| + 100(S_T - K_c)^+ + 100(K_p - S_T)^+ + 100\,\mathrm{Cr}.
+\]
+Maximum profit is $\Pi_{\max} = +100\,\mathrm{Cr}$ at the exact peak $S_T = K$; maximum
+loss is $\Pi_{\min} = -100(w - \mathrm{Cr})$ for $S_T \le K_p$ or $S_T \ge K_c$;
+executable breakevens are $K - \mathrm{Cr}$ and $K + \mathrm{Cr}$.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+High credit-to-risk structure targeting a tight price pin around $K$ or sharp post-event
+IV crush with strict gap protection. Expected profit is
+\[
+  \E[\Pi_{\rm IB}] = -100\big(V_c(K) + V_p(K) - V_c(K_c) - V_p(K_p)\big) + 100\,\mathrm{Cr}.
+\]
+Empirically, deploy when expecting spot to remain inside $\pm 3$--$5\%$ and IV percentile
+is very high (often around earnings as a defined-risk substitute for the event short
+straddle). Execute ATM with wings 5--10\% away at 7--30 DTE via an MLEG credit limit
+order, collecting 50--70\% of wing width (or 30--50\% for wider wings) and taking profits
+early at 20--35\% of max credit rather than holding into peak pin gamma.
+
+\cue{Vol-aware note} Short ATM vega dominates long wing vega, giving strong negative net
+vega; works best when ATM IV is rich relative to both realized volatility and the wings
+(flat or inverted smile).
+
+\cue{Chain checklist} Check four-leg MLEG credit versus wing width $w$, combined four-leg
+spread drag, ATM bid liquidity, wing ask spreads, and pin/assignment plan if spot hovers
+near $K$ during final week.
+
+\cue{Worked example} Sell the 30-day 100 call ($4.74$) and 100 put ($4.74$), and buy the
+110 call ($1.34$) and 90 put ($1.49$) from Table~\ref{tab:chain30} ($w = 10$). Executable
+credit is $\mathrm{Cr} = 9.48 - 2.83 = \$6.65$ ($\$665$; mid $\$6.89$, four-leg spread
+drag $\$24.00$), representing a remarkable $66.5\%$ of wing width! Maximum profit is
+$+\$665$ at $S_T = 100$; maximum loss is $-\$335$ outside $[90, 110]$ (nearly a $2:1$
+max-reward-to-risk ratio); executable breakevens are $\$93.35$ and $\$106.65$. Entry
+Greeks are $\Delta = -2.4$ sh, $\Gamma = -1.92$ sh/\$, $\Theta_{\rm day} = +\$4.75$/day,
+and $\nu_{\rm pt} = -\$6.75$/pt. Under a tight forecast $(\mu = 0, s = 0.07)$,
+$V_p(90) = 0.1776, V_p(100) = 2.6745, V_c(100) = 2.9198, V_c(110) = 0.3161$, giving
+$\E[\Pi_{\rm IB}] = 100(6.65 - 5.1006) = +\$154.94$.
+
+\paychart{Terminal spot $S_T$ (USD) --- Iron butterfly 90/100/110 ($\mathrm{Cr}=6.65$)}{%
+  (70,-335)(90,-335)(100,665)(110,-335)(135,-335)}
+
+\subsection{Put broken-wing butterfly (skip-strike butterfly)}
+\cue{Position} Buy one upper put at $K_1$ ($n_1 = +1$), sell two body puts at $K_2 < K_1$
+($n_2 = -2$), and buy one lower wing put at $K_3 < K_2$ ($n_3 = +1$) where the lower wing
+is \emph{wider} than the upper wing: $w_{\rm lo} = K_2 - K_3 > w_{\rm hi} = K_1 - K_2$.
+Executable option cashflow is $B = 2 P_b(K_2) - P_a(K_1) - P_a(K_3)$. Skipping a strike
+on the lower wing reduces debit relative to a symmetric butterfly and can often turn entry
+into a \emph{net credit} ($B > 0$), though unequal wings do not guarantee a credit---always
+verify the sign of $B$ at executable quotes.
+
+\cue{Payoff, extrema, and breakeven} At expiration,
+\[
+  \Pi_{\rm BWB}(S_T) = 100(K_1 - S_T)^+ - 200(K_2 - S_T)^+ + 100(K_3 - S_T)^+ + 100 B.
+\]
+For $S_T \ge K_1$, all puts expire worthless and $\Pi(S_T) = 100 B$ (zero upside risk if
+$B \ge 0$, or a capped upside loss of $-100 D$ if entered for a debit $D = -B > 0$). At
+the body strike $S_T = K_2$, the upper put reaches full value while the short puts expire
+worthless, giving maximum profit $\Pi_{\max} = 100(w_{\rm hi} + B)$. For $S_T \le K_3$,
+the wider lower wing creates a capped maximum loss of
+$\Pi_{\min} = -100(w_{\rm lo} - w_{\rm hi} - B)$. Breakevens partition cleanly by $B$:
+for $B > w_{\rm lo} - w_{\rm hi}$ the package profits everywhere (no root); for
+$B = w_{\rm lo} - w_{\rm hi}$ the entire lower plateau $[0, K_3]$ breaks even; for
+$0 < B < w_{\rm lo} - w_{\rm hi}$ there is one isolated downside breakeven at
+$S_{\rm BE} = K_2 - w_{\rm hi} - B$; for $B = 0$ the entire upper ray $[K_1, \infty)$
+breaks even alongside $K_2 - w_{\rm hi}$; for a debit $0 < D = -B < w_{\rm hi}$ there are
+two breakevens at $K_2 - w_{\rm hi} + D$ and $K_1 - D$; for $D = w_{\rm hi}$ only the body
+$K_2$ breaks even; and for $D > w_{\rm hi}$ there is no breakeven (loss everywhere).
+
+\cue{Suitability (general, theory, empirical, and execution)}
+A credit put broken-wing butterfly combines a mildly bullish/neutral income view with a
+high pinning payoff around $K_2$ and no risk on upside rallies, concentrating defined risk
+below $S_{\rm BE}$. Expected profit is
+\[
+  \E[\Pi_{\rm BWB}] = 100\big(V_p(K_1) - 2 V_p(K_2) + V_p(K_3)\big) + 100 B.
+\]
+Empirically, deploy in elevated IV regimes with a mild upward or flat bias when you want
+positive theta without upside call-breach risk. Execute via a single three-strike (four
+contract) MLEG credit limit order at 20--45 DTE, ensuring $B > 0$ (or near zero) after
+spreads, and close early if spot approaches $K_2$ with 25--50\% of potential peak value
+captured.
+
+\cue{Vol-aware note} Short net vega and positive theta at entry benefit from a parallel IV
+decline, but non-parallel skew shifts require checking each strike's signed vega. For the
+worked 105/100/90 put BWB below, holding the two short 100 puts at 42.0\% while flattening
+both long wings to 42.0\% ($-3.0$ pts on the 90 put, $+1.5$ pts on the 105 put) produces a
+first-order vega loss of $7.76(-3.0) + 10.71(+1.5) \approx -\$7.20$ per package---flattening
+downside skew does \emph{not} automatically help. Because four option contracts are
+traded, bid/ask friction is critical: always inspect executable $B$ versus midpoint $B$
+before entering.
+
+\cue{Chain checklist} Verify four-contract MLEG net credit $B > 0$, check displayed bid
+size $Q_b(K_2) \ge 2\times$ package count on the doubled short strike, verify worst-case
+downside loss $100(w_{\rm lo} - w_{\rm hi} - B)$, and avoid holding into final-week pin
+risk at $K_2$.
+
+\cue{Worked example} Buy one 30-day 105 put ($P_a = 7.71$), sell two 100 puts
+($P_b = 4.74$ each), and buy one 90 put ($P_a = 1.49$) from Table~\ref{tab:chain30}
+($w_{\rm hi} = 5, w_{\rm lo} = 10$). Executable cashflow is
+$B = 2(4.74) - 7.71 - 1.49 = +\$0.28$ (a $+\$28$ credit) versus $+\$0.51$ at mid---notice
+how crossing four spreads consumes $\$23.00$ (nearly half of the midpoint credit!), making
+limit-order execution essential. Above $105$, profit is guaranteed at $+\$28$; peak profit
+at $S_T = 100$ is $100(5 + 0.28) = +\$528$; maximum loss for $S_T \le 90$ is
+$-100(10 - 5 - 0.28) = -\$472$; sole executable breakeven is $\$94.72$. Entry Greeks are
+$\Delta = +12.2$ sh, $\Gamma = -1.30$ sh/\$, $\Theta_{\rm day} = +\$2.94$/day, and
+$\nu_{\rm pt} = -\$4.36$/pt. Under $(\mu = 0.01, s = 0.08)$, $V_p(105) = 5.4475,
+V_p(100) = 2.5911, V_p(90) = 0.2331$, yielding
+$\E[\Pi_{\rm BWB}] = 100(5.4475 - 5.1822 + 0.2331 + 0.28) = +\$77.84$ at natural prices
+($\$100.84$ at mid).
+
+\paychart{Terminal spot $S_T$ (USD) --- Put broken-wing butterfly 105/100/90 ($B=+0.28$)}{%
+  (70,-472)(90,-472)(100,528)(105,28)(135,28)}

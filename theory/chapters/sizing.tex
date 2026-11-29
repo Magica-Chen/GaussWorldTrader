@@ -1,0 +1,144 @@
+\chapter{Position sizing and portfolio risk}\label{ch:sizing}
+Edge determines \emph{whether} a trade is worth taking; position sizing determines
+\emph{whether your account survives} long enough to realize that edge. Options amplify
+sizing mistakes because payoffs are nonlinear, asymmetric, and correlated during market
+stress. A position that risks 1\% of equity in a calm week can morph into a 15\% drawdown
+during a single gap down if it carries undefined tail risk or stacks correlated short-put
+deltas across five technology stocks. This chapter develops practical sizing rules for
+both defined-risk and undefined-risk packages, fractional Kelly scaling, and
+portfolio-level Greek and stress limits \cite{sinclair,positional}.
+
+\section{Defined risk versus undefined risk}
+Every option package belongs to one of two risk classes, and each demands its own
+capital-budgeting anchor:
+\begin{itemize}
+  \item \textbf{Defined-risk packages} (long calls/puts, verticals, iron condors, iron
+  butterflies, broken-wing butterflies, calendars, collars) have a mathematically capped
+  worst-case dollar loss $|\Pi_{\min}|$ known at entry. Position size can be anchored
+  directly to a fixed maximum-loss fraction $f_{\rm loss}$ of account equity $E$ (commonly
+  $1\%$ to $3\%$ per trade):
+  \[
+    N_{\rm maxloss} = \left\lfloor \frac{f_{\rm loss}\,E}{|\Pi_{\min}|} \right\rfloor.
+  \]
+  On a $\$50{,}000$ account with $f_{\rm loss} = 2\%$ ($\$1{,}000$ risk budget), our 30-day
+  100/110 bull call spread ($|\Pi_{\min}| = \$364$) sizes to
+  $\lfloor 1{,}000 / 364 \rfloor = 2$ spreads ($\$728$ max loss), while our 80/90/110/120
+  iron condor ($|\Pi_{\min}| = \$798$) sizes to $1$ contract.
+  \item \textbf{Undefined-risk packages} (short straddles, short strangles, naked calls,
+  short stock + long put) have infinite upside loss and/or equity-notional downside loss
+  down to $S_T = 0$. Broker initial margin is \emph{never} a safe risk measure: standard
+  Reg-T margin typically represents roughly 15--20\% of underlying notional, yet margin
+  requirements expand violently during volatility spikes right when unrealized losses peak.
+\end{itemize}
+
+For undefined-risk structures, replace $|\Pi_{\min}|$ with \emph{stressed tail loss}
+measured by either a historical/parametric scenario shock (for example, $\pm 20\%$ spot
+combined with $+15$ IV points) or Conditional Value-at-Risk $\mathrm{CVaR}_{0.95}$ computed
+under a \emph{stressed} volatility regime. Table~\ref{tab:strangle-stress} shows why using
+calm-regime CVaR alone is dangerous on our 30-day 90/110 short strangle
+($\mathrm{Cr} = \$259$).
+
+\begin{table}[ht]
+\centering
+\scriptsize\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Horizon regime ($s$, ann.\ vol) & $\mathrm{VaR}_{0.95}$ (\$) & $\mathrm{CVaR}_{0.95}$ (\$)
+  & $|\mathrm{CVaR}_{0.95}| / \mathrm{Cr}$ & Max lots ($L_{\max}{=}\$2{,}500$) \\
+\midrule
+Calm ($s=0.09$, 31.4\% ann.)     &  $-513.44$ &  $-892.87$ & $3.45\times$ & 2 \\
+Elevated ($s=0.12$, 41.9\% ann.) & $-1{,}113.85$ & $-1{,}659.44$ & $6.41\times$ & 1 \\
+Stressed ($s=0.15$, 52.3\% ann.) & $-1{,}723.91$ & $-2{,}467.63$ & $9.53\times$ & 1 \\
+\bottomrule
+\end{tabular}
+\caption{Exact tail-loss escalation for one 30-day 90/110 short strangle
+($\mathrm{Cr}=\$259$, $\mu=0$) from Table~\ref{tab:chain30}. Sizing off calm volatility
+alone doubles leverage right before a regime shift.}
+\label{tab:strangle-stress}
+\end{table}
+
+Look at the fourth column of Table~\ref{tab:strangle-stress}: when horizon volatility
+moves from calm ($31.4\%$) to stressed ($52.3\%$), expected shortfall in the worst 5\%
+tail jumps nearly threefold to $-\$2{,}468$---almost ten times the $\$259$ credit
+collected! Always size undefined-risk short options using the \emph{stressed} column, and
+keep ample unencumbered cash (commonly 40--60\% of total buying power) in reserve to absorb
+margin expansion without forced liquidation.
+
+\section{Fractional Kelly sizing for asymmetric payoffs}
+The Kelly criterion maximizes the long-run expected logarithmic growth rate of wealth
+$\E[\log(1 + f R)]$, where $f \in [0, 1)$ is the fraction of equity allocated to a trade's
+worst-case unit loss ($L = |\Pi_{\min}|$) and $R = \Pi / L \in [-1, \Pi_{\max}/L]$ is the
+random return per dollar risked. For a continuous payoff distribution, exact Kelly solves
+\[
+  f^* = \arg\max_{f \in [0, 1)} \E\big[\log(1 + f R)\big],
+\]
+whose interior optimum satisfies the first-order condition $\E[R / (1 + f^* R)] = 0$. A
+second-order Taylor expansion in $f R$ yields the quadratic approximation
+$f^* \approx \E[R] / \E[R^2]$; replacing the second moment $\E[R^2] = \mathrm{Var}(R) + \E[R]^2$
+with $\mathrm{Var}(R)$ produces the familiar mean-to-variance heuristic
+$f^* \approx \E[R] / \mathrm{Var}(R)$ whenever $\E[R]^2$ is small relative to $\mathrm{Var}(R)$.
+
+\cue{Worked Kelly calculation} Take our GP-selected 30-day 100/110 bull call spread
+($L = \$364$, max gain $\$636$, $\E[\Pi] = +\$100.37$) under $(\mu = 0.04, s = 0.09)$.
+The per-dollar-risked return has mean $\E[R] = 100.37 / 364 = 0.2757$, standard
+deviation $\mathrm{sd}(R) = 1.1672$ ($\mathrm{Var}(R) = 1.3624$), and second moment
+$\E[R^2] = 1.4385$ (computed from full-precision moments, $1.43847\dots$). Exact numerical maximization over the lognormal distribution yields
+$f^* = 21.86\%$ (compared with the quadratic approximation $\E[R]/\E[R^2] = 19.17\%$ and
+the mean/variance heuristic $\E[R]/\mathrm{Var}(R) = 20.24\%$).
+
+Never trade full Kelly in live options markets. Because your physical parameters
+$(\mu, s)$ carry substantial estimation error---and because full Kelly suffers brutal
+interim drawdowns even when parameters are exact---practitioners scale down to
+\emph{quarter-Kelly} ($f = 0.25 f^*$) or \emph{tenth-Kelly}, and take the minimum against
+a hard max-loss ceiling:
+\[
+  f_{\rm trade} = \min\!\big(0.25\,f^*,\; f_{\rm cap}\big).
+\]
+Here quarter-Kelly is $0.25 \times 21.86\% = 5.47\%$ of equity; capping single-position
+defined risk at $f_{\rm cap} = 2\%$ (or $3\%$ on high-conviction trades) caps the
+$\$50{,}000$ account at 2--4 spreads rather than risking a catastrophic 22\% bet on one
+30-day forecast.
+
+\section{Portfolio Greeks limits and beta-weighted delta}
+Position-level risk controls fail when ten separate positions all lose on the exact same
+macro shock. Aggregate risk across the entire book every day on a common scale:
+\begin{enumerate}
+  \item \textbf{Beta-weighted delta ($\Delta_{\rm SPY}$):} summing raw share delta across a
+  $\$400$ software stock and a $\$30$ bank stock mixes unlike dollars and unlike market
+  sensitivities. Convert every underlying $k$'s dollar delta into equivalent shares of a
+  benchmark index ETF (such as SPY at spot $S_{\rm SPY}$) using its historical beta
+  $\beta_k$:
+  \[
+    \Delta_{\rm SPY} = \sum_k \frac{\beta_k\,\Delta_k\,S_k}{S_{\rm SPY}}.
+  \]
+  Set an explicit directional band (for instance, $|\Delta_{\rm SPY} \cdot S_{\rm SPY}| \le
+  30$--$50\%$ of account equity for a balanced book).
+  \item \textbf{Weighted portfolio vega and theta:} summing time-weighted vega (scaling
+  each expiry by $\sqrt{30/\mathrm{DTE}}$) provides a first-order sensitivity cap under
+  one tenor-shock convention (for example, keeping $|\nu_{\rm port,w}| \times 10 \le 3\%$
+  of equity). Remember that it is a local linear limit, not a guaranteed drawdown bound:
+  for a parallel 10-point IV shock across all expiries, the linear estimate is
+  $10 \times \sum_i \nu_i$ without tenor weights, and true scenario drawdown requires
+  full repricing of every leg at shocked spots and IVs. Watch net portfolio theta relative
+  to equity (commonly $0.1\%$--$0.3\%$/day for conservative income books; higher ratios
+  signal heavy short gamma).
+  \item \textbf{Joint spot--vol stress grid:} reprice the entire portfolio across a
+  $6 \times 3$ matrix of simultaneous index shocks ($\{-20\%, -15\%, -10\%, 0\%, +10\%, +20\%\}$
+  scaled by each stock's beta) and IV shocks ($\{-5, 0, +15\}$ vol points). Because market
+  crashes drive correlations toward 1 and lift implied volatility across every equity
+  simultaneously, the $(-15\%, +15\text{ IV})$ and $(-20\%, +15\text{ IV})$ cells are the
+  most honest numbers on your risk sheet.
+\end{enumerate}
+
+\section{Correlation and diversification traps}
+Selling cash-secured puts on five semiconductor stocks is one concentrated sector bet
+wearing five tickers, and pairing long stock (which has zero gamma) with short index puts
+concentrates directional downside exposure in the exact same left tail while the short puts
+add negative convexity there. Enforce three portfolio concentration caps:
+\begin{itemize}
+  \item Cap any single underlying's total defined loss or stressed CVaR at $2$--$5\%$ of
+  equity across all strategies combined.
+  \item Cap any single GICS sector's aggregate stressed loss at $10$--$15\%$ of equity.
+  \item Keep aggregate capital-at-risk (defined max losses plus stressed undefined-risk
+  tail losses) below a strict survival ceiling under a correlation-one crash.
+\end{itemize}

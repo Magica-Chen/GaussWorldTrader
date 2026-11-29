@@ -1,0 +1,214 @@
+\chapter{Direction (mean return)}\label{ch:direction}
+\cue{Axis focus} Directional strategies trade the first moment of the return distribution:
+the drift of the underlying price over the option horizon. When the stock moves in your
+forecast direction fast enough to overcome paid premium and time decay, positive or
+negative delta exposure generates profit; when the stock stalls or reverses, premium decays
+against you. This chapter covers single-leg directional options (long call and long put)
+and stock-plus-call overlays (stock plus long call and protective call). Defined-risk
+vertical spreads appear in Chapter~\ref{ch:mixed}, and put-based equity hedges appear in
+Chapters~\ref{ch:skew} and~\ref{ch:convexity}.
+
+\begin{table}[ht]
+\centering
+\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l l l l r r@{}}
+\toprule
+Strategy & Position & Max profit & Max loss & Example & Exec.\ BE \\
+\midrule
+Long call & Buy 1 call $K$ & Unlimited & $-100 C_a$ & $K=105, C_a=2.71$ & 107.71 \\
+Long put & Buy 1 put $K$ & $100(K-P_a)$ & $-100 P_a$ & $K=95, P_a=2.80$ & 92.20 \\
+Stock + long call & Long stock + buy call $K$ & Unlimited & $-100(S_0+C_a)$ & $K=110, C_a=1.34$ & 101.34 \\
+Protective call & Short stock + buy call $K$ & $100(S_0-C_a)$ & $100(S_0-K-C_a)$ & $K=110, C_a=1.34$ & 98.66 \\
+\bottomrule
+\end{tabular}
+\caption{Directional strategies priced from the 30-day illustrative chain
+(Table~\ref{tab:chain30}, $S_0=100$). All maxima and minima respect $S_T \ge 0$.}
+\label{tab:dir-summary}
+\end{table}
+
+\section{Long call}
+\cue{Position} Buy one call at strike $K$ ($h=0, n_c=+1$), crossing the ask to pay
+$B = -C_a(K, T)$, or a debit of $100 C_a$ dollars per contract.
+
+\cue{Payoff, extrema, and breakeven} At expiration,
+\[
+  \Pi_{\rm LC}(S_T) = 100(S_T - K)^+ - 100 C_a(K, T).
+\]
+Maximum loss is strictly bounded at $\Pi_{\min} = -100 C_a$ for all $S_T \le K$. Maximum
+profit is unlimited as $S_T \to \infty$ (terminal slope $+100$ dollars per dollar of spot).
+The sole executable breakeven sits above the strike at $S_{\rm BE} = K + C_a$.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+A long call expresses a strong bullish view with defined downside risk and positive
+convexity. Under your physical forecast, expected profit is
+\[
+  \E[\Pi_{\rm LC}] = 100\,V_c(K) - 100\,C_a(K, T),
+\]
+yielding theoretical edge whenever $V_c(K) > C_a(K, T)$ plus fees and error reserve.
+Notice that the call must not merely finish in the money; the forecast right-tail
+expectation above $K$ must exceed the ask price. Empirically, favor long calls when you
+forecast an upside move of at least 10--15\% (or a bullish catalyst) while IV percentile
+sits below roughly 30--40. For execution, select $K \approx 1.00 S_0$ to $1.05 S_0$
+($\Delta \in [0.40, 0.60]$) with 30--60 DTE so time decay remains manageable, work limit
+orders near midpoint, and avoid strikes with wide relative spreads.
+
+\cue{Vol-aware note} Long calls carry positive vega and negative theta. They perform best
+in low-IV regimes or steep downside skew where upside calls trade at discounted implied
+volatility relative to ATM. Buying calls at elevated IV percentile exposes the trade to
+volatility compression that can offset a moderate rally in spot.
+
+\cue{Chain checklist} Verify real-time OPRA quote timestamp, ask size $Q_a \ge$ target
+contracts, relative spread $(C_a - C_b)/C_m \le 10\%$ (prefer $\le 5\%$), positive bid,
+prior OI $\ge 100$, ex-dividend date (large dividends depress call value), and whether an
+upcoming earnings announcement inflates front IV.
+
+\cue{Worked example} Buy one 30-day 105 call from Table~\ref{tab:chain30} at $C_a = 2.71$
+(mid $2.66$, one-way spread drag $\$5.00$, relative spread $3.76\%$). Maximum loss is
+$-\$271$ at $S_T \le 105$, maximum profit is unlimited, and executable breakeven is
+$\$107.71$ (versus $\$107.66$ at mid). Entry Greeks from Table~\ref{tab:greeks30} are
+$\Delta = +35.9$ sh, $\Gamma = +3.22$ sh/\$, $\Theta_{\rm day} = -\$7.23$/day, and
+$\nu_{\rm pt} = +\$10.71$/pt. Under a bullish 30-day forecast $(\mu = 0.06, s = 0.12)$,
+equation~\eqref{eq:lognormal-V} gives $F = 106.95$ and $V_c(105) = 6.1053$, so
+$\E[\Pi_{\rm LC}] = 100(6.1053 - 2.71) = +\$339.53$ at the ask ($\$344.53$ at mid).
+
+\paychart{Terminal spot $S_T$ (USD) --- Long 105 call ($C_a=2.71$)}{%
+  (70,-271)(105,-271)(135,2729)}
+
+\section{Long put}
+\cue{Position} Buy one put at strike $K$ ($h=0, n_p=+1$), paying $B = -P_a(K, T)$
+($100 P_a$ dollars per contract).
+
+\cue{Payoff, extrema, and breakeven} At expiration,
+\[
+  \Pi_{\rm LP}(S_T) = 100(K - S_T)^+ - 100 P_a(K, T).
+\]
+Maximum loss is $\Pi_{\min} = -100 P_a$ for all $S_T \ge K$. Because the stock price cannot
+fall below zero, maximum profit occurs at $S_T = 0$ and is strictly bounded at
+$\Pi_{\max} = 100(K - P_a)$. The executable breakeven is $S_{\rm BE} = K - P_a$.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+A long put expresses a bearish directional view without short-stock borrow costs or
+short-squeeze exposure. Expected profit is
+\[
+  \E[\Pi_{\rm LP}] = 100\,V_p(K) - 100\,P_a(K, T),
+\]
+requiring $V_p(K) > P_a(K, T)$ after frictions. Empirically, look for an expected downside
+move of at least 10--15\% or a bearish catalyst with IV percentile below 30--40. Execute
+near $K \approx 0.90 S_0$ to $1.00 S_0$ ($|\Delta| \in [0.40, 0.60]$) with 30--60 DTE,
+working limit orders inside the spread.
+
+\cue{Vol-aware note} Equity downside skew makes OTM puts systematically more expensive in
+IV terms than equidistant calls: in Table~\ref{tab:chain30}, the 95 put carries 43.50\% IV
+versus 40.50\% on the 105 call. On the other hand, sharp sell-offs typically lift implied
+volatility, giving long puts a favorable spot--volatility correlation (positive vega tailwind
+when spot falls). When skew is already steep and IV percentile is elevated, switching to a
+bear put spread (Chapter~\ref{ch:mixed}) helps offset the high put IV.
+
+\cue{Chain checklist} Check live OPRA quote age, ask size $Q_a$, relative spread
+$(P_a - P_b)/P_m \le 10\%$, put IV against ATM IV (skew steepness), prior OI and session
+volume, and whether an upcoming dividend is already priced into the put.
+
+\cue{Worked example} Buy one 30-day 95 put from Table~\ref{tab:chain30} at $P_a = 2.80$
+(mid $2.75$, spread drag $\$5.00$, relative spread $3.64\%$). Maximum loss is $-\$280$ for
+$S_T \ge 95$, maximum profit is $100(95 - 2.80) = +\$9{,}220$ at $S_T = 0$, and executable
+breakeven is $\$92.20$. Entry Greeks are $\Delta = -31.8$ sh, $\Gamma = +2.86$ sh/\$,
+$\Theta_{\rm day} = -\$7.41$/day, and $\nu_{\rm pt} = +\$10.22$/pt. Under a bearish
+forecast $(\mu = -0.06, s = 0.12)$, $F = 94.86$ and $V_p(95) = 4.6137$, yielding
+$\E[\Pi_{\rm LP}] = 100(4.6137 - 2.80) = +\$181.37$ at the ask ($\$186.37$ at mid).
+
+\paychart{Terminal spot $S_T$ (USD) --- Long 95 put ($P_a=2.80$)}{%
+  (70,2220)(95,-280)(135,-280)}
+
+\section{Stock plus long call}
+\cue{Position} Buy 100 shares at $S_0$ ($h = +1$) and buy one OTM call at strike $K > S_0$
+($n_c = +1$), paying $B = -C_a(K, T)$ in option premium on top of the stock outlay.
+
+\cue{Payoff, extrema, and breakeven} At expiration,
+\[
+  \Pi_{\rm S+LC}(S_T) = 100(S_T - S_0) + 100(S_T - K)^+ - 100 C_a(K, T).
+\]
+Below $K$, the call expires worthless and the payoff rises with slope $+100$ shares; above
+$K$, slope doubles to $+200$ shares, adding leveraged right-tail acceleration. Maximum
+profit is unlimited as $S_T \to \infty$. Maximum loss occurs at $S_T = 0$, equal to
+$\Pi_{\min} = -100(S_0 + C_a)$. Assuming $S_0 + C_a < K$, the sole executable breakeven
+lies on the lower segment at $S_{\rm BE} = S_0 + C_a$.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+This overlay suits high-conviction bullish investors who already want full equity exposure
+and wish to add upside convexity above a breakout strike. Expected profit is
+\[
+  \E[\Pi_{\rm S+LC}] = 100(F - S_0) + 100\,V_c(K) - 100\,C_a(K, T).
+\]
+Notice that the stock leg and call leg can be evaluated separately: the call overlay adds
+expected value over stock alone only when $V_c(K) > C_a(K, T)$. Empirically, reserve this
+overlay for expected rallies of 10--20\% or more when IV is not extreme. Execute by buying
+$K \approx 1.10 S_0$ to $1.20 S_0$ ($\Delta \in [0.25, 0.40]$) at 30--60 DTE, keeping the
+call debit small relative to equity notional (for instance, 1--2\% of $S_0$).
+
+\cue{Vol-aware note} Equity downside skew works in this trade's favor: OTM upside calls
+frequently sit at the lowest implied volatility on the entire smile (39.00\% at $K=110$
+versus 42.00\% ATM in Table~\ref{tab:chain30}). Avoid adding the overlay when upside call
+skew has inverted during a momentum squeeze.
+
+\cue{Chain checklist} Check stock bid/ask liquidity, OTM call relative spread (the 110 call
+sits at 9.38\% of mid, near the 10\% screen limit), call IV versus ATM IV, ask size $Q_a$,
+and cash financing cost on the stock purchase.
+
+\cue{Worked example} Buy 100 shares at $S_0 = 100$ and buy one 30-day 110 call at
+$C_a = 1.34$ (mid $1.28$, spread drag $\$6.00$). Maximum loss at $S_T = 0$ is $-\$10{,}134$;
+maximum profit is unlimited; at the kink $S_T = 110$, profit is $+\$866$; executable
+breakeven is $\$101.34$. Entry Greeks are $\Delta = +121.3$ sh, $\Gamma = +2.60$ sh/\$,
+$\Theta_{\rm day} = -\$5.41$/day, and $\nu_{\rm pt} = +\$8.33$/pt. Under
+$(\mu = 0.06, s = 0.12)$, $F = 106.95$ and $V_c(110) = 3.8070$, giving
+$\E[\Pi_{\rm S+LC}] = 100(6.9509 + 3.8070 - 1.34) = +\$941.79$ (of which $+\$246.70$
+comes strictly from the call leg).
+
+\paychart{Terminal spot $S_T$ (USD) --- Stock + long 110 call ($C_a=1.34$)}{%
+  (70,-3134)(110,866)(135,5866)}
+
+\section{Protective call (short stock plus long call)}
+\cue{Position} Short 100 shares at $S_0$ ($h = -1$) and buy one call at strike $K \ge S_0$
+($n_c = +1$), paying $B = -C_a(K, T)$.
+
+\cue{Payoff, extrema, and breakeven} At expiration,
+\[
+  \Pi_{\rm PC}(S_T) = -100(S_T - S_0) + 100(S_T - K)^+ - 100 C_a(K, T).
+\]
+For $S_T \ge K$, the long call cancels the short stock's upside losses dollar-for-dollar,
+creating a hard loss floor at $\Pi_{\min} = 100(S_0 - K - C_a)$. On the downside, profit
+increases linearly down to $S_T = 0$, where $\Pi_{\max} = 100(S_0 - C_a)$. Provided
+$S_0 - C_a < K$, the executable breakeven sits at $S_{\rm BE} = S_0 - C_a$.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+A protective call is the exact bearish mirror of a protective put: it captures short-equity
+drift while capping unlimited short-squeeze risk. Expected profit is
+\[
+  \E[\Pi_{\rm PC}] = -100(F - S_0) + 100\,V_c(K) - 100\,C_a(K, T)
+\]
+(before short-stock borrow fees and rebate interest). By put--call parity, short stock plus
+a long call at $K$ has the same payoff shape as a long put at $K$; compare their all-in
+costs including stock borrow before choosing between them. Empirically, use a protective
+call when forecasting a 5--15\% decline in a name vulnerable to violent upside spikes. Buy
+$K \approx 1.05 S_0$ to $1.15 S_0$ ($\Delta \in [0.20, 0.35]$) with 20--45 DTE, and always
+verify locate availability and daily borrow fee before shorting shares.
+
+\cue{Vol-aware note} Normal equity downside skew makes OTM upside calls cheaper in IV terms
+than puts, which can make short stock plus a cheap OTM call attractive in easy-to-borrow
+names. In hard-to-borrow squeeze candidates, however, call skew often flips upward and
+high borrow fees are already embedded in put--call parity.
+
+\cue{Chain checklist} Check short-stock locate and borrow rate (annualized fee), ex-dividend
+date (holding a short stock position going into the ex-dividend date obligates you to pay
+the cash dividend in lieu), call spread $(C_a - C_b)/C_m$, ask size
+$Q_a$, and parity comparison against simply buying the $K$-strike put outright.
+
+\cue{Worked example} Short 100 shares at $S_0 = 100$ and buy one 30-day 110 call at
+$C_a = 1.34$ (mid $1.28$, spread drag $\$6.00$). Maximum loss is capped at
+$100(100 - 110 - 1.34) = -\$1{,}134$ for all $S_T \ge 110$; maximum profit at $S_T = 0$ is
+$+\$9{,}866$; executable breakeven is $\$98.66$. Entry Greeks are $\Delta = -78.7$ sh,
+$\Gamma = +2.60$ sh/\$, $\Theta_{\rm day} = -\$5.41$/day, and $\nu_{\rm pt} = +\$8.33$/pt.
+Under $(\mu = -0.06, s = 0.12)$, $F = 94.86$ and $V_c(110) = 0.6400$, yielding
+$\E[\Pi_{\rm PC}] = 100(5.1430 + 0.6400 - 1.34) = +\$444.30$ before borrow cost.
+
+\paychart{Terminal spot $S_T$ (USD) --- Protective call: short stock + long 110 call ($C_a=1.34$)}{%
+  (70,2866)(110,-1134)(135,-1134)}

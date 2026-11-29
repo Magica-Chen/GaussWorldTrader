@@ -1,0 +1,106 @@
+\chapter{Glossary}\label{app:glossary}
+\begin{description}
+  \item[Adjusted option] A non-standard contract whose multiplier, strike, or deliverable
+  was modified by the OCC following a corporate action (merger, spin-off, reverse split,
+  or special dividend). Always screen adjusted series separately from standard 100-share
+  chains.
+  \item[AM settlement] Settlement convention (common on monthly index options) in which
+  trading ceases the afternoon before expiration while the final settlement value is
+  computed from opening prints the next morning.
+  \item[Assignment] The receipt of an exercise notice by a short option holder, obligating
+  delivery of shares (short call) or purchase of shares (short put) at the strike price, or
+  a cash transfer for cash-settled contracts.
+  \item[Backwardation] A downward-sloping implied volatility term structure in which
+  near-term IV exceeds longer-term IV, typically caused by a scheduled near-term event
+  (earnings) or acute market stress.
+  \item[Beta-weighted delta ($\Delta_{\rm SPY}$)] Portfolio directional exposure normalized
+  into equivalent shares of a single benchmark index ETF via each underlying's beta.
+  \item[Bid/ask IV band] The interval $[\sigma_{\rm bid}, \sigma_{\rm ask}]$ obtained by
+  inverting a contract's executable bid and ask prices separately through the pricing
+  model.
+  \item[Broken-wing butterfly (BWB)] A three-strike butterfly with unequal wing widths
+  (skipping a strike on one wing) that reduces debit relative to a symmetric butterfly and
+  can allow a net credit with zero risk on the narrow side when quotes permit.
+  \item[Calendar spread] Selling a near-term option and buying a longer-term option of the
+  same type and strike to trade time-decay differential and term structure.
+  \item[Complex order book (COB)] An exchange matching engine that executes multi-leg
+  (MLEG) option packages atomically at a single net debit or credit limit price.
+  \item[Contango] An upward-sloping implied volatility term structure in which longer-term
+  IV exceeds near-term IV, typical of calm market regimes.
+  \item[Contrary exercise instruction] A notice filed after 16:00 ET on expiration day by
+  an option holder either to exercise an option that closed slightly OTM or to decline
+  automatic exercise on an option that closed slightly ITM.
+  \item[CVaR (Conditional Value-at-Risk)] Also called expected shortfall; the
+  probability-weighted average of the worst $1-\alpha$ tail of the P/L distribution,
+  defined via the quantile integral $\frac{1}{1-\alpha}\int_0^{1-\alpha} F_{\Pi}^{-1}(u)\,du$
+  so that any probability mass (atom) sitting exactly at $\mathrm{VaR}_\alpha$ is included
+  up to total tail weight $1-\alpha$ (for example, on the worked 100/110 bull call spread,
+  signed 95\% VaR and ES both equal $-\$364$ even though no outcome falls strictly below
+  $-\$364$).
+  \item[Delta ($\Delta$)] First derivative of option value with respect to spot price;
+  measured in equivalent shares at the position level.
+  \item[Diagonal spread] Selling a near-term option and buying a longer-term option at a
+  different strike, combining directional bias with calendar-spread mechanics.
+  \item[DTE (Days to Expiration)] Calendar days remaining until an option's expiration
+  date.
+  \item[Effective spread] Twice the signed difference between fill price and a dated
+  midpoint benchmark (such as arrival midpoint $m_0$), providing a round-trip-equivalent
+  estimate of liquidity cost from a single fill (a realized round trip requires both entry
+  and exit fills, and an arrival benchmark can reflect interim market movement if a limit
+  order rests).
+  \item[Forward volatility ($\sigma_{\rm fwd}$)] The annualized volatility implied for the
+  future window $[T_1, T_2]$ derived from the difference in total variance
+  $T_2\sigma_2^2 - T_1\sigma_1^2$.
+  \item[Gamma ($\Gamma$)] Second derivative of option value with respect to spot (rate of
+  change of delta per dollar move in spot). Positive for long vanilla options, negative
+  for short vanilla options.
+  \item[Implied volatility (IV)] The volatility input that makes a benchmark pricing model
+  (such as Black--Scholes--Merton) match an observed option quote.
+  \item[Indicative feed] A non-executable or vendor-modified quote feed (often paired with
+  delayed prints); unsuitable for live order pricing or repricing.
+  \item[IV crush] The sudden collapse in implied volatility immediately after a scheduled
+  binary catalyst (such as earnings) resolves and its embedded jump variance drops to zero.
+  \item[IV percentile (IVP)] Percentage of trailing lookback sessions (typically 252 days)
+  with constant-maturity IV strictly below today's level. More outlier-resistant than IVR.
+  \item[IV rank (IVR)] Location of today's IV within its trailing lookback high--low range,
+  $100(v - v_{\min})/(v_{\max} - v_{\min})$.
+  \item[Kelly fraction ($f^*$)] The capital allocation fraction that maximizes expected
+  logarithmic wealth growth; traded fractionally (quarter-Kelly or less) in practice to
+  accommodate parameter uncertainty.
+  \item[Legging in] Executing a multi-leg spread one leg at a time rather than atomically
+  via an MLEG order, exposing the trader to interim price movement.
+  \item[Microprice ($m_\mu$)] Top-of-book size-weighted mid estimate
+  $(a Q_b + b Q_a)/(Q_b + Q_a)$ that leans toward the thinner side of the NBBO.
+  \item[Natural price] The immediate executable price of a single leg or package obtained
+  by buying every long leg at the ask and selling every short leg at the bid.
+  \item[OCC symbol] Standardized 21-character option identifier encoding root, expiration
+  date (\texttt{YYMMDD}), call/put flag, and strike price times 1{,}000.
+  \item[Open interest (OI)] Total number of outstanding option contracts reported by the
+  clearing house at the end of the prior trading session.
+  \item[OPRA] Options Price Reporting Authority; the consolidated real-time quote and trade
+  feed for all US listed equity and index options.
+  \item[Physical distribution ($\mathbb{P}$)] The real-world forecast probability
+  distribution of terminal prices used to compute expected profit $\E[\Pi]$, distinct from
+  the risk-neutral pricing measure $\mathbb{Q}$.
+  \item[Pin risk] Expiration-day uncertainty when spot finishes very close to a short option
+  strike, creating ambiguity over assignment and exposing spread holders to after-hours
+  contrary exercise instructions.
+  \item[Put--call parity] Model-free arbitrage relationship linking call price, put price,
+  spot, strike, and carry at a common expiration.
+  \item[Reservation price] The worst fill price at which a trade still clears expected
+  value after fees, planned exit friction, and forecast estimation-error reserve.
+  \item[Risk reversal ($\mathrm{RR}_{25}$)] Both a surface skew metric (25-delta call IV
+  minus 25-delta put IV) and an option structure (selling an OTM put to finance an OTM
+  call, or vice versa).
+  \item[Skew / smile] Variation of implied volatility across strikes at a single
+  expiration. Equity options typically display downside skew (higher IV at lower strikes).
+  \item[Theta ($\Theta_{\rm day}$)] Rate of change of option value with the passage of one
+  calendar day, holding spot and IV constant.
+  \item[Variance risk premium (VRP)] The historical tendency for risk-neutral implied
+  variance to exceed subsequent realized variance, compensating option sellers for jump
+  and crash risk.
+  \item[Vega ($\nu_{\rm pt}$)] Dollar sensitivity of an option position to a parallel
+  one-percentage-point increase in implied volatility.
+  \item[Wheel strategy] A recurring two-phase equity-income cycle selling cash-secured
+  puts until assigned shares, then selling covered calls on those shares until called away.
+\end{description}

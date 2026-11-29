@@ -1,0 +1,177 @@
+\chapter{Lifecycle management, rolling, and assignment}\label{ch:life}
+Entering a well-priced trade is only half the life of an option position. Unlike common
+stock, an option contract is a decaying, nonlinear obligation whose Greeks, liquidity, and
+exercise mechanics mutate dramatically as expiration approaches. Holding a winning short
+spread to the final afternoon of expiration to squeeze out the last five cents of credit
+exposes the account to pin risk, weekend gap assignment, and margin calls that can wipe
+out months of careful gains. This chapter lays out concrete, rule-based protocols for
+profit targets, stops, rolling, adjustments, dividend/early-exercise checks, and closing
+before expiration day \cite{assignment,occ}.
+
+\section{Profit targets and time stops}
+Every trade should carry written exit rules before the entry order fills---one rule for
+taking profit, one for cutting loss, and one for exiting on elapsed time when the thesis
+stalls.
+
+\cue{Short-premium structures (verticals, iron condors, strangles, CSPs)}
+As an out-of-the-money short option decays toward zero, its remaining reward shrinks while
+its downside tail risk stays almost unchanged. Collecting the first 50\% of maximum credit
+usually happens quickly when IV drops or spot moves favorably; holding for the remaining
+50\% exposes you to sharp gamma spikes if spot moves back near the short strike in the
+final two weeks (remember that ATM gamma and daily theta scale roughly as $1/\sqrt{T}$,
+whereas at a fixed spot well away from the strike both decay toward zero as expiry nears).
+Two complementary mechanical rules work cleanly across short-premium strategies:
+\begin{itemize}
+  \item \textbf{Profit target:} buy back the position once 50\% of initial net credit is
+  captured as profit (closing for a debit equal to 50\% of initial credit), or at a
+  25--35\% profit target on ATM short straddles and iron butterflies to exit well before
+  late-stage near-strike gamma surges toward expiry (for example, closing our $\$9.48$
+  short straddle for a debit near $\$7.11$--$\$6.16$), using a resting GTC MLEG closing
+  limit order where supported or a daily scheduled check.
+  \item \textbf{Time stop (DTE exit):} close or roll any remaining short-premium position
+  around 14--21 DTE (or 5--7 DTE for weekly structures) before near-strike expiration-week
+  gamma dominates mark-to-market volatility.
+\end{itemize}
+
+\cue{Long-premium structures (long calls/puts, debit verticals, straddles)}
+For near-the-money long options, daily theta magnitude grows progressively as remaining
+time shrinks ($|\Theta_{\rm ATM}| \propto 1/\sqrt{T}$), whereas far-OTM long options lose
+most of their remaining extrinsic value well before expiry if spot fails to move. Pair a
+directional/profit take-profit rule (for example, scaling out or closing at 50--100\% gain
+on debit or when spot reaches the short strike $K_2$ of a debit vertical, where remaining
+risk/reward turns asymmetric) with a \emph{time stop}: exit if the expected move has not
+materialized by 14--21 DTE (or immediately on the open following an event announcement for
+earnings straddles).
+
+\cue{Stop-loss mechanics on options}
+Never use market stop-loss orders on options: a fleeting quote gap or wide tick can
+trigger an immediate fill 30\% below fair value. Instead, anchor stops to either
+(a) \emph{underlying spot levels} (trigger a disciplined limit-walk close when spot
+crosses a pre-committed level), (b) \emph{defined-risk structure sizing} (on a debit
+vertical sized at 1--2\% of equity, the structure itself is your gap-proof stop), or
+(c) \emph{credit-multiple alerts} on undefined-risk short options (for instance, reviewing
+or closing a short strangle when mark-to-market loss reaches $1.5\times$ to $2\times$
+initial credit).
+
+\section{Rolling and adjustments: honest accounting}
+A \emph{roll} simultaneously closes an existing option position and opens a new position in
+a later expiration (rolling out), at a different strike (rolling up or down), or both
+(rolling out and away) via a single MLEG order. Traders often treat rolling as a way to
+``avoid taking a loss.'' That is pure mental accounting: closing leg A for a realized
+loss and opening leg B in the next month is economically identical to closing trade A and
+entering a brand-new trade B---except that MLEG routing saves a fraction of the bid/ask
+spread.
+
+Apply one strict test before rolling any losing position: \emph{if you were flat cash
+right now, would the new rolled position pass your Chapter~\ref{ch:selection} selection
+and bid/ask edge filter on its own merits?} If the answer is no, close the loser and keep
+the capital free rather than extending bad exposure for a tiny net credit.
+
+When rolling \emph{does} pass the standalone edge test, four structured adjustments are
+standard practice:
+\begin{enumerate}
+  \item \textbf{Rolling an untested income leg (covered call / CSP / wheel):} when a
+  short put or covered call has captured 75--90\% of its credit with 10--15 DTE left, roll
+  out to the next 30--45 DTE cycle for a fresh net credit to keep theta productive.
+  \item \textbf{Rolling the untested side of a short strangle or iron condor:} if spot
+  rallies toward your short 110 call, rolling the untested 90 put up toward 95 or 100
+  collects additional credit and reduces adverse net delta without adding upside risk
+  (avoid rolling past the short call strike into an inverted strangle unless you
+  explicitly accept locked-in intrinsic liability).
+  \item \textbf{Converting a winning long option into a vertical:} if you bought the
+  30-day 105 call at $\$2.71$ and spot rallies to $\$110$, selling the 115 call at bid $b$
+  reduces net cost basis and trims vega/theta drag while capping upside at $\$115$. Its
+  expiry P/L floor is $100(b - 2.71)$, so a positive locked-in profit requires $b > \$2.71$.
+  \item \textbf{Rolling a threatened short strike out in time:} rolling a challenged
+  30-day short put out to 60 DTE (and possibly down a strike) only makes sense when done
+  for a \emph{net credit} (or minimal debit that genuinely improves strike clearance) and
+  only while the underlying thesis remains intact.
+\end{enumerate}
+
+\section{Early exercise, dividends, and interest carry}
+American-style US equity options can be exercised by the long holder on any trading day
+prior to expiration, triggering random overnight assignment to a short holder via the OCC
+\cite{assignment}. Two economic forces drive rational early exercise:
+\begin{itemize}
+  \item \textbf{Short calls ahead of an ex-dividend date:} a call holder receives no
+  dividends unless they own the shares before the ex-dividend date. Just before the stock
+  goes ex-dividend at pre-ex price $S^-$, compare immediate exercise ($S^- - K$) against
+  the continuation value of holding the call through the ex-date. For a single immediate
+  cash dividend $D_{\rm div}$, no subsequent dividends before expiry, and nonnegative
+  interest rate $r \ge 0$, early exercise is optimal when
+  \[
+    D_{\rm div} \ge P^{\rm Eur}(S^- - D_{\rm div}, K, \tau) + K(1 - e^{-r\tau}),
+  \]
+  where $P^{\rm Eur}(S^- - D_{\rm div}, K, \tau)$ is the \emph{post-dividend
+  continuation-model put} (not simply the pre-dividend call's current extrinsic value;
+  furthermore, a long holder who can sell the call above intrinsic and purchase shares
+  more cheaply in the market keeps the dividend as well). Check ex-dividend dates on every
+  short call---including short call legs inside vertical spreads, calendars, covered
+  calls, and iron condors! Being assigned on the short call of a bear call spread the
+  night before ex-dividend leaves you short 100 shares on ex-date, making you liable to
+  pay the cash dividend out of pocket while your long call does not compensate you. Close
+  or roll the call spread \emph{before} the close on the day prior to ex-dividend whenever
+  $D_{\rm div}$ approaches or exceeds $P^{\rm Eur}(S^- - D_{\rm div}, K, \tau) + K(1 - e^{-r\tau})$.
+  \item \textbf{Deep-ITM short puts in positive interest-rate regimes:} when interest rates
+  $r > 0$ are meaningful and a put trades deep in the money with almost zero extrinsic
+  value (no remaining call value above interest earned on strike cash $K$), the long put
+  holder earns more by exercising early and investing the cash proceeds $K$ at rate $r$.
+  Monitor any deep-ITM short put whose extrinsic value falls below a few cents.
+\end{itemize}
+
+\section{Expiration day, pin risk, and closing before expiry}
+At 16:00 ET on expiration Friday, the OCC applies \emph{Exercise by Exception} (automatic
+exercise) to any equity option finishing at least $\$0.01$ in the money based on the
+official closing print \cite{occ,assignment}. Crucially, however, long option holders have
+until roughly 17:30 ET (with broker cutoffs often around 16:30--17:00 ET) to file
+\emph{contrary exercise instructions}---either exercising an option that closed slightly
+out of the money or submitting a Do-Not-Exercise (DNE) notice on an option that closed
+slightly in the money---in response to after-hours earnings, news, or price prints!
+
+This creates \emph{pin risk}, the most insidious operational hazard in retail options
+trading. Suppose you hold our 100/90 bull put spread (short 100 put, long 90 put, opened
+for a $\$325$ credit) and the stock closes at $\$100.08$ at 16:00 ET. Both puts are out of
+the money, so you assume both legs expired worthless and head into the weekend. At 16:25
+ET, an after-hours press release drops the stock to $\$96.50$. Holders of the 100 put file
+contrary exercise instructions; your protective 90 put expires worthless; and on Monday
+morning you wake up long 100 shares at $\$100$ in a stock opening at $\$92$---suffering a
+$-\$800$ stock loss, or $-\$475$ net on the spread after the $\$325$ entry credit, on a
+trade you thought had expired for full profit!
+
+\cue{The golden expiration rule} Never let a short option leg---especially inside a spread
+where the protective wing is out of the money---go into the final hour of expiration day
+anywhere near the strike. Even when a short leg trades at $\$0.02$--$\$0.05$ with 1--3 DTE
+left, paying $\$2$--$\$5$ per contract to buy it back eliminates 100\% of that closed
+contract's future assignment and contrary-exercise exposure (still verify any other open
+short legs, automatic exercise on remaining ITM long legs, and broker liquidation rules on
+the remaining position, since many brokers forcibly market-close risky spreads around
+14:00--15:30 ET on expiration Friday). Table~\ref{tab:lifecycle-rules} summarizes the full
+lifecycle discipline.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Lifecycle milestone & Operational rule \\
+\midrule
+Profit target reached &
+Buy back short premium at 50\% of initial credit (50\% profit captured), or at a 65--75\%
+debit (25--35\% profit) on ATM straddles/iron butterflies; close debit spreads near
+75--85\% of max profit. \\
+\addlinespace
+21 DTE (or 50\% tenor) &
+Review all short-premium positions; close or roll before expiration-week near-strike gamma
+spikes. \\
+\addlinespace
+Ex-dividend eve &
+Inspect all ITM/near-ATM short calls; close if $D_{\rm div} \ge P^{\rm Eur}(S^- - D_{\rm div}, K, \tau) + K(1 - e^{-r\tau})$. \\
+\addlinespace
+Expiration morning &
+Close every remaining short leg (and any spread with spot within 3--5\% of a strike) no
+later than midday; never rely on 16:00 ET closing prints to avoid assignment. \\
+\bottomrule
+\end{tabularx}
+\caption{Summary of mechanical lifecycle controls from entry to close.}
+\label{tab:lifecycle-rules}
+\end{table}

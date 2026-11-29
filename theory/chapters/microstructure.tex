@@ -1,0 +1,122 @@
+\chapter{Microstructure (frictions)}\label{ch:microstructure}
+\cue{Axis focus} Microstructure strategies trade execution quality and transaction-cost
+discipline. Even an accurate return or volatility forecast loses money when wide bid/ask
+spreads, shallow displayed size, early-assignment costs, or bad routing consume the
+forecast edge. On an option chain, liquidity varies dramatically across adjacent strikes
+and expirations: crossing the spread on one strike may cost 1.8\% of premium while
+crossing the spread two strikes higher costs 67\%. This chapter formalizes the
+\emph{edge-filtered, liquidity-aware entry} pattern using the edge-filtered long call as
+its canonical example, then extends the same microstructure screen to multi-leg packages.
+
+\section{Edge-filtered long call (liquidity-aware entry)}
+\cue{Position} Buy one call at strike $K$ ($h=0, n_c=+1$), paying executable ask
+$C_a(K, T)$ ($B = -C_a$), \emph{strictly conditional} on passing both a liquidity filter
+and a bid/ask edge filter:
+\begin{equation}\label{eq:edge-filter}
+  \frac{C_a(K, T) - C_b(K, T)}{C_m(K, T)} \le s_{\max},
+  \qquad C_b(K, T) > 0,
+  \qquad V_c(K) - C_a(K, T) \ge e_{\min},
+\end{equation}
+where $s_{\max}$ is the maximum tolerated relative spread (commonly 5--10\%) and
+$e_{\min} > 0$ is the minimum net edge per share after fees, expected exit friction, and
+forecast estimation reserve. If \eqref{eq:edge-filter} fails, no order is sent.
+
+\cue{Payoff, extrema, and breakeven} Cross-link: conditional on entry, the terminal payoff
+is identical to the long call in Chapter~\ref{ch:direction}:
+\[
+  \Pi_{\rm EFLC}(S_T) = 100(S_T - K)^+ - 100 C_a(K, T),
+\]
+with maximum loss $\Pi_{\min} = -100 C_a$ for $S_T \le K$, unlimited upside profit as
+$S_T \to \infty$, and executable breakeven $S_{\rm BE} = K + C_a$. The edge here is not a
+novel terminal kink---it is the selective refusal to pay hidden spread taxes.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+Use an edge-filtered entry whenever you possess a genuine directional or volatility edge
+and want to guarantee that microstructure friction remains a small fraction of expected
+profit. Conditional on passing \eqref{eq:edge-filter}, expected profit is
+\[
+  \E[\Pi_{\rm EFLC}] = 100\,V_c(K) - 100\,C_a(K, T) \ge 100\,e_{\min}.
+\]
+Equivalently, evaluate the \emph{friction-to-edge ratio}
+$\rho_{\rm fric} = \frac{1}{2}(C_a - C_b) / [V_c(K) - C_m(K)]$ (or full round-trip spread
+$(C_a - C_b)$ divided by midpoint edge): if crossing the spread once absorbs more than
+25--35\% of midpoint edge, the trade is a microstructure coin flip rather than a scalable
+strategy. Empirically, require relative spread below 5--10\%, non-zero bid, sufficient
+displayed ask size ($Q_a \ge$ target contracts), and active volume/OI. Execute with limit
+orders pegged to midpoint (or microprice minus one tick), stepping cautiously toward the
+offer only while remaining strictly below the reservation price $V_c(K) - e_{\min}$; prefer
+20--45 DTE and avoid strikes with zero bids.
+
+\cue{Vol-aware note} Recall Table~\ref{tab:iv-bands} from Chapter~\ref{ch:surface}:
+because vega shrinks rapidly in the wings, the same ten- or twelve-cent dollar spread
+creates a massive IV penalty on far-OTM calls. Measured against the inverted quoted
+midpoints (40.52\% at $K=105$ and 36.18\% at $K=120$), crossing from mid to ask costs
+only $0.47$ volatility points at $K=105$ (to 40.99\%) versus $2.07$ volatility points at
+$K=120$ (to 38.24\%; or $0.49$ vs $2.24$ points relative to the unrounded model IVs).
+Liquidity-aware strike selection therefore prevents you from accidentally buying expensive
+volatility in cheap-looking lottery strikes.
+
+\cue{Chain checklist} Check live OPRA quote age, bid $C_b > 0$, relative spread
+$(C_a - C_b)/C_m$, displayed ask size $Q_a$ and bid size $Q_b$ (compute microprice
+$m_\mu$), prior OI and session volume, tick increment (penny versus nickel/dime class),
+and executable reservation price $V_c(K) - e_{\min}$.
+
+\cue{Worked example: comparing two strikes under one forecast}
+Suppose your 30-day physical forecast is $(\mu = 0.06, s = 0.12)$ ($F = 106.9509$), with
+liquidity cap $s_{\max} = 10\%$ and minimum net edge $e_{\min} = \$0.25$ per share.
+Compare four candidate call strikes from Table~\ref{tab:chain30} in
+Table~\ref{tab:micro-compare}.
+
+\begin{table}[ht]
+\centering
+\scriptsize\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}r rrr r r r l@{}}
+\toprule
+$K$ & $C_b / C_a$ & Spr./mid & $V_c(K)$ & Mid edge & Ask edge & Drag/edge & Decision \\
+\midrule
+100 & 4.74 / 4.86 &  2.50\% & 9.182 & $+4.382$ & $+4.322$ &  1.37\% & Pass (highest \$ edge) \\
+105 & 2.61 / 2.71 &  3.76\% & 6.105 & $+3.445$ & $+3.395$ &  1.45\% & Pass (selected OTM) \\
+110 & 1.22 / 1.34 &  9.38\% & 3.807 & $+2.527$ & $+2.467$ &  2.37\% & Pass (borderline spr.) \\
+120 & 0.12 / 0.24 & 66.67\% & 1.222 & $+1.042$ & $+0.982$ &  5.76\% & \textbf{Reject} ($>10\%$ spr.) \\
+\bottomrule
+\end{tabular}
+\caption{Microstructure screening across four 30-day call strikes from
+Table~\ref{tab:chain30} under forecast $(\mu=0.06, s=0.12)$ with $s_{\max}=10\%$ and
+$e_{\min}=0.25$. Notice that the 120 call fails the spread-ratio gate despite positive
+theoretical edge, because closing it early faces a 67\% round-trip liquidity tax.}
+\label{tab:micro-compare}
+\end{table}
+
+Selecting the 30-day 105 call ($C_a = 2.71$, mid $2.66$, relative spread $3.76\%$) gives
+maximum loss $-\$271$, unlimited upside, executable breakeven $\$107.71$, entry Greeks
+$\Delta = +35.9$ sh, $\Gamma = +3.22$ sh/\$, $\Theta_{\rm day} = -\$7.23$/day,
+$\nu_{\rm pt} = +\$10.71$/pt, and net executable expected profit
+$\E[\Pi] = 100(6.1053 - 2.71) = +\$339.53$---with one-way spread drag ($\$5.00$)
+consuming just $1.45\%$ of midpoint edge.
+
+\paychart{Terminal spot $S_T$ (USD) --- Edge-filtered long 105 call ($C_a=2.71$, spread $3.76\%$)}{%
+  (70,-271)(105,-271)(135,2729)}
+
+\section{General microstructure execution rules}
+Every structure in Part~II inherits five universal microstructure safeguards (expanded
+operationally in Chapter~\ref{ch:exec}):
+\begin{enumerate}
+  \item \textbf{Bid/ask-aware edge gating:} always require expected terminal value to beat
+  executable prices (or a conservatively modeled limit fill) by at least $e_{\min}$ after
+  commissions and planned exit costs.
+  \item \textbf{Multi-leg friction accounting:} sum the half-spreads of \emph{all} legs.
+  A four-leg iron condor or broken-wing butterfly pays four bid/ask crossings on entry and
+  up to four more on early exit; never add illiquid 5-delta protective wings solely to
+  make a risk graph look tidy without pricing their drag.
+  \item \textbf{Reject zero-bid and stale strikes:} zero-bid contracts cannot be exited
+  cleanly and signal absent market-maker support; stale timestamps risk adverse selection
+  against faster liquidity providers.
+  \item \textbf{Carry, dividend, and borrow accounting:} for short options, check
+  ex-dividend assignment thresholds; for short stock legs, convert the annualized borrow
+  rate to dollars over the borrowing horizon before subtracting it from $\E[\Pi]$ (for
+  example, $\$10{,}000$ borrowed at 10\% annualized for 30 days on an ACT/365 basis costs
+  $\$82.19$, subject to the broker's actual balance, day count, and fee schedule).
+  \item \textbf{Predefine exit discipline:} pair profit targets and stop rules on short
+  premium with time-based exits on long premium so decaying options do not bleed through
+  the final two weeks of accelerating theta.
+\end{enumerate}

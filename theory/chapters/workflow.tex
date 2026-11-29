@@ -1,0 +1,191 @@
+\chapter{Using live chain data in practice}\label{ch:workflow}
+The preceding eighteen chapters introduced every building block in isolation: chain
+hygiene, bid/ask cashflows, IV bands, surface geometry, Greeks, thirty-one strategy
+templates and variants, selection matrices, MLEG limit walking, CVaR/Kelly sizing, and
+expiration controls. This closing chapter presents a tool-agnostic eight-stage desk
+procedure that runs from raw market data to filled, monitored positions. You can follow
+this routine in a Python script, a spreadsheet, or an integrated interface such as the
+Gauss World Trader Options Desk. Specifically, the Options Desk enforces filtered chain
+loading with quote timestamps, surface and realized-volatility diagnostics, executable
+natural-versus-mid pricing (with payoff curves, breakevens, and lognormal EV), per-leg
+liquidity warnings (wide spreads, zero bids, stale timestamps, thin displayed size),
+stock-position verification for stock-backed option tickets, tick-increment checks, and an
+explicit PAPER/LIVE confirmation ticket; on non-OPRA indicative feeds it displays a
+persistent 15-minute-delay warning and requires an extra delayed-quote acknowledgment
+before submission, whereas a strict production desk enforces a hard real-time OPRA gate
+as described in Stage~1 below.
+
+\section{The eight-stage live trading routine}
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  node distance=5.5mm and 5mm,
+  box/.style={draw=pine,thick,rounded corners=2.5pt,fill=pine!6,
+              text width=2.7cm,align=center,font=\footnotesize\sffamily,minimum height=1.05cm},
+  arr/.style={->,>=stealth,thick,pine}
+]
+\node[box] (s1) {1. Ingest \&\\verify chain};
+\node[box,right=of s1] (s2) {2. Filter liquid\\admissible rows};
+\node[box,right=of s2] (s3) {3. Compute IV\\surface \& Greeks};
+\node[box,right=of s3] (s4) {4. Forecast \&\\select structure};
+\node[box,below=9mm of s4] (s5) {5. Price legs at\\bid/ask \& EV};
+\node[box,left=of s5] (s6) {6. Size via risk\\\& portfolio limits};
+\node[box,left=of s6] (s7) {7. Route MLEG\\limit walk};
+\node[box,left=of s7] (s8) {8. Monitor, log\\\& manage exit};
+\draw[arr] (s1)--(s2);
+\draw[arr] (s2)--(s3);
+\draw[arr] (s3)--(s4);
+\draw[arr] (s4)--(s5);
+\draw[arr] (s5)--(s6);
+\draw[arr] (s6)--(s7);
+\draw[arr] (s7)--(s8);
+\end{tikzpicture}
+\caption{End-to-end chain-driven option workflow. Any stage can reject the candidate and
+terminate in ``no trade'' before capital is committed.}
+\label{fig:workflow}
+\end{figure}
+
+Figure~\ref{fig:workflow} maps the full loop. Walk through each stage sequentially with
+zero shortcuts:
+
+\cue{Stage 1: Ingest and verify the live chain}
+Pull the synchronized underlying equity quote ($S_b, S_a$, timestamp) from a real-time
+consolidated stock feed alongside the listed option chain from an entitled real-time OPRA
+feed (even when one vendor supplies both streams). Verify feed tiers, contract metadata
+(standard $M=100$ deliverable, exercise style, AM vs PM settlement), and clock alignment
+across all rows. Run automated parity, monotonicity, and calendar checks
+(Chapter~\ref{ch:chain}); abort immediately if the snapshot is stale or internally
+inconsistent.
+
+\cue{Stage 2: Screen admissible contracts}
+Slice the chain to your target DTE window (e.g., 20--45 DTE for standard trades, 5--15 DTE
+for events) and moneyness band ($K/S_0 \in [0.85, 1.15]$, widened explicitly for tail
+hedges). Filter out zero-bid contracts, relative spreads above $s_{\max}$ (10\% baseline,
+5\% ATM), and rows failing baseline OI/volume or displayed-size minimums.
+
+\cue{Stage 3: Build surface diagnostics and Greeks}
+Invert every surviving bid and ask independently to construct executable IV bands
+$[\sigma_{\rm bid}, \sigma_{\rm ask}]$ (Chapter~\ref{ch:surface}). Extract constant-maturity
+30-day ATM IV, trailing 252-day IV percentile and IV rank, realized volatility over the
+matching horizon, 25-delta risk reversal ($\mathrm{RR}_{25}$), and front-to-back implied
+forward volatility $\sigma_{\rm fwd}$ (plus implied event jump $\sigma_{\rm jump}$ if an
+announcement sits inside $T_1$). Compute standardized per-contract Greeks
+($\Delta, \Gamma, \Theta_{\rm day}, \nu_{\rm pt}$).
+
+\cue{Stage 4: Match forecast and surface to candidate structures}
+Combine your physical return forecast---whether from a statistical model such as a
+Gaussian Process $(\mu, s)$, a bimodal event mixture, or a structured discretionary
+range---with the IV regime and event calendar using Tables~\ref{tab:sel-matrix}
+and~\ref{tab:sel-events}. Nominate two to three candidate structures (including at least
+one defined-risk benchmark) and map forecast quantiles or delta targets to liquid listed
+strikes.
+
+\cue{Stage 5: Price packages at natural bid/ask and verify EV}
+For every candidate package, compute exact midpoint cashflow $B_{\rm mid}$, natural
+executable cashflow $B_{\rm exec}$, and total dollar spread drag. For single-expiry
+candidates, compute exact strike-knot breakevens, bounded extrema (checking $S_T = 0$ and
+right-tail slope $\alpha_+$), and expected profit $\E[\Pi]$ via
+\eqref{eq:ev}--\eqref{eq:lognormal-V}; for cross-expiry calendars and diagonals, mark the
+surviving back leg at front expiry $T_1$, find numerical roots, and average residual value
+over your joint spot/IV forecast (Chapter~\ref{ch:relative}); for stateful multi-cycle
+strategies such as the wheel, condition on the trading path (Chapter~\ref{ch:decay}).
+Reject any candidate whose natural expected profit fails to clear fees, planned exit
+friction, and your forecast error reserve $e_{\min}$, or whose spread drag exceeds
+25--35\% of midpoint edge.
+
+\cue{Stage 6: Size and verify portfolio risk limits}
+For defined-risk (finite maximum-loss) structures, compute the contract limit from the
+max-loss budget $f_{\rm loss}\,E / |\Pi_{\min}|$ and cross-check against quarter-Kelly
+(Chapter~\ref{ch:sizing}). For undefined-risk structures such as uncovered short calls or
+short strangles---where unbounded loss under a full-support lognormal model implies a
+nonzero probability of nonpositive wealth at every positive fixed Kelly fraction---size
+strictly via stressed scenario loss and $\mathrm{CVaR}_{0.95}$ budgeting rather than
+max-loss-normalized Kelly. Add the proposed trade's Greeks to your current book and verify
+that post-trade beta-weighted delta ($\Delta_{\rm SPY}$), time-weighted vega, sector
+concentration, and the $(-15\%, +15\text{ IV})$ and $(-20\%, +15\text{ IV})$ stress-grid
+cells stay inside hard desk limits. Also verify that required contract size fits within
+displayed top-of-book depth $Q_b, Q_a$ on every leg.
+
+\cue{Stage 7: Route an MLEG limit order and walk patiently}
+Record arrival benchmarks ($S_0$, leg bids/asks, package midpoint $m_0$, natural $e_0$,
+and walk-away reservation price $p_{\rm res}$). Submit an atomic MLEG net-price limit
+order starting at $m_0$, wait 15--45 seconds per step, and walk incrementally toward
+natural without ever crossing $p_{\rm res}$ (Chapter~\ref{ch:exec}). Avoid routine entries
+during the noisy 09:30--09:45 ET opening window.
+
+\cue{Stage 8: Monitor, manage lifecycle, and audit execution}
+Once filled, log execution telemetry (fill price, effective spread, price-improvement
+capture rate, forecast parameters at entry, and thesis axis). Attach mechanical exit
+triggers: profit targets (50\% credit on short spreads), time stops (21 DTE review),
+ex-dividend alerts on short calls, and mandatory pre-expiration closing before pin risk
+arrives (Chapter~\ref{ch:life}).
+
+\section{A complete worked walk-through from our chain}
+To see all eight stages operate together on one live decision, trace a concrete trade on a
+$\$50{,}000$ equity account using Tables~\ref{tab:chain30}--\ref{tab:chain60} at
+$S_0 = 100.00$:
+
+\begin{enumerate}
+  \item \textbf{Chain check:} Real-time OPRA snapshot verified; timestamps aligned within
+  0.4 seconds; standard 100-share American equity options; no dividend inside 30 days;
+  put--call parity holds at every strike ($C_b - P_a \le S_0 - K \le C_a - P_b$); total
+  variance increases from $0.01450$ (30 DTE) to $0.02374$ (60 DTE).
+  \item \textbf{Screen:} Target 30 DTE slice, $K \in [85, 115]$. Strikes 90 through 110
+  all show positive bids and relative spreads under 10\% (ATM 100 calls/puts at 2.50\%,
+  90 put at 8.39\%, 110 call at 9.38\%). Strikes 80 put (44.44\%) and 120 call (66.67\%)
+  are flagged as high-friction wings.
+  \item \textbf{Surface:} 30-day ATM IV is 42.00\% (IV band $[41.47\%, 42.52\%]$),
+  trailing 252-day IV percentile is 76\%, 25-delta risk reversal (linearly interpolated in
+  delta space) is $-4.91$ pts (steep downside skew), and 30/60 term structure is inverted
+  (42.00\% vs 38.00\%, implied forward IV 33.53\%). No earnings fall in the next 30 days
+  (front IV is elevated from recent macro turbulence rather than a pending company release).
+  \item \textbf{Forecast \& candidates:} Your statistical model forecasts a mildly
+  bullish, normalizing 30-day distribution $(\mu = 0.03, s = 0.09$, annualized vol
+  $31.4\% \ll 42.0\%$ IV). Table~\ref{tab:sel-matrix} (mild bullish + high IV) nominates
+  a 100/90 bull put spread and a 95 cash-secured put, plus a 100/110 bull call spread as a
+  debit contrast.
+  \item \textbf{Bid/ask pricing \& EV:}
+  \begin{itemize}
+    \item \emph{Bull put 100/90:} executable credit $\$3.25$ (mid $\$3.37$, spread drag
+    $\$12$), max loss $-\$675$, BE $\$96.75$, $\E[\Pi] = +\$129.96$, drag/mid-edge $= 8.5\%$.
+    \item \emph{Bull call 100/110:} executable debit $\$3.64$, max loss $-\$364$, BE
+    $\$103.64$, $\E[\Pi] = +\$58.48$, drag/mid-edge $= 17.0\%$.
+    \item \emph{CSP 95:} executable credit $\$2.70$, max loss $-\$9{,}230$, requires
+    $\$9{,}500$ cash collateral, $\E[\Pi] = +\$188.09$ ($1.98\%$ expected return on
+    collateral, versus $19.3\%$ expected return on max risk for the 100/90 bull put).
+  \end{itemize}
+  The 100/90 bull put spread wins on capital efficiency, vega alignment ($\nu = -\$3.66$/pt),
+  and executable edge after friction (well above reserve $e_{\min} = \$0.25$/share).
+  \item \textbf{Sizing \& book check:} At a 3\% defined max-loss cap on $\$50{,}000$
+  ($L_{\max} = \$1{,}500$), $\lfloor 1{,}500 / 675 \rfloor = 2$ spreads (total max loss
+  $\$1{,}350$, initial credit $\$650$ natural, $\Delta = +57.4$ sh, $\Theta = +\$4.34$/day,
+  $\nu = -\$7.32$/pt). Portfolio beta-weighted delta and stressed $(-15\%, +15\text{ IV})$
+  drawdown remain inside desk caps.
+  \item \textbf{Execution:} Submit a 2-lot MLEG credit limit order to sell 100P / buy 90P
+  starting at arrival midpoint $\$3.37$. After 30 seconds without a fill, walk two penny
+  ticks to $\$3.35$, then three ticks to $\$3.32$, receiving a fill at $\$3.32$
+  ($\$0.07$/share improvement over natural, capturing $58\%$ of the half-spread; hard
+  walk-away floor was $\$3.25$).
+  \item \textbf{Management \& journal:} Log arrival mid $\$3.37$, natural $\$3.25$, fill
+  $\$3.32$, and forecast $(\mu=0.03, s=0.09)$. Place a resting profit-take target at 50\%
+  of credit (debit close at $\$1.66$) and set a calendar alert for 14 DTE (and 10:00 ET on
+  expiration morning if still open).
+\end{enumerate}
+
+\section{Closing the feedback loop: the post-trade journal}
+A chain-driven discipline improves only when you separate \emph{forecast error} from
+\emph{execution error}. After every closed trade, audit three lines:
+\begin{enumerate}
+  \item \textbf{Forecast calibration:} over at least 30--50 independent horizons, track
+  Brier scores on $p_{\uparrow}$ and empirical coverage of your $[q_{0.10}, q_{0.90}]$
+  intervals.
+  \item \textbf{Execution quality:} compare realized fills against arrival mids and
+  natural quotes by structure complexity, updating your slippage budget quarterly.
+  \item \textbf{Rule compliance:} distinguish genuine market variance inside your risk
+  budget from process breaks---pin risk, missed ex-dividends, or calm-vol sizing on
+  undefined-risk short options.
+\end{enumerate}
+
+When every trade begins with verified quotes, clears a bid/ask-aware EV hurdle, respects
+stressed tail risk, and closes before expiration mechanics dominate, options become
+precise, auditable instruments for expressing the exact view you hold---and nothing more.

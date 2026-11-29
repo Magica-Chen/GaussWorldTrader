@@ -1,0 +1,276 @@
+\chapter{Reading volatility across strikes and dates}\label{ch:surface}
+Dollar option premiums are difficult to compare across strikes, expirations, or stocks
+because price mixes intrinsic value, remaining time, carry, and uncertainty. Implied
+volatility (IV) strips away the deterministic parts and expresses every option quote in
+one standardized unit: the annualized volatility parameter that makes a pricing model
+reproduce the observed quote \cite{hull,natenberg}. On a live chain, however, every
+option carries a bid and an ask, so implied volatility is always a \emph{band}, never a
+single number.
+
+\section{Black--Scholes--Merton recap and inverting a quote twice}
+Under the Black--Scholes--Merton European model with spot $S_0$, strike $K$, time to
+expiration $T$ in years, continuously compounded risk-free rate $r$, and continuous
+dividend yield $q$, call and put prices are
+\begin{align}
+  C^{\rm BS}(S_0, K, T, \sigma) &= S_0 e^{-qT}\Phi(d_1) - K e^{-rT}\Phi(d_2), \\
+  P^{\rm BS}(S_0, K, T, \sigma) &= K e^{-rT}\Phi(-d_2) - S_0 e^{-qT}\Phi(-d_1),
+\end{align}
+where
+\[
+  d_1 = \frac{\ln(S_0/K) + (r - q + \tfrac{1}{2}\sigma^2)T}{\sigma\sqrt{T}},
+  \qquad d_2 = d_1 - \sigma\sqrt{T}.
+\]
+Holding $(S_0, K, T, r, q)$ fixed, the partial derivative with respect to volatility
+(vega) is strictly positive for any live non-degenerate option:
+\[
+  \frac{\partial C^{\rm BS}}{\partial \sigma} = \frac{\partial P^{\rm BS}}{\partial \sigma}
+  = S_0 e^{-qT}\phi(d_1)\sqrt{T} > 0,
+\]
+where $\phi(z) = (2\pi)^{-1/2}e^{-z^2/2}$ is the standard normal density. Strict
+monotonicity guarantees that whenever a quoted price lies strictly above its discounted
+no-arbitrage lower bound---$\max(S_0 e^{-qT} - K e^{-rT}, 0)$ for a call,
+$\max(K e^{-rT} - S_0 e^{-qT}, 0)$ for a put---and below its upper bound ($S_0 e^{-qT}$ or
+$K e^{-rT}$), a unique positive implied volatility exists.
+
+In code, bracket the root (for instance $\sigma \in [10^{-4}, 5.0]$) and solve via Brent's
+method or bisection until the model price error falls below a small fraction of a cent
+(e.g., $10^{-5}$ dollars). If a bid sits at or below the discounted lower bound, report
+$\sigma_{\rm bid}$ as unavailable rather than clamping it to zero; a missing endpoint is
+itself a warning about stale quotes, dividends, or early-exercise value. For American
+options on dividend-paying stocks, invert with an exercise-aware lattice or PDE model and
+an explicit discrete dividend schedule. Inverting an American put using a zero-dividend
+European formula manufactures artificial put skew whenever interest rates or upcoming
+dividends are large.
+
+Crucially, invert the bid and the ask \emph{independently} to obtain the executable IV
+band $[\sigma_{\rm bid}, \sigma_{\rm ask}]$. Because dollar price change per volatility
+point equals vega, the IV band width scales roughly as $(a-b)/(\nu_{\rm pt}/M)$ using
+per-share vega per point (equivalently $M(a-b)/\nu_{\rm pt}$ in per-contract desk units;
+at $K=100$, $\$12 / \$11.42 \approx 1.05$ IV points). Near the money, vega is large and a
+twelve-cent spread maps to roughly one volatility point. In the wings, vega shrinks
+sharply, so the same twelve-cent spread explodes into a four- or five-point IV band.
+Table~\ref{tab:iv-bands} displays the exact inverted executable IV bands alongside the
+unrounded model IVs from Table~\ref{tab:chain30} (inverting the cent-rounded call midpoints
+themselves differs by at most 0.08 points inside $K \in [80, 115]$---specifically
+47.95\%, 46.46\%, 45.04\%, 43.49\%, 41.99\%, 40.52\%, 38.97\%, 37.42\%---and 0.18 points
+at $K=120$, where rounded mid $\$0.18$ inverts to 36.18\%).
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}r rrr r r r@{}}
+\toprule
+$K$ & $\sigma_{\rm bid}$ (\%) & Model IV (\%) & $\sigma_{\rm ask}$ (\%)
+    & Band width (pts) & Vega (\$/sh/pt) & Call spread / mid \\
+\midrule
+ 80 & 45.60 & 48.00 & 50.03 & 4.42 & 0.0274 &  0.59\% \\
+ 85 & 45.44 & 46.50 & 47.45 & 2.00 & 0.0500 &  0.64\% \\
+ 90 & 44.26 & 45.00 & 45.81 & 1.55 & 0.0776 &  1.05\% \\
+ 95 & 43.00 & 43.50 & 43.97 & 0.98 & 0.1022 &  1.29\% \\
+100 & 41.47 & 42.00 & 42.52 & 1.05 & 0.1142 &  2.50\% \\
+105 & 40.06 & 40.50 & 40.99 & 0.93 & 0.1071 &  3.76\% \\
+110 & 38.24 & 39.00 & 39.68 & 1.44 & 0.0833 &  9.38\% \\
+115 & 36.44 & 37.50 & 38.35 & 1.91 & 0.0526 & 19.23\% \\
+120 & 33.66 & 36.00 & 38.24 & 4.58 & 0.0263 & 66.67\% \\
+\bottomrule
+\end{tabular}
+\caption{Executable implied volatility bands across strikes in the 30-day chain
+(Table~\ref{tab:chain30}). Model IV is the unrounded input volatility; $\sigma_{\rm bid}$
+and $\sigma_{\rm ask}$ invert the cent-rounded quotes. Equal dollar widths translate into
+dramatically wider IV bands in the wings.}
+\label{tab:iv-bands}
+\end{table}
+
+Look closely at the 115 and 120 rows of Table~\ref{tab:iv-bands}. Their model IV inputs
+differ by 1.50 points (37.50\% versus 36.00\%) and their quoted-midpoint inverted IVs
+differ by 1.24 points (37.42\% versus 36.18\%), yet their executable bands
+$[36.44\%, 38.35\%]$ and $[33.66\%, 38.24\%]$ overlap almost completely. Buying the 120
+call at its offer (38.24\% IV) while selling the 115 call at its bid (36.44\% IV) actually
+pays \emph{higher} implied volatility on the 120 strike than you receive on the 115
+strike, reversing both the model and midpoint skew! Always compare $\sigma_{\rm ask}$ on
+the leg you buy against $\sigma_{\rm bid}$ on the leg you sell.
+
+\section{IV rank, IV percentile, and building clean history}
+Saying ``ATM IV is 42\%'' means little without historical context: 42\% is cheap for a
+biotech stock that averages 65\% and extreme for a utility that averages 18\%. To make
+implied volatility comparable across names and regimes, construct a daily constant-maturity
+series (most commonly 30-day ATM IV, interpolated in total variance $T\sigma^2$ between
+the two expirations straddling 30 calendar days) sampled at the exact same clock each
+session (for example, 15:45 Eastern).
+
+Two normalized indicators summarize where current volatility $v_t$ sits relative to its
+trailing lookback window $\{v_{t-L}, \dots, v_{t-1}\}$ (typically $L = 252$ trading days,
+strictly excluding today's observation under test):
+\begin{align}
+  \mathrm{IVR}_t &= 100 \cdot \frac{v_t - v_{\min}}{v_{\max} - v_{\min}}, \\
+  \mathrm{IVP}_t &= \frac{100}{L} \sum_{j=1}^{L} \mathbf{1}\{v_{t-j} < v_t\}.
+\end{align}
+Specify tie handling explicitly (for instance, half-credit for exact ties if quotes are
+coarse), and treat IV rank as undefined whenever $v_{\max} = v_{\min}$.
+
+IV rank and IV percentile often disagree sharply after a single volatility spike. Suppose
+trailing 30-day IV ranged from $v_{\min} = 20\%$ to a brief crisis peak of
+$v_{\max} = 80\%$, while spending 190 of the last 250 sessions below today's level of 42\%.
+Then
+\[
+  \mathrm{IVR} = 100 \cdot \frac{42 - 20}{80 - 20} = 36.7\%,
+  \qquad
+  \mathrm{IVP} = 100 \cdot \frac{190}{250} = 76.0\%.
+\]
+IV rank says volatility is below the midpoint of its annual range because one extreme
+outlier anchors $v_{\max}$. IV percentile reveals that today's volatility is higher than on
+three-quarters of all recent days. For systematic screening, IV percentile is far more
+robust to outliers, while IV rank remains useful as a quick gauge of how far current IV
+sits below prior stress peaks.
+
+\section{Term structure and forward volatility}
+Plotting ATM implied volatility against expiration $T$ traces the \emph{term structure}.
+In calm markets, term structure typically slopes upward (\emph{contango}): longer
+expirations embed greater uncertainty about regime changes and macro shocks, so back-month
+IV exceeds front-month IV. Ahead of a known catalyst (earnings, FDA readout, central-bank
+decision) or during an acute market sell-off, front-month IV surges above back-month IV,
+producing an inverted curve (\emph{backwardation}).
+
+Our illustrative chain is in backwardation: 30-day ATM IV is 42.00\% while 60-day ATM IV is
+38.00\%. Because variances add over independent intervals, the proper quantity to compare
+across maturities is \emph{total variance} $w(T) = T\sigma^2(T)$. Between $T_1 = 30/365$
+and $T_2 = 60/365$, the implied forward variance rate over days 31--60 is
+\begin{equation}\label{eq:fwd-var}
+  \sigma_{\rm fwd}^2(T_1, T_2)
+  = \frac{T_2 \sigma_2^2 - T_1 \sigma_1^2}{T_2 - T_1}
+  = \frac{(60/365)(0.38)^2 - (30/365)(0.42)^2}{30/365}
+  = 0.1124.
+\end{equation}
+Taking the square root gives an implied forward annualized volatility of
+$\sigma_{\rm fwd} = \sqrt{0.1124} \approx 33.53\%$. Notice what this decomposition tells a
+calendar-spread trader: even though 60-day IV looks ``only'' 4 points below 30-day IV, the
+market is actually pricing the second 30-day window at 33.53\%---nearly 8.5 points lower
+than the front 30 days.
+
+If that 33.53\% represents the stock's normal background diffusive volatility, then the
+excess total variance sitting inside the front 30 days is
+\[
+  w_{\rm event} = T_1(\sigma_1^2 - \sigma_{\rm fwd}^2)
+  = \frac{30}{365}(0.42^2 - 0.3353^2) \approx 0.00526.
+\]
+Its square root, $\sqrt{0.00526} \approx 7.25\%$, is the implied single-event root-mean-square
+jump embedded in the front slice. Once a scheduled announcement passes, $w_{\rm event}$
+vanishes from every maturity simultaneously---a mechanical collapse known as \emph{IV crush}
+that hits short-dated options far harder than back-dated options because dividing the same
+variance drop by a smaller $T$ creates a much larger change in annualized $\sigma$.
+
+\section{Skew, smile, and risk reversals}
+At a fixed expiration, plotting IV against strike (or delta) reveals the \emph{volatility
+skew} or \emph{smile} \cite{gatheral}. Equity and index markets normally exhibit
+\emph{downside skew}: out-of-the-money puts trade at higher IV than equidistant
+out-of-the-money calls, reflecting both institutional crash-hedging demand and the
+leverage/volatility-feedback effect (falling stock prices tend to coincide with rising
+realized volatility). Commodities, meme stocks, and takeover candidates can exhibit
+reverse (upside) skew or a symmetric U-shaped smile that lifts both wings.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=.95\linewidth, height=5.8cm,
+  grid=major, grid style={gray!16},
+  tick label style={font=\footnotesize}, label style={font=\small},
+  xlabel={Strike $K$}, ylabel={Implied volatility (\%)},
+  xmin=80, xmax=120, ymin=31, ymax=51,
+  xtick={80,85,90,95,100,105,110,115,120},
+  legend pos=north east, legend style={font=\footnotesize,draw=gray!40}
+]
+\addplot[pine,very thick,mark=*,mark size=1.4pt] coordinates {
+  (80,48.00)(85,46.50)(90,45.00)(95,43.50)(100,42.00)(105,40.50)(110,39.00)(115,37.50)(120,36.00)
+};
+\addlegendentry{30 DTE model IV}
+\addplot[pine!55,dashed,no marks] coordinates {
+  (80,50.03)(85,47.45)(90,45.81)(95,43.97)(100,42.52)(105,40.99)(110,39.68)(115,38.35)(120,38.24)
+};
+\addlegendentry{30 DTE ask/bid band}
+\addplot[pine!55,dashed,no marks,forget plot] coordinates {
+  (80,45.60)(85,45.44)(90,44.26)(95,43.00)(100,41.47)(105,40.06)(110,38.24)(115,36.44)(120,33.66)
+};
+\addplot[ochre,very thick,mark=square*,mark size=1.4pt] coordinates {
+  (80,43.00)(85,41.75)(90,40.50)(95,39.25)(100,38.00)(105,36.75)(110,35.50)(115,34.25)(120,33.00)
+};
+\addlegendentry{60 DTE model IV}
+\end{axis}
+\end{tikzpicture}
+\caption{Model implied volatility curves for the 30-day and 60-day illustrative slices,
+together with the 30-day executable ask/bid IV band inverted from cent-rounded quotes.
+Notice both the downward skew slope (higher IV at lower strikes) and how the executable
+band flares open at the 80 and 120 wings.}
+\label{fig:iv-surface}
+\end{figure}
+
+Figure~\ref{fig:iv-surface} plots both slices from Tables~\ref{tab:chain30}--\ref{tab:chain60}
+together with the 30-day bid/ask IV envelope. To track skew over time without strike-grid
+artifacts, practitioners quote a \emph{25-delta risk reversal} ($\mathrm{RR}_{25}$) using an
+explicit sign convention---for example,
+\[
+  \mathrm{RR}_{25} = \sigma(\Delta_c = +0.25) - \sigma(\Delta_p = -0.25).
+\]
+Negative values indicate downside put skew. Always interpolate call and put sides
+separately in delta space: in Table~\ref{tab:chain30}, the 90 put ($\Delta = -0.19$,
+45.00\% model IV) and 110 call ($\Delta = +0.21$, 39.00\% model IV) are a convenient listed near-pair
+showing a $-6.00$-point call-minus-put gap. Linear interpolation in delta space between
+the adjacent listed strikes (full-precision BSM deltas: put $-0.1891$/$-0.3179$ and call
+$+0.2129$/$+0.3586$) gives $K_p \approx 92.36$ (44.29\% IV) and $K_c \approx 108.73$
+(39.38\% IV), yielding $\mathrm{RR}_{25} = -4.91$ volatility points (solving exact BSM
+$\pm 0.25$-delta directly along the strike-linear smile instead gives $-4.82$ points). A
+companion metric, the \emph{25-delta butterfly}
+$\mathrm{BF}_{25} = \tfrac{1}{2}[\sigma(+0.25) + \sigma(-0.25)] - \sigma_{\rm ATM}$,
+measures tail curvature (smile convexity) independently of directional slope.
+
+\section{Expected move, realized volatility, and the variance risk premium}
+Option prices directly reveal the market's risk-neutral expectation of the absolute price
+move. At zero carry, the ATM straddle midpoint $C_m(S_0) + P_m(S_0)$ equals
+$\E^{\mathbb{Q}}[|S_T - S_0|]$. In Table~\ref{tab:chain30}, the 30-day 100 straddle mid is
+$4.80 + 4.80 = \$9.60$, while the executable long straddle costs $4.86 + 4.86 = \$9.72$
+and the executable short straddle collects $4.74 + 4.74 = \$9.48$.
+
+Compare that \$9.60 expected absolute move with the one-standard-deviation diffusion move
+predicted by 42.00\% ATM IV over 30 calendar days:
+\[
+  S_0 \sigma_{\rm ATM} \sqrt{T_1} = 100 \times 0.42 \times \sqrt{\frac{30}{365}} = \$12.04.
+\]
+Why is the ATM straddle priced at \$9.60 rather than \$12.04? Because for a zero-mean
+normal random variable $Z \sim \mathcal{N}(0, 1)$, the expected absolute value is
+$\E[|Z|] = \sqrt{2/\pi} \approx 0.7979$, and $0.7979 \times 12.04 \approx \$9.61$.
+Conversely, dividing the ATM straddle mid by $0.798$ recovers an approximate one-sigma
+move whenever returns are close to diffusive---though around binary events, bimodal jump
+distributions alter that ratio substantially (often pushing the straddle price closer to
+the jump size itself).
+
+To judge whether implied volatility is cheap or expensive, compare it against a forecast of
+\emph{realized volatility} over the exact same horizon and with the exact same
+annualization convention. The standard close-to-close realized volatility estimator over
+$N$ trading-day log returns $r_k = \ln(S_k / S_{k-1})$ is
+\[
+  \hat{\sigma}_{\rm RV} = \sqrt{\frac{252}{N} \sum_{k=1}^{N} r_k^2}
+\]
+(often without subtracting the sample mean over short horizons because mean estimation
+noise is large relative to daily return variance). Range-based estimators improve
+statistical efficiency over close-to-close returns without suffering from tick-by-tick
+bid/ask bounce: classic Garman--Klass combines intraday high--low and open--close prices
+(omitting previous-close-to-open gaps, so a pure overnight gap contributes zero), whereas
+Yang--Zhang explicitly combines overnight close-to-open variance with intraday open-to-close
+and Rogers--Satchell range variance.
+
+Historically across broad equity indices and many single stocks, implied variance exceeds
+subsequent realized variance on average---a structural risk compensation known as the
+\emph{variance risk premium} (VRP) \cite{sinclair}. Denoting total log-price quadratic
+variation over $[t, t+T]$ by $\mathrm{QV}_{t,t+T}$---which equals $\int_t^{t+T}\sigma_u^2\,du$
+under pure diffusion and adds the sum of squared log jumps $\sum (\Delta \ln S_u)^2$ when
+discrete event jumps occur---the annualized variance risk premium is
+\[
+  \mathrm{VRP}(t, T) = \frac{1}{T}\,\E^{\mathbb{Q}}\!\left[\mathrm{QV}_{t,t+T}\right]
+  - \frac{1}{T}\,\E^{\mathbb{P}}\!\left[\mathrm{QV}_{t,t+T}\right].
+\]
+ATM $\mathrm{IV}^2$ minus forecasted $\mathrm{RV}^2$ is a practical proxy. Yet a positive
+VRP is never an automatic license to sell options blindly: an unhedged short straddle or
+iron condor simultaneously exposes the account to directional drift, skew shifts, gap
+jumps, and bid/ask execution friction. Harvesting the variance risk premium profitably
+requires controlling all four of those side risks, which is the subject of Parts~II
+and~III.

@@ -1,0 +1,145 @@
+\chapter{Execution from quote to fill}\label{ch:exec}
+A strategy that looks compelling in a backtest or spreadsheet can still underperform in
+production if orders are routed carelessly. Unlike liquid large-cap stocks with one-cent
+spreads and deep order books, US equity options span hundreds of thousands of series
+maintained primarily by automated market makers who continuously re-quote off the
+underlying stock price. Crossing the spread blindly surrenders unnecessary edge; chasing a
+moving underlying with unpriced market orders invites catastrophic fills. This chapter
+covers practical limit-order tactics, multi-leg complex order books, slippage budgeting,
+and explicit no-trade thresholds \cite{complex}.
+
+\section{Order types and walking a limit order}
+Never submit a naked market order on an option contract. Even on a seemingly liquid stock,
+a brief quote fade or wide penny-program step can fill a market order twenty or fifty
+cents away from fair value. Use \emph{limit orders} exclusively, anchored to live NBBO
+quotes and bounded strictly by your reservation price from Chapter~\ref{ch:cash}.
+
+For a single-leg or multi-leg entry, follow a disciplined \emph{midpoint-walk protocol}:
+\begin{enumerate}
+  \item \textbf{Record arrival benchmarks:} snapshot the underlying quote, every leg's
+  bid/ask and size, the arithmetic package midpoint $m_0$, the natural price $e_0$, and
+  your hard walk-away reservation price $p_{\rm res}$.
+  \item \textbf{Start at or inside midpoint:} place your initial limit at $m_0$ (or
+  slightly more favorable on wide, balanced books, such as one tick inside mid; when
+  microprice $m_\mu$ leans strongly against you, starting right at $m_0$ saves wasted
+  repricings).
+  \item \textbf{Wait a fixed cadence:} give market makers 15--45 seconds to evaluate
+  price-improvement auctions or match your resting limit against their internal inventory.
+  \item \textbf{Step incrementally toward natural:} if unfilled and the underlying has not
+  invalidated your thesis, cancel/replace one tick (or 10--20\% of the half-spread) closer
+  to the natural price, repeating in 2--4 controlled steps.
+  \item \textbf{Enforce the hard cap:} never step past $\min(e_0, p_{\rm res})$ for a buy
+  or $\max(e_0, p_{\rm res})$ for a sell. If spot moves rapidly while you walk, recompute
+  theoretical fair value from the \emph{new} spot before conceding another tick---never
+  chase a stale reservation price.
+\end{enumerate}
+
+Consider our 30-day 100/110 bull call spread ($m_0 = \$3.52$, natural $e_0 = \$3.64$).
+Starting a buy limit order at $\$3.52$, stepping up to $\$3.55$, and then raising the
+limit to $\$3.57$ to fill at $\$3.57$ saves $\$0.07$ per share ($\$7$ per spread,
+capturing $58.33\%$ of the $\$12$ natural-to-mid spread drag, or $1.92\%$ of the $\$3.64$
+natural price). Assuming the same fill improvement across fifty five-lot trades per year
+(250 spreads), that execution discipline alone adds $\$1{,}750$ directly to realized equity
+without taking a penny of extra risk.
+
+\section{Multi-leg (MLEG) complex orders versus legging in}
+Whenever a strategy contains two or more option legs (verticals, straddles, calendars,
+iron condors, butterflies), submit all legs atomically as a single \emph{multi-leg (MLEG)
+net-price limit order} routed to an exchange complex order book (COB) \cite{complex}.
+
+Complex order books provide three decisive advantages over submitting legs one by one
+(\emph{legging in}):
+\begin{enumerate}
+  \item \textbf{Elimination of leg risk:} an MLEG order executes either all legs
+  simultaneously at your net debit/credit limit (or better), or none at all. Legging into a
+  bull call spread by buying the 100 call first leaves you exposed to naked directional
+  movement if spot drops \$1.50 before you can sell the 110 call.
+  \item \textbf{Improved net pricing:} market makers compete in complex auctions to trade
+  the \emph{net Greeks} of a package. Because a vertical spread or iron condor has far
+  smaller net delta and vega than its individual legs, market makers bear less hedging
+  inventory risk and routinely fill MLEG orders much closer to midpoint than the sum of
+  individual natural quotes. Allowed complex net-price increments still depend on venue
+  and product class (for example, Cboe specifies penny increments for most equity complex
+  orders with product-specific exceptions \cite{complex}), so never assume you can enter
+  or execute at sub-penny increments.
+  \item \textbf{Margin efficiency:} brokers recognize defined-risk spreads immediately on
+  atomic MLEG fills, whereas legging in requires sufficient buying power to hold the naked
+  first leg alone (and can trigger rejections on short spreads).
+\end{enumerate}
+
+When is legging ever justified? Almost never on entry, and only in two narrow exit
+scenarios: (a) closing a worthless \$0.01--\$0.05 protective wing separately is unnecessary
+if you simply close the threatened short leg first (never leave a naked short leg open
+while closing its long hedge!), or (b) exiting a four-leg iron condor when one side has
+already decayed to near zero and two-leg closing orders on the active spread draw better
+liquidity than a four-leg COB quote. Even then, always close short legs \emph{before} or
+\emph{together with} long protective legs.
+
+\section{Slippage budgeting and execution telemetry}
+Every strategy should carry an explicit \emph{slippage budget} before you write a line of
+automation or place a live order. Break expected total implementation cost per round trip
+into three lines:
+\[
+  \text{Total friction} = \text{Entry slip.\ vs mid} + \text{Exit slip.\ vs mid}
+  + \text{Commissions \& fees}.
+\]
+Notice that if you hold a winning short spread to expiration and both legs expire
+worthless, exit slippage is zero; if you close early at 50\% profit (as Chapter~\ref{ch:life}
+recommends for risk control), you pay an exit spread as well. A conservative planning
+budget assumes you pay 50--75\% of the quoted half-spread on entry on liquid 2-leg MLEG
+orders, 75--100\% on 4-leg structures with wide wings, and a comparable fraction on exit.
+
+Log four fields on every fill to build an empirical slippage model of your own broker and
+routing: arrival mid $m_0$, arrival natural $e_0$, actual fill price $p_{\rm fill}$, and
+quote age at submission. Using a consistent signed net-price convention (positive for net
+debit, negative for net credit; or positive for both buys and sells when $e_0$ is the
+executable side), compute the signed \emph{price-improvement capture rate} whenever
+$e_0 \neq m_0$:
+\[
+  \text{Capture} = \frac{e_0 - p_{\rm fill}}{e_0 - m_0}.
+\]
+A fill at natural scores $0\%$, a fill at arrival mid scores $100\%$, and a fill
+\emph{worse} than arrival natural scores negatively---for example, buying at $\$3.70$
+against a $\$3.64$ natural and $\$3.52$ mid scores $(3.64 - 3.70)/(3.64 - 3.52) = -50\%$,
+properly penalizing adverse slippage rather than masking it with absolute values. If your
+live capture rate averages 45\% on two-leg verticals and 20\% on four-leg condors, plug
+those exact empirical fractions---not wishful midpoint fills---into your pre-trade edge
+filter and backtester.
+
+\section{When not to trade: hard execution kill switches}
+The cheapest bad fill is the order you refuse to send. Enforce five automated pre-trade
+blocks before any order reaches a broker API:
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Condition & Baseline threshold & Rationale \\
+\midrule
+Feed entitlement & Non-OPRA / delayed / indicative &
+Delayed or synthesized quotes cannot price live orders safely (Chapter~\ref{ch:chain}). \\
+\addlinespace
+Quote staleness & Age $> 2\text{--}5\text{ s}$ or spot moved &
+Stale leg quotes produce phantom spread prices and immediate adverse selection. \\
+\addlinespace
+Relative spread & $(a-b)/m > 10\%$ (or $>5\%$ ATM) &
+Wide relative spreads tax both entry and emergency exit disproportionately. \\
+\addlinespace
+Zero bid / thin size & $b = 0$ or $Q_{\rm side} < N_{\rm req}$ &
+Cannot exit cleanly; partial fills or walking deeper into thin books explode slippage. \\
+\addlinespace
+Session microstructure & First 10--15 min after open &
+Market-maker spreads are widest at 09:30--09:45 ET while opening imbalances clear; avoid
+routine entries during the open and final five minutes before close. \\
+\bottomrule
+\end{tabularx}
+\caption{Pre-trade execution kill switches. Treat every block as non-negotiable for
+systematic pipelines.}
+\label{tab:no-trade}
+\end{table}
+
+Finally, watch for \emph{silent order-type mismatches} in broker APIs. Some retail brokers
+route multi-leg orders only during regular trading hours (09:30--16:00 ET), reject
+Good-Til-Canceled (GTC) flags on complex orders, or enforce nickel increments on net
+spread prices even when individual legs trade in pennies. Always verify your broker's
+MLEG rules in paper trading before enabling live execution.

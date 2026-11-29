@@ -1,0 +1,208 @@
+\chapter{Time decay (theta)}\label{ch:decay}
+\cue{Axis focus} Time-decay strategies monetize the erosion of extrinsic option value in
+exchange for bearing equity-like downside exposure or capping upside appreciation. Unlike
+delta-neutral short straddles, the three income structures in this chapter---covered call,
+cash-secured put, and the wheel---are explicitly long equity delta. They earn positive
+theta when spot drifts moderately higher or stays range-bound, and suffer losses identical
+to cushioned stock ownership during sharp sell-offs. See Chapter~\ref{ch:volatility} for
+neutral short-vol trades and Chapter~\ref{ch:mixed} for defined-risk iron structures.
+
+\begin{table}[ht]
+\centering
+\scriptsize\setlength{\tabcolsep}{2.3pt}
+\begin{tabular}{@{}l l l l r r@{}}
+\toprule
+Strategy & Position & Max profit & Max loss & Example & BE \\
+\midrule
+Covered call & Stock + short $C(K_c)$ & $100(K_c{-}S_0{+}C_b)$ & $-100(S_0{-}C_b)$ & $110C, C_b{=}1.22$ & 98.78 \\
+Cash-sec.\ put & Short $P(K)$ + cash & $100 P_b$ & $-100(K{-}P_b)$ & $100P, P_b{=}4.74$ & 95.26 \\
+Wheel (assgn.) & CSP $K_p \to$ CC $K_c$ & $100(K_c{-}K_p{+}P_b{+}C_b)$ & $-100(K_p{-}P_b{-}C_b)$ & $100P/110C$ & 94.04 \\
+\bottomrule
+\end{tabular}
+\caption{Theta-oriented equity-income strategies priced from Table~\ref{tab:chain30}
+($S_0=100$). All maxima and minima hold at $S_T \ge 0$.}
+\label{tab:decay-summary}
+\end{table}
+
+\section{Covered call}
+\cue{Position} Hold 100 shares of stock purchased at $S_0$ ($h = +1$) and sell one call at
+strike $K_c \ge S_0$ ($n_c = -1$), collecting $B = +C_b(K_c, T)$ ($100 C_b$ dollars).
+
+\cue{Payoff, extrema, and breakeven} At expiration,
+\[
+  \Pi_{\rm CC}(S_T) = 100(S_T - S_0) - 100(S_T - K_c)^+ + 100 C_b(K_c, T).
+\]
+For $S_T \ge K_c$, shares are called away at $K_c$, capping profit at
+$\Pi_{\max} = 100(K_c - S_0 + C_b)$. On the downside, the premium cushions stock losses by
+$C_b$ per share, giving maximum loss $\Pi_{\min} = -100(S_0 - C_b)$ at $S_T = 0$. The
+executable breakeven is $S_{\rm BE} = S_0 - C_b$.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+A covered call suits a mildly bullish or neutral investor who wants to own the underlying
+and is willing to sell upside above $K_c$ in exchange for upfront income. Expected profit is
+\[
+  \E[\Pi_{\rm CC}] = 100(F - S_0) - 100\,V_c(K_c) + 100\,C_b(K_c, T).
+\]
+Notice the exact decomposition: the call overlay improves expected return over holding
+stock alone if and only if $C_b(K_c, T) > V_c(K_c)$ after execution friction. Selling
+underpriced calls simply gives away right-tail equity returns for less than fair value.
+Empirically, look for an expected stock return of $0\%$ to $+8\%$ over the option horizon
+while IV percentile exceeds 50 (or IV exceeds forecasted realized volatility). Execute by
+selling calls at $1.05 S_0$ to $1.15 S_0$ ($\Delta \in [0.20, 0.35]$) with 21--45 DTE using
+limit orders near mid (or a single buy-write MLEG order if opening stock and call together).
+
+\cue{Vol-aware note} Because equity skew depresses OTM call IV relative to ATM and puts,
+far-OTM covered calls can offer poor compensation for capping upside during low-IV regimes.
+Covered calls work best when overall IV percentile is elevated or when upside call skew
+flattens during a rally.
+
+\cue{Chain checklist} Check live call bid size $Q_b$, relative spread $(C_a-C_b)/C_m$,
+upcoming ex-dividend dates (short ITM calls face early assignment whenever immediate
+exercise value $S^- - K$ exceeds the call's full post-dividend continuation value
+$C^{\rm Eur}(S^- - D_{\rm div}, K, \tau)$, equivalently
+$D_{\rm div} \ge P^{\rm Eur}(S^- - D_{\rm div}, K, \tau) + K(1 - e^{-r\tau})$ for $r \ge 0$
+with no subsequent dividends; never compare $D_{\rm div}$ merely with post-dividend call
+extrinsic value, which fails when the dividend pushes the call out of the money---for
+example, at $S^- = 100.20, K = 100, D_{\rm div} = 1.20$, 7 DTE, 20\% IV, and zero rates,
+continuation value is $\$0.67$ versus $\$0.20$ from exercise, so exercise is suboptimal;
+see Chapter~\ref{ch:life}), upcoming earnings, and whether the call credit
+meets your minimum annualized yield hurdle.
+
+\cue{Worked example} Buy 100 shares at $S_0 = 100$ and sell one 30-day 110 call from
+Table~\ref{tab:chain30} at $C_b = 1.22$ (mid $1.28$, spread drag $\$6.00$). Maximum profit
+is capped at $100(110 - 100 + 1.22) = +\$1{,}122$ for $S_T \ge 110$; maximum loss at
+$S_T = 0$ is $-\$9{,}878$; executable breakeven is $\$98.78$. Entry Greeks are
+$\Delta = +78.7$ sh, $\Gamma = -2.60$ sh/\$, $\Theta_{\rm day} = +\$5.41$/day, and
+$\nu_{\rm pt} = -\$8.33$/pt. Under a mildly bullish, calm forecast $(\mu = 0.02, s = 0.09)$,
+$F = 102.4342$ and $V_c(110) = 1.1644$, so $\E[\Pi_{\rm CC}] = 100(2.4342 - 1.1644 + 1.22)
+= +\$248.97$ (of which $+\$5.56$ is pure option edge above raw stock drift).
+
+\paychart{Terminal spot $S_T$ (USD) --- Covered call: stock + short 110 call ($C_b=1.22$)}{%
+  (70,-2878)(110,1122)(135,1122)}
+
+\section{Cash-secured put}
+\cue{Position} Sell one put at strike $K \le S_0$ ($h=0, n_p=-1$), collecting
+$B = +P_b(K, T)$ ($100 P_b$ dollars), while holding $100 K$ (or $100(K - P_b)$ net of
+premium) in unencumbered cash to fund potential share assignment.
+
+\cue{Payoff, extrema, and breakeven} At expiration,
+\[
+  \Pi_{\rm CSP}(S_T) = -100(K - S_T)^+ + 100 P_b(K, T).
+\]
+If $S_T \ge K$, the put expires worthless and profit is capped at $\Pi_{\max} = +100 P_b$.
+If $S_T < K$, the seller is assigned 100 shares at $K$ for an effective net purchase basis
+of $K - P_b$, yielding maximum loss $\Pi_{\min} = -100(K - P_b)$ at $S_T = 0$. Executable
+breakeven is $S_{\rm BE} = K - P_b$.
+
+\cue{Synthetic equivalence} By put--call parity at zero carry, a cash-secured put at
+strike $K$ produces the exact same terminal payoff profile as a covered call at strike $K$.
+In practice, cash-secured puts often enjoy two advantages: they require only one option
+ticket (saving stock commissions and spread) and they earn interest on the reserved cash
+collateral when risk-free rates are positive, while equity downside skew often quotes
+higher implied volatility on OTM puts than on equidistant OTM calls.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+A cash-secured put suits a mildly bullish or neutral investor willing to acquire the stock
+at an effective discount $K - P_b$. Expected profit is
+\[
+  \E[\Pi_{\rm CSP}] = -100\,V_p(K) + 100\,P_b(K, T),
+\]
+requiring $P_b(K, T) > V_p(K)$ after frictions. Empirically, deploy when expected drawdown
+is modest (under 5--8\%) and IV percentile exceeds 60. Execute at $K \approx 0.90 S_0$ to
+$0.95 S_0$ ($|\Delta| \in [0.20, 0.30]$)---or at the ATM strike when targeting immediate
+entry or high credit---with 20--45 DTE, seeking 1--3\% of $S_0$ in credit via a limit order
+near mid.
+
+\cue{Vol-aware note} Cash-secured puts directly harvest both high IV percentile and steep
+downside skew. In Table~\ref{tab:chain30}, the 95 put carries 43.50\% IV versus 40.50\% on
+the 105 call. Avoid selling puts into deteriorating fundamental catalysts where downside
+gap risk overwhelms collected premium.
+
+\cue{Chain checklist} Verify live put bid size $Q_b$, relative spread $(P_a - P_b)/P_m$,
+put IV versus realized volatility, available cash collateral $100K$, earnings date, and
+whether cash collateral earns money-market yield in the account.
+
+\cue{Worked example} Sell one 30-day 100 put from Table~\ref{tab:chain30} at $P_b = 4.74$
+(mid $4.80$, spread drag $\$6.00$; $\$10{,}000$ gross cash secured). Maximum profit is
+$+\$474$ for $S_T \ge 100$; maximum loss at $S_T = 0$ is $-\$9{,}526$; executable breakeven
+is $\$95.26$. Entry Greeks are $\Delta = +47.6$ sh, $\Gamma = -3.31$ sh/\$,
+$\Theta_{\rm day} = +\$7.99$/day, and $\nu_{\rm pt} = -\$11.42$/pt. Under
+$(\mu = 0.02, s = 0.09)$, $V_p(100) = 2.5447$, giving
+$\E[\Pi_{\rm CSP}] = 100(4.74 - 2.5447) = +\$219.53$. (As an OTM alternative from the same
+chain, selling the 95 put at $P_b = 2.70$ lowers breakeven to $\$92.30$ and trims max
+profit to $+\$270$, with $\Delta = +31.8$ sh and $\E[\Pi] = +\$170.15$.)
+
+\paychart{Terminal spot $S_T$ (USD) --- Cash-secured 100 put ($P_b=4.74$)}{%
+  (70,-2526)(100,474)(135,474)}
+
+\section{Wheel strategy}
+\cue{Position} The wheel is a two-phase stateful income cycle that alternates between a
+cash-secured put and a covered call:
+\begin{enumerate}
+  \item \textbf{Phase 1 (CSP):} Sell a cash-secured put at $K_p$, collecting
+  $P_b(K_p, T_1)$. If $S_{T_1} \ge K_p$, keep $+100 P_b$ and repeat Phase 1.
+  \item \textbf{Phase 2 (CC, conditional on assignment):} If assigned 100 shares at $K_p$
+  (effective cumulative basis $K_p - P_b$), sell a covered call at $K_c$ for the next
+  cycle, collecting $C_b^{(2)}(K_c, T_2)$. If called away at $K_c$, return to Phase 1.
+\end{enumerate}
+
+\cue{Payoff, extrema, and breakeven} If unassigned in Phase 1, cycle profit is simply
+$+100 P_b$. Conditional on assignment in Phase 1 and holding through Phase 2 expiration
+$T_2$, cumulative dollar profit across both legs is
+\[
+  \Pi_{\rm Wheel}(S_{T_2}) = 100\big(S_{T_2} - (K_p - P_b)\big)
+  - 100(S_{T_2} - K_c)^+ + 100 C_b^{(2)}.
+\]
+Maximum cumulative profit (for $S_{T_2} \ge K_c$) is
+$\Pi_{\max} = 100(K_c - K_p + P_b + C_b^{(2)})$. Maximum cumulative loss (at
+$S_{T_2} = 0$) is $\Pi_{\min} = -100(K_p - P_b - C_b^{(2)})$. Executable cumulative
+breakeven is $S_{\rm BE} = K_p - P_b - C_b^{(2)}$.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+The wheel suits patient equity investors who are genuinely comfortable owning the
+underlying through drawdowns and want systematic premium harvesting in both cash and
+stock phases. Selling rich options in both legs ($P_b(K_p) > V_p^{(1)}(K_p)$ and
+$C_b^{(2)}(K_c) > V_c^{(2)}(K_c)$) helps, though neither condition is individually
+necessary for positive cycle expected profit because equity drift and aggregate cashflows
+jointly determine the sign. At Phase 1 entry, the future call bid $C_b^{(2)}$ and chosen
+strike $K_c$ are random: unconditional cycle EV averages the Phase 2 payoff across
+assignment states (including the Phase 2 strike rule and market quotes) and combines that
+branch with the unassigned $+100 P_b$ outcome. Once Phase 1 assignment has occurred and
+Phase 2 call terms $(K_c, C_b^{(2)})$ are known, conditional expected cumulative PnL is
+\[
+  \E[\Pi_{\rm Wheel} \mid \text{assigned},\, K_c,\, C_b^{(2)}]
+  = 100\big(F^{(2)} - (K_p - P_b)\big)
+  - 100\,V_c^{(2)}(K_c) + 100\,C_b^{(2)}.
+\]
+Empirically, run the wheel only on fundamentally sound underlyings with modest expected
+drawdowns (5--10\%) and IV percentile above 60. Execute Phase 1 puts at $0.90 S_0$ to
+$0.95 S_0$ (20--45 DTE) and Phase 2 calls at $1.05 S_0$ to $1.15 S_0$. After a drawdown,
+beware selling a Phase 2 call whose strike \emph{plus} call credit falls below your
+put-adjusted basis ($K_c + C_b^{(2)} < K_p - P_b$), which locks in a net loss if called
+away; by contrast, a call struck slightly below basis can still profit if its credit
+bridges the gap (with basis $\$95.26$, selling a 95 call for $\$0.50$ still nets $+\$24$
+if called away).
+
+\cue{Vol-aware note} The wheel harvests high put IV on the way in and elevated call IV
+after a sell-off or volatility surge. Its hidden trap is \emph{path dependence}: if a
+stock drops from \$100 to \$78 during Phase 1, the 110 call in Phase 2 will pay virtually
+nothing, forcing you either to accept tiny credits at $K_c = 100$ or to wait for a
+recovery.
+
+\cue{Chain checklist} Check full underlying liquidity, put and call bid spreads across
+multiple strikes, earnings calendar before each cycle roll, cash reserve $100 K_p$, and
+dividend dates during the stock-holding phase.
+
+\cue{Worked example} Suppose Phase 1 sells the 30-day 100 put from Table~\ref{tab:chain30}
+for $P_b = 4.74$ and is assigned just below 100, giving an effective basis of $\$95.26$.
+Suppose spot hovers near 100 as Phase 2 opens with similar 30-day quotes, and you sell the
+110 call for $C_b^{(2)} = 1.22$ (total option credit $\$5.96$ per share, or $\$596$).
+Cumulative maximum profit for $S_{T_2} \ge 110$ is
+$100(110 - 100 + 5.96) = +\$1{,}596$; cumulative maximum loss at $S_{T_2} = 0$ is
+$-\$9{,}404$; cumulative breakeven is $\$94.04$. Under a Phase 2 forecast
+$(\mu = 0.02, s = 0.09)$ starting from $S = 100$, $F^{(2)} = 102.4342$ and
+$V_c(110) = 1.1644$, giving conditional cumulative $\E[\Pi_{\rm Wheel}] =
+100(102.4342 - 95.26 - 1.1644 + 1.22) = +\$722.97$.
+
+\paychart{Terminal spot $S_{T_2}$ (USD) --- Wheel (assigned 100 put + short 110 call)}{%
+  (70,-2404)(110,1596)(135,1596)}

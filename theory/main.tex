@@ -1,0 +1,106 @@
+\documentclass[lang=en,bibend=bibtex,color=green,11pt,openany]{elegantbook}
+\usepackage{pgfplots,tabularx}
+\pgfplotsset{compat=1.18}
+\geometry{paperwidth=7in,paperheight=9.5in,left=.68in,right=.68in,top=.78in,bottom=.78in,
+headheight=16pt,headsep=8pt,footskip=26pt}
+\setlength{\headwidth}{\textwidth}
+\definecolor{covernavy}{HTML}{183448}
+\definecolor{coverteal}{HTML}{237F80}
+\definecolor{pine}{HTML}{15584D}
+\definecolor{ochre}{HTML}{AA6534}
+\hypersetup{pdftitle={Option Strategies from the Chain},pdfauthor={Zexun Chen},
+pdfkeywords={options, volatility, execution, risk}}
+\addbibresource{references.bib}
+\setcounter{tocdepth}{1}
+\raggedbottom
+\setlength{\emergencystretch}{1.5em}
+\newcommand{\cue}[1]{\par\smallskip\noindent{\sffamily\bfseries\color{pine}#1}\quad}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\paychart}[2]{\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.97\linewidth,height=5.5cm,grid=major,grid style={gray!16},
+tick label style={font=\footnotesize},label style={font=\small},
+scaled ticks=false,yticklabel style={/pgf/number format/1000 sep={}},
+xlabel={#1},ylabel={Profit / loss (USD)},xmin=70,xmax=135,
+xtick={70,80,90,100,110,120,130}]
+\addplot[gray,dashed] coordinates {(70,0)(135,0)};
+\addplot[pine,very thick,no marks] coordinates {#2};
+\end{axis}\end{tikzpicture}\end{center}}
+\title{Option Strategies from the Chain}
+\author{Zexun Chen}
+\date{2026}
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}\thispagestyle{empty}
+\setlength{\parindent}{0pt}
+{\sffamily\bfseries\color{coverteal} GAUSS WORLD TRADER}\par\medskip
+{\Huge\bfseries\color{covernavy} Option Strategies\\[2pt]from the Chain}\par\medskip
+{\Large\color{covernavy} Executable prices, volatility and risk}\par\vfill
+\makebox[\linewidth][c]{\includegraphics[width=\paperwidth,trim=0 143bp 0 126bp,clip]{figure/cover.jpg}}\par\vfill
+{\Large\color{covernavy} Zexun Chen}\hfill{\large\sffamily\color{coverteal} 2026}\par
+\end{titlepage}
+\frontmatter\hypersetup{pageanchor=true}
+\chapter*{Preface}
+A call spread can look profitable at the midpoint and lose its entire forecast advantage
+on the way to the order ticket. This book follows that difference from the first quote
+to the last cashflow. It is written for readers who know what a call and a put are and
+want to turn a market view into a decision they can price, test and review.
+
+Read the first four chapters with the two chain tables open. In the catalogue, start with
+the quantity on which you have a view. A forecast of the average return and a forecast
+of a large absolute move lead to different trades even on the same underlying.
+Read each payoff in dollars for one package. Follow its slopes beyond the plot window.
+The last part follows an order through selection, execution, sizing and assignment.
+The worked forecasts and screening thresholds are examples for calculation.
+
+\cue{Educational use} This book is for education only and does not provide investment
+advice. Options involve risk. Some short positions can lose more than the account
+equity. Contract terms and broker procedures govern actual obligations.
+Read the OCC disclosure document before trading \cite{occ}.
+\chapter*{Notation}
+\noindent\begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
+Symbol & Meaning and units\\\midrule
+$S_0,S_T,K$ & Spot at entry, spot at expiry and strike, in dollars per share.\\
+$M$ & Contract multiplier, 100 shares throughout the examples.\\
+$h,n_i$ & Signed stock lots and signed option contracts. Positive quantities are long.\\
+$b,a,m$ & Best bid, best ask and arithmetic midpoint ($m=(a+b)/2$).\\
+$C_b,C_a,P_b,P_a$ & Call and put bid and ask quotes per share for a stated strike and expiry.\\
+$B$ & Signed option cash received at entry per share, negative for a debit.\\
+$D,\mathrm{Cr}$ & Positive per-share net debit ($D=-B>0$) or net credit ($\mathrm{Cr}=B>0$).\\
+$c_K,p_K$ & Call and put intrinsic values at expiry, $(S_T-K)^+$ and $(K-S_T)^+$.\\
+$V_c(K),V_p(K)$ & Physical forecast means of those terminal payoffs per share.\\
+$F$ & Physical mean $\E[S_T]$ under the forecast distribution.\\
+$\Pi$ & Total dollar profit including entry cash and settlement.\\
+$T,\tau$ & Time in years and time remaining (ACT/365). DTE counts calendar days.\\
+$\sigma,\mu,s$ & Annualized pricing volatility, horizon log-return mean and horizon log-return standard deviation.\\
+$\Delta,\Gamma,\Theta_{\rm day},\nu_{\rm pt}$ & Position share delta, gamma (shares per \$1), daily theta (\$/calendar day) and vega (\$/1 IV point).\\\bottomrule
+\end{tabularx}
+\tableofcontents
+\mainmatter
+\part{Market mechanics from the chain}
+\input{chapters/chain}
+\input{chapters/cashflows}
+\input{chapters/surface}
+\input{chapters/greeks}
+\part{Strategies by axis}
+\input{chapters/direction}
+\input{chapters/volatility}
+\input{chapters/decay}
+\input{chapters/skew}
+\input{chapters/events}
+\input{chapters/convexity}
+\input{chapters/relative}
+\input{chapters/regime}
+\input{chapters/microstructure}
+\input{chapters/mixed}
+\part{From analysis to orders}
+\input{chapters/selection}
+\input{chapters/execution}
+\input{chapters/sizing}
+\input{chapters/lifecycle}
+\input{chapters/workflow}
+\appendix
+\input{chapters/formulas}
+\input{chapters/glossary}
+\backmatter
+{\sloppy\printbibliography[heading=bibintoc]}
+\end{document}

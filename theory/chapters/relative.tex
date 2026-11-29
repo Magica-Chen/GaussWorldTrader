@@ -1,0 +1,177 @@
+\chapter{Relative value (mispricing)}\label{ch:relative}
+\cue{Axis focus} Relative-value option strategies trade the price relationship between two
+related contracts across expiration dates (term structure) or across both strike and
+expiration (diagonal surface). Because the two legs expire on different dates
+($T_1 < T_2$), there is no single expiry payoff line: when the front option expires at
+$T_1$, the back option remains alive with remaining tenor $\tau = T_2 - T_1$ and must be
+marked using a volatility assumption $\sigma_{\rm mark}$. You profit when front-month time
+decay outpaces back-month decay, when front-to-back term structure normalizes, or when
+back-month implied volatility rises. This chapter covers the horizontal call calendar
+spread and the bullish call diagonal spread using both slices of our illustrative chain
+(Tables~\ref{tab:chain30} and~\ref{tab:chain60}).
+
+\begin{table}[ht]
+\centering
+\scriptsize\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{@{}l l l r r l@{}}
+\toprule
+Strategy & Position & Net debit & Est.\ max at $T_1$* & Max loss & Est.\ BE(s) at $T_1$* \\
+\midrule
+Call calendar & Short 30d $100C$ + long 60d $100C$ & $D=1.46$ & $+\$237.35$ & $-\$146$ & 93.99 / 106.78 \\
+Call diagonal & Short 30d $105C$ + long 60d $100C$ & $D=3.59$ & $+\$333.43$ & $-\$359$ & 99.52 (upside floor $+\$141$) \\
+\bottomrule
+\end{tabular}
+\caption{Cross-expiry relative-value structures priced from Tables~\ref{tab:chain30}
+and~\ref{tab:chain60} ($S_0=100$). *Marked at front expiry $T_1$ ($\tau = 30/365$) at
+$\sigma_{\rm mark} = 33.53\%$ (the rounded ATM forward-volatility benchmark).}
+\label{tab:rv-summary}
+\end{table}
+
+\section{Call calendar spread (horizontal spread)}
+\cue{Position} Sell one near-term call at strike $K$ expiring at $T_1$ ($n_1 = -1$) and
+buy one longer-term call at the \emph{same} strike $K$ expiring at $T_2 > T_1$
+($n_2 = +1$). Executable net debit per share is
+$D = C_a(K, T_2) - C_b(K, T_1)$ ($B = -D$).
+
+\cue{Mark-to-market payoff at $T_1$, extrema, and breakevens}
+At the front expiration $T_1$, the short call settles for intrinsic value
+$(S_{T_1} - K)^+$ while the long call retains $\tau = T_2 - T_1$ years of life. Marking
+the surviving back call at Black--Scholes value $C^{\rm BS}(S_{T_1}, K, \tau, \sigma_{\rm mark})$
+gives the horizon PnL curve
+\begin{equation}\label{eq:calendar-pnl}
+  \Pi_{\rm Cal}(S_{T_1}; \sigma_{\rm mark}) = 100\,C^{\rm BS}(S_{T_1}, K, \tau, \sigma_{\rm mark})
+  - 100(S_{T_1} - K)^+ - 100 D.
+\end{equation}
+Notice two structural consequences of \eqref{eq:calendar-pnl}:
+\begin{itemize}
+  \item \textbf{Maximum profit} occurs right at the strike $S_{T_1} = K$, where the short
+  call expires worthless and the long call retains peak extrinsic value:
+  $\Pi_{\max}(\sigma_{\rm mark}) = 100\,C^{\rm BS}(K, K, \tau, \sigma_{\rm mark}) - 100 D$.
+  Unlike single-expiry structures, this maximum is \emph{not fixed at entry}---it rises
+  if back-month IV rises and shrinks if back-month IV collapses.
+  \item \textbf{Maximum loss} is strictly bounded at $-100 D$ if $S_{T_1}$ moves far below
+  $K$ (both calls approach zero) or far above $K$ (both calls approach intrinsic value,
+  collapsing the calendar value toward zero at zero carry).
+  \item \textbf{Breakevens} are the numerical roots of $\Pi_{\rm Cal}(S_{T_1}; \sigma_{\rm mark}) = 0$.
+  There are two breakevens only when the surviving ATM call exceeds the entry debit
+  ($C^{\rm BS}(K, K, \tau, \sigma_{\rm mark}) > D$); they widen when $\sigma_{\rm mark}$
+  rises and tighten as it falls. For our $\$1.46$ debit and 30-day remaining tenor, the
+  surviving ATM call equals $\$1.46$ at $\sigma_{\rm mark} \approx 12.766\%$ (one single
+  breakeven at $S_{T_1} = 100$); below $12.766\%$ there are no breakevens at all, so a
+  sufficiently severe IV crush turns every horizon outcome into a loss.
+\end{itemize}
+
+\cue{Suitability (general, theory, empirical, and execution)}
+A call calendar exploits both faster front-month theta decay (near the strike,
+$|\Theta| \propto 1/\sqrt{T}$) and term-structure mispricing (selling rich front IV while
+buying cheaper back IV). Under a joint forecast of $(S_{T_1}, \sigma_{\rm mark})$,
+expected PnL is
+\[
+  \E[\Pi_{\rm Cal}] = 100\,\E\Big[C^{\rm BS}(S_{T_1}, K, \tau, \sigma_{\rm mark})\Big]
+  - 100\,V_c^{(T_1)}(K) - 100 D.
+\]
+Empirically, deploy calendars when you expect spot to pin near $K$ (move within roughly
+$\pm 3$--$5\%$) and front-month realized volatility to come in below front implied
+volatility, or when front IV sits in backwardation above back IV (provided the back month
+will not suffer an even larger post-event IV crush). Execute by selling 7--30 DTE and
+buying 30--60 DTE at the ATM or slightly OTM strike via an MLEG calendar limit order, and
+close or roll before the front leg enters final-day pin risk.
+
+\cue{Vol-aware note} A calendar is \emph{short front vega, long back vega}, yielding
+positive net parallel vega ($\nu_{\rm pt} > 0$). However, remember our warning in
+Chapter~\ref{ch:greeks}: front IV moves faster than back IV. A calendar placed ahead of
+earnings can \emph{lose} on post-earnings IV crush if back-month IV drops below the
+implied forward benchmark $\sigma_{\rm fwd}$. Use $\sigma_{\rm fwd}$ from
+\eqref{eq:fwd-var} as one natural conditional stress mark alongside a constant-IV mark
+(such as today's 38\% back IV), rather than treating any single $\sigma_{\rm mark}$ as a
+compulsory forecast across all spots; an unconditional physical EV requires a joint
+forecast of $(S_{T_1}, \sigma_{\rm mark})$.
+
+\cue{Chain checklist} Compute implied forward volatility $\sigma_{\rm fwd}$ between $T_1$
+and $T_2$; verify both front and back bid/ask widths and timestamps; check whether an
+earnings date falls between today and $T_1$ (causes simultaneous IV crush in both slices)
+or between $T_1$ and $T_2$ (inflates back IV and helps the long leg); verify ex-dividend
+dates (short front ITM calls can be assigned early, leaving you short stock against the
+back call).
+
+\cue{Worked example} Sell the 30-day 100 call from Table~\ref{tab:chain30}
+($C_b = 4.74$, 42.00\% model IV, executing at 41.47\% bid IV) and buy the 60-day 100 call
+from Table~\ref{tab:chain60} ($C_a = 6.20$, 38.00\% model IV, executing at 38.37\% ask
+IV). Executable net debit is $D = 6.20 - 4.74 = \$1.46$ ($\$146$
+per package; mid $\$1.34$, two-leg spread drag $\$12.00$ or $8.22\%$ of debit). Maximum
+loss is $-\$146$. Entry Greeks are $\Delta = +0.7$ sh, $\Gamma = -0.73$ sh/\$,
+$\Theta_{\rm day} = +\$2.88$/day, and $\nu_{\rm pt} = +\$4.71$/pt.
+Now mark the surviving 30-day call at $T_1$ using the rounded forward-volatility
+benchmark $\sigma_{\rm mark} = 0.3353$ from \eqref{eq:fwd-var}: at $S_{T_1} = 100$,
+$C^{\rm BS}(100, 100, 30/365, 0.3353) = \$3.8335$, yielding peak profit
+$+\$237.35$ and breakevens at $\$93.99$ and $\$106.78$ (using the unrounded forward IV
+$0.335261\dots$ shifts the peak by five cents to $+\$237.30$ with the same rounded roots).
+If back-month IV instead holds steady at $38.00\%$, peak profit expands to $+\$288.40$ and
+breakevens widen to $\$92.51$ and $\$108.64$.
+
+\paychart{Spot at front expiry $S_{T_1}$ (USD) --- 100 call calendar ($D=1.46, \sigma_{\rm mark}=33.53\%$)}{%
+  (70,-145.98)(75,-145.67)(80,-143.05)(85,-129.43)(90,-82.98)(92,-47.81)(93.9914,0)(96,63.02)(98,141.86)(100,237.35)(102,149.36)(104,77.08)(106.7844,0)(110,-60.70)(115,-112.50)(120,-134.27)(125,-142.31)(130,-144.95)(135,-145.72)}
+
+\section{Call diagonal spread (poor man's covered call)}
+\cue{Position} Sell one near-term OTM call at $K_1 > S_0$ expiring at $T_1$ ($n_1 = -1$)
+and buy one longer-term ATM or ITM call at $K_2 < K_1$ expiring at $T_2 > T_1$
+($n_2 = +1$). Executable net debit is $D = C_a(K_2, T_2) - C_b(K_1, T_1)$ ($B = -D$).
+
+\cue{Mark-to-market payoff at $T_1$, extrema, and breakevens}
+At $T_1$, marking the surviving back call at $\sigma_{\rm mark}$ gives
+\begin{equation}\label{eq:diagonal-pnl}
+  \Pi_{\rm Diag}(S_{T_1}; \sigma_{\rm mark}) = 100\,C^{\rm BS}(S_{T_1}, K_2, \tau, \sigma_{\rm mark})
+  - 100(S_{T_1} - K_1)^+ - 100 D.
+\end{equation}
+Maximum profit occurs at the short strike $S_{T_1} = K_1$, where the short call expires
+worthless and the long call is in the money plus time value:
+$\Pi_{\max} = 100\,C^{\rm BS}(K_1, K_2, \tau, \sigma_{\rm mark}) - 100 D$. Maximum loss is
+bounded at $-100 D$ on a deep sell-off ($S_{T_1} \ll K_2$). On a runaway upside rally
+($S_{T_1} \to \infty$), the diagonal converges to the strike width minus debit:
+\[
+  \lim_{S_{T_1}\to\infty} \Pi_{\rm Diag}(S_{T_1}) = 100(K_1 - K_2 - D).
+\]
+This creates a crucial structural design rule: \emph{keep the net debit strictly below the
+strike width ($D < K_1 - K_2$)} whenever possible. Doing so guarantees that a sudden
+upside breakout remains profitable rather than turning into a surprise upside loss!
+
+\cue{Suitability (general, theory, empirical, and execution)}
+A call diagonal blends a bullish directional stance with positive theta and positive vega,
+requiring far less capital than a 100-share covered call while capping downside loss at
+the net debit. Expected profit at $T_1$ is
+\[
+  \E[\Pi_{\rm Diag}] = 100\,\E\Big[C^{\rm BS}(S_{T_1}, K_2, \tau, \sigma_{\rm mark})\Big]
+  - 100\,V_c^{(T_1)}(K_1) - 100 D.
+\]
+Empirically, deploy diagonals when mildly bullish (expecting spot to drift toward $K_1$
+over $T_1$) and front-month IV is elevated relative to back-month IV. Execute by buying a
+60--90 DTE ATM or 0.65--0.80 delta ITM call and selling a 20--35 DTE OTM call ($\Delta
+\approx 0.25$--$0.40$) via an MLEG diagonal limit order, verifying $D < K_1 - K_2$.
+
+\cue{Vol-aware note} Like a calendar, a diagonal is long back vega and short front vega,
+benefiting from backwardation normalizing or back-month IV rising. Because the back strike
+$K_2$ sits lower than $K_1$, downside equity skew also means you buy a higher-strike-skew
+point on the back curve while selling a lower-strike-skew point on the front curve---check
+both legs' executable IVs explicitly.
+
+\cue{Chain checklist} Check the structural safety inequality $D < K_1 - K_2$ at executable
+prices; compute $\sigma_{\rm fwd}$ on the back strike; check bid/ask spreads on both
+expiries; check ex-dividend dates before $T_1$ (short 105 call assignment risk); and
+verify MLEG diagonal order support.
+
+\cue{Worked example} Sell the 30-day 105 call from Table~\ref{tab:chain30}
+($C_b = 2.61$, 40.50\% model IV, executing at 40.06\% bid IV) and buy the 60-day 100 call
+from Table~\ref{tab:chain60} ($C_a = 6.20$, 38.00\% model IV, executing at 38.37\% ask
+IV). Executable net debit is $D = 6.20 - 2.61 = \$3.59$ ($\$359$;
+mid $\$3.48$, spread drag $\$11.00$). Crucially, $D = 3.59 < K_1 - K_2 = 5.00$, so an
+upside blowout asymptotes to a guaranteed profit of $100(5.00 - 3.59) = +\$141.00$!
+Maximum loss on a crash is $-\$359$. Entry Greeks are $\Delta = +17.2$ sh,
+$\Gamma = -0.64$ sh/\$, $\Theta_{\rm day} = +\$2.12$/day, and $\nu_{\rm pt} = +\$5.42$/pt.
+Marking the surviving 30-day 100 call at $T_1$ at $\sigma_{\rm mark} = 0.3353$ yields
+peak profit $+\$333.43$ at $S_{T_1} = 105$ and a single downside breakeven at $\$99.52$
+(the unrounded forward IV $0.335261\dots$ gives peak $+\$333.39$ and the same $\$99.52$
+root). At constant 38.00\% IV, peak profit rises to $+\$380.13$ and breakeven improves to
+$\$98.47$.
+
+\paychart{Spot at front expiry $S_{T_1}$ (USD) --- 100/105 call diagonal ($D=3.59, \sigma_{\rm mark}=33.53\%$)}{%
+  (70,-358.98)(75,-358.67)(80,-356.05)(85,-342.43)(90,-295.98)(95,-183.31)(97.5,-92.40)(99.5219,0)(101.5,106.84)(103,198.33)(105,333.43)(107.5,271.12)(110,226.30)(115,174.50)(120,152.73)(125,144.69)(130,142.05)(135,141.28)}

@@ -1,0 +1,182 @@
+\chapter{Convexity (tail risk)}\label{ch:convexity}
+\cue{Axis focus} Convexity strategies trade the extreme tails of the return distribution
+(kurtosis and crash asymmetry). Rather than trying to win on small day-to-day drift, a
+convex hedge pays a modest, known carry in calm periods in exchange for large,
+accelerating payouts when the underlying breaks violently lower. This chapter examines
+three put-based convexity structures: the protective put, short stock plus long put, and
+the OTM put spread tail hedge (which monetizes steep downside skew to cut insurance cost).
+Related convex structures include single long options (Chapter~\ref{ch:direction}) and
+call backspreads (Chapter~\ref{ch:skew}).
+
+\begin{table}[ht]
+\centering
+\scriptsize\setlength{\tabcolsep}{2.3pt}
+\begin{tabular}{@{}l l l l r r@{}}
+\toprule
+Strategy & Position & Max profit & Max loss & Example & BE \\
+\midrule
+Protective put & Stock + buy $P(K_p)$ & Unlimited & $100(K_p{-}S_0{-}P_a)$ & $90P, P_a{=}1.49$ & 101.49 \\
+Short stk + put & Short stk + buy $P(K_p)$ & $100(S_0{+}K_p{-}P_a)$ & Unlimited & $90P, P_a{=}1.49$ & 98.51 \\
+Put spr.\ hedge & $+P(K_1), -P(K_2)$ & $100(K_1{-}K_2{-}D)$ & $-100 D$ & $95/85, D{=}2.19$ & 92.81 \\
+\bottomrule
+\end{tabular}
+\caption{Put-based convexity and tail-hedge structures priced from Table~\ref{tab:chain30}
+($S_0=100$). All bounded extrema respect $S_T \ge 0$.}
+\label{tab:conv-summary}
+\end{table}
+
+\section{Protective put (married put)}
+\cue{Position} Hold 100 shares at $S_0$ ($h = +1$) and buy one OTM put at strike
+$K_p \le S_0$ ($n_p = +1$), paying executable debit $P_a(K_p, T)$ ($B = -P_a$).
+
+\cue{Payoff, extrema, and breakeven} At expiration,
+\[
+  \Pi_{\rm PP}(S_T) = 100(S_T - S_0) + 100(K_p - S_T)^+ - 100 P_a(K_p, T).
+\]
+Below $K_p$, the put offsets every dollar of stock decline, establishing a hard floor at
+$\Pi_{\min} = 100(K_p - S_0 - P_a)$. Above $S_0$, upside profit remains unlimited as
+$S_T \to \infty$ (slope $+100$). Executable breakeven sits at $S_{\rm BE} = S_0 + P_a$.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+A protective put lets a bullish investor keep uncapped equity upside while installing a
+guaranteed stop-loss that cannot suffer overnight gap slippage. Expected profit is
+\[
+  \E[\Pi_{\rm PP}] = 100(F - S_0) + 100\,V_p(K_p) - 100\,P_a(K_p, T).
+\]
+As an isolated insurance contract, the put has positive standalone expected value when
+$V_p(K_p) > P_a(K_p, T)$. Even when the put carries a small negative standalone EV under
+calm distributions, portfolio-level utility can still justify it when avoiding a
+catastrophic drawdown preserves compounding or margin solvency. Empirically, favor
+protective puts when holding a bullish base case alongside meaningful crash risk ($-10\%$
+or worse) while IV percentile sits below 30--40. Execute at $K_p \approx 0.90 S_0$ to
+$0.95 S_0$ with 30--60 DTE, keeping insurance spend near 1.5--4\% of $S_0$.
+
+\cue{Vol-aware note} Protective puts are directly exposed to both ATM IV level and
+downside skew. Buying 90-strike puts in Table~\ref{tab:chain30} carries 45.00\% model IV
+(45.04\% quoted-mid IV, 45.81\% ask IV)---3.81 volatility points above ATM model IV. When crash insurance is
+bought \emph{after} a panic has already lifted IV percentile above 70, both the premium
+drag and post-panic vega collapse make outright puts prohibitively expensive; consider a
+collar (Chapter~\ref{ch:skew}) or put spread hedge (Section~\ref{sec:put-spread-hedge})
+instead.
+
+\cue{Chain checklist} Check put ask IV versus ATM IV, relative spread $(P_a - P_b)/P_m$,
+ask size $Q_a$, remaining DTE versus your risk window, and whether selling a further-OTM
+put turns the hedge into a cheaper spread without sacrificing critical tail coverage.
+
+\cue{Worked example} Hold 100 shares at $S_0 = 100$ and buy one 30-day 90 put from
+Table~\ref{tab:chain30} at $P_a = 1.49$ (mid $1.43$, spread drag $\$6.00$, relative spread
+$8.39\%$). Maximum loss is floored at $100(90 - 100 - 1.49) = -\$1{,}149$ for all
+$S_T \le 90$; upside profit is unlimited; executable breakeven is $\$101.49$. Entry Greeks
+are $\Delta = +81.1$ sh, $\Gamma = +2.10$ sh/\$, $\Theta_{\rm day} = -\$5.82$/day, and
+$\nu_{\rm pt} = +\$7.76$/pt. Under a mildly bullish, fat-tail forecast
+$(\mu = 0.02, s = 0.14)$, $F = 103.0248$ and $V_p(90) = 1.1972$, giving
+$\E[\Pi_{\rm PP}] = 100(3.0248 + 1.1972 - 1.49) = +\$273.21$ (an insurance drag of
+$\$29.28$ below raw stock drift in exchange for truncating all losses below $-\$1{,}149$).
+
+\paychart{Terminal spot $S_T$ (USD) --- Protective put: stock + long 90 put ($P_a=1.49$)}{%
+  (70,-1149)(90,-1149)(135,3351)}
+
+\section{Short stock plus long put}
+\cue{Position} Short 100 shares at $S_0$ ($h = -1$) and buy one OTM put at $K_p \le S_0$
+($n_p = +1$), paying executable debit $P_a(K_p, T)$ ($B = -P_a$).
+
+\cue{Payoff, extrema, and breakeven} At expiration,
+\[
+  \Pi_{\rm SS+LP}(S_T) = -100(S_T - S_0) + 100(K_p - S_T)^+ - 100 P_a(K_p, T).
+\]
+Above $K_p$, the put expires worthless and the short stock loses dollar-for-dollar, so
+maximum loss is \emph{unlimited} as $S_T \to \infty$ (slope $-100$). Below $K_p$, the
+put kicks in and doubles downside slope to $-200$ dollars per dollar drop, creating
+leveraged crash convexity down to $S_T = 0$, where maximum profit is bounded at
+$\Pi_{\max} = 100(S_0 + K_p - P_a)$. Provided $S_0 - P_a > K_p$, executable breakeven sits
+at $S_{\rm BE} = S_0 - P_a$.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+This aggressive bearish structure overlays crash convexity onto a core short equity
+position. Expected profit (before borrow fees) is
+\[
+  \E[\Pi_{\rm SS+LP}] = -100(F - S_0) + 100\,V_p(K_p) - 100\,P_a(K_p, T).
+\]
+Because upside loss remains completely unhedged, it is appropriate only for high-conviction
+bearish theses expecting a 15\%+ drop or downside catalyst where short borrow is stable
+and affordable. Execute with $K_p \approx 0.90 S_0$ to $0.95 S_0$ at 30--60 DTE, verify
+borrow availability and fee rate first, and size strictly against upside squeeze risk.
+
+\cue{Vol-aware note} Long put gamma and positive vega provide an explosive secondary boost
+during a market sell-off because spot drops and IV spikes reinforce one another. Still,
+verify that downside put skew is not already priced at panic levels before adding the put
+overlay.
+
+\cue{Chain checklist} Check short-stock locate, annualized borrow rate, short-squeeze
+short-interest ratio, put ask IV and spread, ask size $Q_a$, and account margin reserve for
+unlimited upside exposure.
+
+\cue{Worked example} Short 100 shares at $S_0 = 100$ and buy one 30-day 90 put at
+$P_a = 1.49$ (mid $1.43$, spread drag $\$6.00$). At the kink $S_T = 90$, profit is
+$+\$851$; at $S_T = 70$, profit jumps to $+\$4{,}851$; maximum profit at $S_T = 0$ is
+$100(100 + 90 - 1.49) = +\$18{,}851$; maximum loss on a rally is unlimited; executable
+breakeven is $\$98.51$. Entry Greeks are $\Delta = -118.9$ sh, $\Gamma = +2.10$ sh/\$,
+$\Theta_{\rm day} = -\$5.82$/day, and $\nu_{\rm pt} = +\$7.76$/pt. Under a bearish
+crash-risk forecast $(\mu = -0.06, s = 0.14)$, $F = 95.1039$ and $V_p(90) = 3.0081$,
+yielding $\E[\Pi_{\rm SS+LP}] = 100(4.8961 + 3.0081 - 1.49) = +\$641.41$ before borrow.
+
+\paychart{Terminal spot $S_T$ (USD) --- Short stock + long 90 put ($P_a=1.49$)}{%
+  (70,4851)(90,851)(135,-3649)}
+
+\section{OTM put spread tail hedge}\label{sec:put-spread-hedge}
+\cue{Position} Buy one higher-strike OTM put at $K_1 < S_0$ ($n_1 = +1$) and sell one
+deeper-OTM put at $K_2 < K_1$ ($n_2 = -1$), paying executable net debit
+$D = P_a(K_1, T) - P_b(K_2, T)$ ($B = -D$). This structure can be held standalone as a
+portfolio tail-risk overlay or paired directly against long equity lots.
+
+\cue{Payoff, extrema, and breakeven} At expiration (standalone),
+\[
+  \Pi_{\rm PSH}(S_T) = 100(K_1 - S_T)^+ - 100(K_2 - S_T)^+ - 100 D.
+\]
+Maximum loss is strictly capped at $\Pi_{\min} = -100 D$ for all $S_T \ge K_1$. Maximum
+profit is capped for all $S_T \le K_2$ at $\Pi_{\max} = 100(K_1 - K_2 - D)$, delivering a
+convex payout ratio $(K_1 - K_2 - D)/D$ across the target drawdown corridor $[K_2, K_1]$.
+Executable breakeven sits at $S_{\rm BE} = K_1 - D$.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+When downside skew is steep, outright protective puts force you to pay extreme implied
+volatility for disaster strikes ($K_2$) that may never be reached in an ordinary 10--15\%
+correction. Selling the deeper strike $K_2$ turns steep downside skew from an enemy into a
+financing source, slashing both debit outlay and daily theta while preserving full
+protection across the primary drawdown band $[K_2, K_1]$. Expected standalone profit is
+\[
+  \E[\Pi_{\rm PSH}] = 100\big(V_p(K_1) - V_p(K_2)\big) - 100 D.
+\]
+Empirically, deploy OTM put spreads as tactical portfolio hedges when expecting a 5--15\%
+pullback and downside skew is steep (IV percentile mid-to-high). Execute by buying the
+25--35 delta put ($K_1 \approx 0.95 S_0$) and selling the 10--15 delta put
+($K_2 \approx 0.85 S_0$) with 30--60 DTE via an MLEG debit limit order, targeting a debit
+around 20--30\% of strike width $w = K_1 - K_2$ (maximum reward-to-risk is $(w-D)/D$,
+giving $3.00:1$ at 25\% of width, $2.33:1$ at 30\% of width, and at least $3.5:1$ whenever
+$D \le 22.22\%$ of width).
+
+\cue{Vol-aware note} Selling the higher-IV lower strike ($46.50\%$ IV at $K_2=85$ versus
+$43.50\%$ IV at $K_1=95$ in Table~\ref{tab:chain30}) cuts net vega nearly in half
+($+\$5.22$/pt versus $+\$10.22$/pt for the naked 95 put) and halves daily theta
+($-\$3.53$/day versus $-\$7.41$/day). The trade-off is clear: if a 30\% systemic crash
+occurs, protection stops below $K_2$, so never mistake a put spread for unlimited crash
+insurance.
+
+\cue{Chain checklist} Check executable IV difference $\sigma_{\rm bid}(K_2) -
+\sigma_{\rm ask}(K_1)$, relative spread on the lower wing $K_2$ (the 85 put has a 15.15\%
+relative spread in Table~\ref{tab:chain30}---acceptable only because its absolute width is
+ten cents and we are budgeting it explicitly), MLEG limit fill potential, and total
+debit-to-width ratio $D/(K_1 - K_2)$.
+
+\cue{Worked example} Buy the 30-day 95 put ($P_a = 2.80$) and sell the 30-day 85 put
+($P_b = 0.61$) from Table~\ref{tab:chain30}. Executable net debit is
+$D = 2.80 - 0.61 = \$2.19$ ($\$219$ per spread; mid $\$2.09$, spread drag $\$10.00$), or
+21.9\% of the \$10 strike width. Maximum loss is $-\$219$ for $S_T \ge 95$; maximum profit
+is $+\$781$ for $S_T \le 85$ (a $3.57\times$ payout ratio); executable breakeven is
+$\$92.81$. Entry Greeks are $\Delta = -21.9$ sh, $\Gamma = +1.55$ sh/\$,
+$\Theta_{\rm day} = -\$3.53$/day, and $\nu_{\rm pt} = +\$5.22$/pt. Under a bearish
+high-vol forecast $(\mu = -0.04, s = 0.15)$, $V_p(95) = 4.7260$, $V_p(85) = 1.3874$, and
+$\E[\Pi_{\rm PSH}] = 100(4.7260 - 1.3874 - 2.19) = +\$114.86$.
+
+\paychart{Terminal spot $S_T$ (USD) --- OTM put spread hedge: long 95P / short 85P ($D=2.19$)}{%
+  (70,781)(85,781)(95,-219)(135,-219)}

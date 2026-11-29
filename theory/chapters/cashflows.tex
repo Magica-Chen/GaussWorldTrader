@@ -1,0 +1,220 @@
+\chapter{Executable prices and forecast cashflows}\label{ch:cash}
+Most textbook option formulas assume a single frictionless price for every contract. On a
+live chain, every contract has two prices---the bid and the ask---and the gap between them
+often equals a large fraction of the strategy's expected return. This chapter establishes
+the exact cashflow accounting, liquidity cost metrics, and forecast valuation equations
+used throughout the book.
+
+\section{Executable cashflows and the expiry ledger}
+When you demand immediate liquidity, you buy at the offer ($a$) and sell at the bid ($b$).
+Working a limit order inside the spread can improve your fill, as Chapter~\ref{ch:exec}
+explains, yet you should always evaluate a candidate trade at its \emph{natural}
+(executable) prices first. A strategy that produces positive expected value only at
+midpoint has no margin of safety if the market moves while your limit order rests.
+
+For a single-expiry package holding $h$ signed stock lots of $M=100$ shares each and
+$n_i$ signed contracts on option leg $i$ (positive for long, negative for short), define
+the executable leg price
+\[
+  e_i = \begin{cases}
+    a_i & \text{if } n_i > 0 \text{ (buying leg } i\text{)},\\
+    b_i & \text{if } n_i < 0 \text{ (selling leg } i\text{)}.
+  \end{cases}
+\]
+The signed option cash received at entry per share is
+\[
+  B = -\sum_i n_i e_i.
+\]
+When $B < 0$, the option legs require a net debit $D = -B > 0$; when $B > 0$, they bring
+in a net credit $\mathrm{Cr} = B > 0$. Writing $g_i(S_T)$ for leg $i$'s terminal intrinsic
+value per share---either $c_K(S_T) = (S_T - K)^+ = \max(S_T - K, 0)$ for a call or
+$p_K(S_T) = (K - S_T)^+ = \max(K - S_T, 0)$ for a put---the total dollar profit or loss at
+expiration is
+\begin{equation}\label{eq:pnl}
+  \Pi(S_T) = M \left[ h(S_T - S_0) + \sum_i n_i g_i(S_T) + B \right].
+\end{equation}
+
+In an actual brokerage account, five additional ledger lines enter realized PnL: cash
+financing or margin interest, stock dividends, short-stock borrow fees, commissions and
+exchange fees, and the exit spread if you close before expiration. Our worked examples set
+these lines to zero so that the quoted premium and terminal obligations stand out cleanly.
+Whenever carry or borrow is material (such as a deep-in-the-money spread, a long-dated
+LEAPS, or a hard-to-borrow short stock), discount or compound every cashflow to a single
+valuation date before comparing alternatives.
+
+\cue{Worked example: executable versus midpoint} Consider the 30-day 100/110 bull call
+spread from Table~\ref{tab:chain30}: buy one 100 call ($n_1=+1, a_1=4.86$) and sell one
+110 call ($n_2=-1, b_2=1.22$). The executable option cashflow is
+$B = -(4.86) + 1.22 = -3.64$, a debit of $D = \$3.64$ per share (\$364 per package).
+At $S_T = 107$, the 100 call delivers \$7.00, the 110 call expires worthless, and
+$\Pi(107) = 100(7 - 0 - 3.64) = +\$336$. At $S_T = 112$, the calls deliver \$12 and owe
+\$2, capping profit at $\Pi(112) = 100(10 - 3.64) = +\$636$. Below $100$, both calls
+expire worthless and loss is capped at $-\$364$. The executable breakeven is
+$100 + 3.64 = 103.64$.
+
+Had you priced both legs at their midpoints (\$4.80 and \$1.28), the spreadsheet would have
+recorded a debit of \$3.52, a maximum profit of \$648, and a breakeven of \$103.52. That
+twelve-cent gap (\$12 per spread, or 3.4\% of debit) is not a rounding nuisance: it is the
+exact dollar cost of crossing both spreads, and it compounds rapidly on four-leg structures
+such as iron condors (where crossing all four spreads in Table~\ref{tab:chain30} costs
+\$24 per package against a \$202 credit---nearly 12\% of maximum profit).
+
+\section{Midpoint, microprice, and effective spread}
+Because you rarely want to cross a wide spread blindly, you need an intraday reference price
+that estimates where a patient limit order might fill. Two simple benchmarks come directly
+from top-of-book chain fields:
+\begin{align}
+  m &= \frac{a + b}{2} \qquad \text{(arithmetic midpoint)}, \\
+  m_{\mu} &= \frac{a Q_b + b Q_a}{Q_b + Q_a} \qquad \text{(top-of-book microprice)}.
+\end{align}
+The microprice weights each side by the \emph{opposite} displayed size, leaning toward the
+thinner side where queue pressure is more likely to lift or hit first. Suppose the 30-day
+105 call is quoted \$2.61 bid for $Q_b = 30$ contracts by \$2.71 offered for $Q_a = 10$
+contracts. The arithmetic midpoint is $\$2.66$, while the microprice is
+$(2.71 \times 30 + 2.61 \times 10) / 40 = \$2.685$, signaling that immediate buy pressure
+sits closer to the offer. Remember that displayed option quotes are frequently maintained
+by automated market makers who can replenish a small offer instantly; treat microprice as
+a short-lived execution cue to log rather than a durable forecast of fair value.
+
+Once an order fills at execution price $p_{\rm fill}$, measure execution quality against
+the arrival midpoint $m_0$ recorded at decision time:
+\[
+  \text{Effective spread} = 2 \cdot d \cdot (p_{\rm fill} - m_0),
+  \qquad d = \begin{cases} +1 & \text{for a buy},\\ -1 & \text{for a sell}.\end{cases}
+\]
+The one-way implementation cost relative to arrival mid is half the effective spread,
+$d(p_{\rm fill} - m_0)$, multiplied by $M$ per contract. If you buy the 105 call at
+\$2.69 when arrival mid is \$2.66, your effective spread is \$0.06 (compared with a
+quoted spread of \$0.10), and your one-way slippage relative to mid is \$3.00 per contract.
+A full round trip incurs two execution decisions plus commissions and exchange fees, and if
+the trade is held only briefly, the exit spread can erase an otherwise sound entry fill.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}l rrr r@{}}
+\toprule
+Structure (30 DTE, 1 pkg) & $B_{\rm mid}$ (\$) & $B_{\rm exec}$ (\$) & Spread drag (\$) & Drag / $|B_{\rm exec}|$ \\
+\midrule
+Long 105 call              & $-2.66$ & $-2.71$ &  5.00 &  1.85\% \\
+Bull call 100/110          & $-3.52$ & $-3.64$ & 12.00 &  3.30\% \\
+Long straddle 100          & $-9.60$ & $-9.72$ & 12.00 &  1.23\% \\
+Short strangle 90/110      & $+2.71$ & $+2.59$ & 12.00 &  4.63\% \\
+Iron condor 80/90/110/120  & $+2.26$ & $+2.02$ & 24.00 & 11.88\% \\
+Put BWB 105/100/90         & $+0.51$ & $+0.28$ & 23.00 & 82.14\% \\
+\bottomrule
+\end{tabular}
+\caption{One-way natural spread cost (crossing all legs at entry) for representative
+structures priced from Table~\ref{tab:chain30}. Four-contract structures with tight net
+premiums face severe percentage friction if executed at natural prices.}
+\label{tab:spread-drag}
+\end{table}
+
+Table~\ref{tab:spread-drag} illustrates why bid/ask awareness changes strategy selection.
+Crossing the spread on a single ATM/NTM call costs 1.85\% of debit. Crossing all four legs
+of a 105/100/90 put broken-wing butterfly consumes \$23 out of a \$51 midpoint credit
+(leaving only \$28 at natural prices). Without a multi-leg limit order that recaptures a
+meaningful share of that spread, the broken-wing butterfly starts with an overwhelming
+handicap.
+
+\section{Expected payoff under a forecast distribution}
+Knowing what a trade costs is half the decision; the other half is estimating what its
+terminal payoff is worth under your \emph{physical} (real-world) forecast distribution for
+$S_T$. Denote the physical expectations of the terminal call and put payoffs by
+\[
+  V_c(K) = \E\big[(S_T - K)^+\big], \qquad V_p(K) = \E\big[(K - S_T)^+\big],
+\]
+and write $F = \E[S_T]$ for the physical mean terminal price. By linearity of expectation,
+applying $\E[\cdot]$ to \eqref{eq:pnl} gives the expected dollar profit of \emph{any}
+single-expiry stock-and-option portfolio:
+\begin{equation}\label{eq:ev}
+  \frac{\E[\Pi]}{M} = h(F - S_0) + \sum_{i \in \text{calls}} n_i V_c(K_i)
+  + \sum_{j \in \text{puts}} n_j V_p(K_j) + B.
+\end{equation}
+
+When your physical forecast for the horizon log-return $X = \log(S_T / S_0)$ is normal,
+$X \sim \mathcal{N}(\mu, s^2)$ with horizon mean $\mu$ and horizon standard deviation $s$,
+all three expectations have exact closed forms:
+\begin{equation}\label{eq:lognormal-V}
+  F = S_0 e^{\mu + s^2/2}, \quad
+  V_c(K) = F\Phi(u + s) - K\Phi(u), \quad
+  V_p(K) = K\Phi(-u) - F\Phi(-u - s),
+\end{equation}
+where $\Phi$ is the standard normal cumulative distribution function and
+\[
+  u = \frac{\log(S_0 / K) + \mu}{s}.
+\]
+Notice the structural similarity to Black--Scholes, and notice the crucial conceptual
+difference: Black--Scholes prices contracts under the \emph{risk-neutral} measure
+(where $\E^{\mathbb{Q}}[S_T] = S_0 e^{(r-q)T}$ and volatility equals implied volatility
+$\sigma_{\rm imp}$), whereas \eqref{eq:lognormal-V} evaluates expected terminal cashflows
+under your \emph{physical} forecast $(\mu, s)$. The model used to invert option quotes into
+implied volatility answers a different question from the statistical model used to estimate
+trading edge.
+
+A directional probability alone---say, ``a 60\% chance the stock finishes higher''---is
+never enough to price an option. The call integral $V_c(K)$ weights every outcome above $K$
+by how far above $K$ it lands. Two distributions with the exact same probability of
+finishing above \$105 can assign completely different fair values to the 105 call if one
+has fatter upside tails. Similarly, around earnings or macro announcements where returns
+are bimodal, a single Gaussian understates jump risk. Because expectation is linear, a
+regime mixture $f(x) = \sum_{r=1}^R w_r f_r(x)$ with weights $\sum_r w_r = 1$ requires no
+new machinery: evaluate $F^{(r)}, V_c^{(r)}(K), V_p^{(r)}(K)$ inside each regime $r$ via
+\eqref{eq:lognormal-V} and form the weighted sum
+\[
+  V_c(K) = \sum_{r=1}^R w_r V_c^{(r)}(K), \qquad V_p(K) = \sum_{r=1}^R w_r V_p^{(r)}(K).
+\]
+Chapter~\ref{ch:events} uses this two-regime mixture explicitly to price earnings straddles
+and strangles.
+
+\cue{From forecast value to reservation price} Let $V_{\rm pkg} = h(F - S_0) + \sum_i n_i V_i$
+be the package's signed per-share forecast terminal value, and express fees, planned exit
+friction, and the estimation-error reserve $e_{\min} > 0$ (calibrated from rolling
+out-of-sample forecast errors) in consistent per-share units. For a debit entry ($B = -D$),
+the maximum acceptable debit is
+\[
+  D_{\rm max} = V_{\rm pkg} - \text{fees} - \text{expected exit friction} - e_{\min}.
+\]
+Equivalently, for a credit entry ($B = +\mathrm{Cr}$), the minimum acceptable credit is
+\[
+  \mathrm{Cr}_{\min} = \text{fees} + \text{expected exit friction} + e_{\min} - V_{\rm pkg}.
+\]
+Keep the signed value $V_{\rm pkg}$ rather than $|V_{\rm pkg}|$: a credit package can have
+a \emph{positive} forecast terminal value $V_{\rm pkg} > 0$, yet $\mathrm{Cr}_{\min}$ turns
+negative (allowing a debit) only when $V_{\rm pkg}$ exceeds the combined hurdle
+$\text{fees} + \text{expected exit friction} + e_{\min}$. For example, the worked
+90P/110C bullish risk reversal in Chapter~\ref{ch:skew} has $V_{\rm pkg} \approx +\$2.1171$
+before its $\$0.03$ entry credit: against a $\$2.50$ combined hurdle, $\mathrm{Cr}_{\min}
+= +\$0.3829$ (still requiring a credit), whereas against a $\$1.00$ hurdle,
+$\mathrm{Cr}_{\min} = -\$1.1171$ (tolerating a debit up to $\$1.1171$). Never equate a raw
+theoretical edge of two cents per share with a tradable signal when your model's forecast
+uncertainty is twenty cents.
+
+\section{Exact breakevens and extreme payoffs}
+Every single-expiry package \eqref{eq:pnl} is continuous and piecewise linear in $S_T$ on
+$[0, \infty)$, changing slope only at strikes, giving an exact algorithm for all roots and
+extrema:
+\begin{enumerate}
+  \item Collect the knot set $\mathcal{K} = \{0\} \cup \{K_1 < K_2 < \dots < K_m\}$ of
+  zero plus every distinct strike, and evaluate $\Pi(s)$ at each knot (including $S_T=0$).
+  \item Compute the terminal right-tail slope above $K_m$:
+  $\alpha_+ = M\big(h + \sum_{i \in \text{calls}} n_i\big)$.
+  \item \textbf{Extrema:} If $\alpha_+ > 0$, maximum profit is unlimited; otherwise
+  $\Pi_{\max} = \max_{s \in \mathcal{K}} \Pi(s)$. If $\alpha_+ < 0$, maximum loss is
+  unlimited; otherwise $\Pi_{\min} = \min_{s \in \mathcal{K}} \Pi(s)$. Downside gains on
+  long puts, long straddles, and short stock are always bounded at $S_T = 0$.
+  \item \textbf{All breakevens:} Record every knot $s_k \in \mathcal{K}$ with
+  $\Pi(s_k) = 0$. On each bounded interval $[s_k, s_{k+1}]$, include the full segment if
+  $\Pi(s_k) = \Pi(s_{k+1}) = 0$, or interpolate linearly when signs strictly differ:
+  \[
+    S_{\rm BE} = s_k + \frac{-\Pi(s_k)}{\Pi(s_{k+1}) - \Pi(s_k)}(s_{k+1} - s_k).
+  \]
+  On $[K_m, \infty)$, include the entire ray if $\Pi(K_m) = 0$ and $\alpha_+ = 0$, or
+  record $S_{\rm BE} = K_m - \Pi(K_m)/\alpha_+$ when $\Pi(K_m)$ and $\alpha_+$ have
+  strict opposite signs; merge adjacent zero intervals.
+\end{enumerate}
+
+Run this calculation at executable cashflows $B$ rather than midpoints, checking beyond
+$[70, 135]$ where ratio spreads or risk reversals can hide extra roots or unbounded tails.
+Every chart in Part~II places explicit vertices at all strikes so corners match the
+algebraic kinks.

@@ -1,0 +1,264 @@
+\chapter{Events (discrete shocks)}\label{ch:events}
+\cue{Axis focus} Event strategies trade discrete, scheduled uncertainty---quarterly
+earnings releases, clinical trial readouts, central-bank rate announcements, or macro
+inflation prints---rather than continuous background diffusion. The payoffs of event
+straddles and strangles look identical at expiration to those in Chapter~\ref{ch:volatility},
+yet the pricing mechanics and exit timing are completely different. Here the edge lies in
+comparing your forecast of the \emph{discrete jump} against the event variance already
+priced into the front expiration's backwardation, and managing the rapid post-event
+volatility collapse known as \emph{IV crush}.
+
+\section{Decomposing event variance and IV crush}
+Before a scheduled announcement, option prices embed two independent sources of variance:
+normal diffusive movement over the remaining days to expiration, plus a one-time jump
+variance $\sigma_{\rm jump}^2$ realized instantaneously when the news prints. Because
+independent variances add, total variance for the front expiry $T_1$ (containing the
+event) and back expiry $T_2$ (containing the same event plus diffusive days $T_2 - T_1$)
+satisfy
+\[
+  T_1 \sigma_1^2 = T_1 \sigma_{\rm diff}^2 + \sigma_{\rm jump}^2,
+  \qquad
+  T_2 \sigma_2^2 = T_2 \sigma_{\rm diff}^2 + \sigma_{\rm jump}^2.
+\]
+Subtracting the first equation from the second recovers the background diffusive variance
+rate $\sigma_{\rm diff}^2 = (T_2\sigma_2^2 - T_1\sigma_1^2)/(T_2 - T_1)$---the exact
+forward variance formula \eqref{eq:fwd-var} from Chapter~\ref{ch:surface}---and isolates
+the implied jump variance
+\begin{equation}\label{eq:event-var}
+  \sigma_{\rm jump}^2 = T_1(\sigma_1^2 - \sigma_{\rm diff}^2).
+\end{equation}
+In our illustrative chain (Tables~\ref{tab:chain30}--\ref{tab:chain60}), 30-day ATM IV is
+42.00\% and 60-day ATM IV is 38.00\%, giving $\sigma_{\rm diff} = 33.53\%$ and modeled
+jump variance $\sigma_{\rm jump}^2 = (30/365)(0.42^2 - 0.3353^2) \approx 0.00526$,
+corresponding to a jump standard deviation (RMS for a centered jump) of
+$\sigma_{\rm jump} \approx 7.25\%$. Note that this decomposition assumes a constant
+background variance rate and an additive event variance; two observed ATM IVs alone do not
+uniquely identify the physical jump distribution.
+
+The morning after the announcement, $\sigma_{\rm jump}^2$ drops instantaneously to zero.
+Annualized IV on the front slice collapses from 42.00\% toward 33.53\%---an 8.5-point IV
+crush even if spot does not move a penny. On a 7-day weekly expiry carrying the same
+modeled jump variance ($0.00526$, i.e.\ $7.25\%$ RMS jump), pre-event IV would be
+$\sqrt{0.3353^2 + 0.00526 / (7/365)} \approx 62.2\%$, collapsing nearly 29 volatility
+points overnight! That mathematical leverage explains why pure event trades concentrate in
+short-dated expirations (5--15 DTE) and why long event buyers must exit immediately after
+the print rather than letting residual post-event theta grind away gains.
+
+\begin{table}[ht]
+\centering
+\scriptsize\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{@{}l l l l r l@{}}
+\toprule
+Strategy & Position & Max profit & Max loss & Example & Exec.\ BEs \\
+\midrule
+Event long straddle & Buy $C(K), P(K)$ & Unlim.\ (up)* & $-100(C_a+P_a)$ & $K=100, D=9.72$ & 90.28 / 109.72 \\
+Event short straddle & Sell $C(K), P(K)$ & $100(C_b+P_b)$ & Unlim.\ (up)* & $K=100, \mathrm{Cr}=9.48$ & 90.52 / 109.48 \\
+Event short strangle & Sell $C(K_c), P(K_p)$ & $100(C_b+P_b)$ & Unlim.\ (up)* & $90/110, \mathrm{Cr}=2.59$ & 87.41 / 112.59 \\
+\bottomrule
+\end{tabular}
+\caption{Event volatility structures priced from the backwardated 30-day illustrative chain
+(Table~\ref{tab:chain30}, $S_0=100$). *Downside extrema at $S_T=0$ are bounded at
+$+\$9{,}028$, $-\$9{,}052$, and $-\$8{,}741$ respectively.}
+\label{tab:event-summary}
+\end{table}
+
+\section{Event long straddle (earnings straddle)}
+\cue{Position} Buy one call and one put at the ATM strike $K$ on the nearest expiration
+that strictly includes the scheduled event ($h=0, n_c=+1, n_p=+1$), paying executable
+debit $D = C_a(K, T) + P_a(K, T)$ ($B = -D$).
+
+\cue{Payoff, extrema, and breakevens} At expiration,
+\[
+  \Pi_{\rm ELS}(S_T) = 100|S_T - K| - 100 D.
+\]
+Maximum loss is $\Pi_{\min} = -100 D$ at $S_T = K$. Profit is unlimited on the upside and
+bounded at $100(K - D)$ at $S_T = 0$. Executable breakevens are $K - D$ and $K + D$. If
+you exit immediately after the announcement while $\tau > 0$ days remain, post-event
+mark-to-market value slightly exceeds intrinsic value by remaining post-crush time value,
+slightly narrowing the immediate breakeven move---though widened post-open bid/ask spreads
+often offset part of that cushion.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+Cross-link: same terminal payoff as the long straddle in Chapter~\ref{ch:volatility},
+evaluated specifically against a bimodal jump forecast. If held to expiration under a
+two-regime terminal mixture (probability $w$ of an upward jump branch and $1-w$ of a
+downward jump branch), expected expiry profit is
+\[
+  \E[\Pi_{\rm ELS}] = 100\big(V_c^{\rm mix}(K) + V_p^{\rm mix}(K)\big) - 100 D.
+\]
+Because the executable ask $D = C_a + P_a = \$9.72$ already embeds entry spread drag, avoid
+double-counting entry friction: with a modeled exit midpoint and per-share costs, net
+expected P/L is $100(\E[\text{exit midpoint}] - 9.72 - \text{exit friction} - \text{fees})$
+(if the modeled exit value already uses executable bids, subtract only fees; equivalently,
+starting from the entry midpoint $\$9.60$ subtracts entry spread, exit friction, and fees).
+When you plan to liquidate \emph{immediately after the
+announcement} with $\tau > 0$ days remaining, evaluate expected profit using the expected
+executable mark-to-market value of the still-live legs (including residual time,
+post-crush IV, and exit spreads) rather than terminal intrinsic value alone---for example,
+at $S = 100$ with 29 days left and 33.53\% post-crush IV, the 100 straddle still holds
+roughly $\$7.54$/share of model value even though intrinsic value is zero. Empirically,
+enter only when your forecasted event move exceeds the market-implied move by at least
+20--30\% and IV percentile is not already at multi-year extremes. Execute ATM with
+5--15 DTE shortly before the event via a multi-leg limit order near mid, and either model
+the post-event early exit explicitly or forecast the full expiry-horizon distribution.
+
+\cue{Vol-aware note} Entering an event long straddle too early (say, three weeks ahead)
+exposes you to diffusive theta, though pre-earnings IV buildup can partially cushion it;
+entering minutes before the release gives pure jump exposure but pays peak event IV.
+Compare the term-structure implied jump $\sigma_{\rm jump}$ from \eqref{eq:event-var}
+against the stock's distribution of historical post-earnings one-day moves (at least 8--12
+quarters).
+
+\cue{Chain checklist} Confirm exact announcement date and time (before market open versus
+after market close) so the chosen expiry definitely captures the print; compute
+$\sigma_{\rm jump}$ across front and back slices; check ATM straddle ask cost as a
+percentage of $S_0$; verify bid/ask width and displayed ask size $Q_a$ on both legs.
+
+\cue{Worked example} Using the backwardated 30-day slice in Table~\ref{tab:chain30} as the
+event expiry, buy the 100 call ($4.86$) and 100 put ($4.86$) for executable debit
+$D = \$9.72$ ($\$972$; mid $\$9.60$, spread drag $\$12.00$). Maximum loss is $-\$972$ at
+100; upside profit is unlimited and downside profit is bounded at $+\$9{,}028$; executable
+breakevens are $\$90.28$ and $\$109.72$. Entry Greeks are $\Delta = +4.8$ sh,
+$\Gamma = +6.61$ sh/\$, $\Theta_{\rm day} = -\$15.98$/day, and $\nu_{\rm pt} = +\$22.83$/pt.
+Suppose your forecast specifies a symmetric bimodal mixture: 50\% probability of
+$\mathcal{N}(+0.13, 0.04^2)$ and 50\% probability of $\mathcal{N}(-0.13, 0.04^2)$. If that
+mixture describes returns all the way to expiration, applying \eqref{eq:lognormal-V} to
+each branch gives expiry expected intrinsic payoff
+$V_c^{\rm mix}(100) + V_p^{\rm mix}(100) = 13.0483$ and expiry EV
+$\E[\Pi_{\rm ELS}] = 100(13.0483 - 9.72) = +\$332.83$. If instead the mixture describes
+the immediate post-announcement spot and you exit with 29 residual days at flat 33.53\%
+post-crush IV, the model straddle mark averages $\$14.0503$/share, giving
+$100(14.0503 - 9.72) = +\$433.03$ before exit spread and fees.
+
+\paychart{Terminal spot $S_T$ (USD) --- Event long 100 straddle ($D=9.72$)}{%
+  (70,2028)(100,-972)(135,2528)}
+
+\section{Event short straddle}
+\cue{Position} Sell one ATM call and one ATM put on the event expiry
+($h=0, n_c=-1, n_p=-1$), collecting executable credit $\mathrm{Cr} = C_b(K, T) + P_b(K, T)$
+($B = +\mathrm{Cr}$).
+
+\cue{Payoff, extrema, and breakevens} At expiration,
+\[
+  \Pi_{\rm ESS}(S_T) = -100|S_T - K| + 100\,\mathrm{Cr}.
+\]
+Maximum profit is $+\$100\,\mathrm{Cr}$ at $S_T = K$; upside loss is unlimited and
+downside loss at $S_T = 0$ is $-100(K - \mathrm{Cr})$; executable breakevens are
+$K - \mathrm{Cr}$ and $K + \mathrm{Cr}$.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+Cross-link: same expiry payoff as the short straddle in Chapter~\ref{ch:volatility},
+targeted specifically at harvesting over-priced event jump premium and post-print IV crush.
+Held to expiration under a terminal mixture forecast, expected profit is
+\[
+  \E[\Pi_{\rm ESS}] = -100\big(V_c^{\rm mix}(K) + V_p^{\rm mix}(K)\big) + 100\,\mathrm{Cr},
+\]
+whereas buying back immediately after the print requires substituting the expected
+post-crush executable repurchase cost (which retains residual time value whenever
+$\tau > 0$, as noted in the long straddle above). Empirically, enter only when your
+forecasted event move is under 70--80\% of the market-implied move and front IV percentile
+is very high, with steep term-structure backwardation. Execute 5--10 DTE immediately prior
+to the event in deep, liquid chains, predefine a hard risk limit (or convert to an iron
+butterfly in Chapter~\ref{ch:mixed} if gap risk cannot be absorbed by account equity), and
+buy back promptly after the post-event IV crush rather than lingering for the last few
+pennies.
+
+\cue{Vol-aware note} Short event straddles profit massively on the open following a muted
+announcement because every volatility point of IV crush pays roughly $|\nu_{\rm pt}|$ in
+immediate mark-to-market gain (here, an 8.5-point crush delivers nearly
+$8.5 \times 22.83 \approx \$194$ immediately if spot stays near 100, before any further
+theta decay). Their fatal hazard is a 3-sigma surprise print where gap losses overwhelm
+collected credit instantaneously before any stop can execute.
+
+\cue{Chain checklist} Verify front-to-back backwardation ($\sigma_1 > \sigma_2$), implied
+jump $\sigma_{\rm jump}$ versus historical earnings moves (check the \emph{maximum}
+historical move, not just the median!), bid sizes $Q_b$, margin impact under a $2.5\times$
+implied move gap, and post-event liquidity for closing.
+
+\cue{Worked example} Sell the 30-day 100 call ($4.74$) and 100 put ($4.74$) from
+Table~\ref{tab:chain30} for executable credit $\mathrm{Cr} = \$9.48$ ($\$948$; mid
+$\$9.60$, spread drag $\$12.00$). Maximum profit is $+\$948$ at 100; upside loss is
+unlimited and downside loss at $S_T = 0$ is $-\$9{,}052$; executable breakevens are
+$\$90.52$ and $\$109.48$. Entry Greeks are $\Delta = -4.8$ sh, $\Gamma = -6.61$ sh/\$,
+$\Theta_{\rm day} = +\$15.98$/day, and $\nu_{\rm pt} = -\$22.83$/pt. Under a muted symmetric mixture---50\% $\mathcal{N}(+0.04, 0.04^2)$ and 50\%
+$\mathcal{N}(-0.04, 0.04^2)$---interpreted as a full-expiry distribution, expected
+intrinsic payoff is $4.6710$, giving expiry EV
+$\E[\Pi_{\rm ESS}] = 100(9.48 - 4.6710) = +\$480.90$. For an immediate post-announcement
+buyback with 29 residual days at flat 33.53\% post-crush IV, the surviving straddle mark
+averages $\$8.8060$/share, yielding $100(9.48 - 8.8060) = +\$67.40$ before exit spread and
+fees (illustrating why 29 remaining days of time value still sit in the option on day 1).
+
+\paychart{Terminal spot $S_T$ (USD) --- Event short 100 straddle ($\mathrm{Cr}=9.48$)}{%
+  (70,-2052)(100,948)(135,-2552)}
+
+\section{Event short strangle}
+\cue{Position} Sell one OTM call at $K_c > S_0$ and one OTM put at $K_p < S_0$ on the
+event expiry ($h=0, n_c=-1, n_p=-1$), collecting executable credit
+$\mathrm{Cr} = C_b(K_c, T) + P_b(K_p, T)$ ($B = +\mathrm{Cr}$).
+
+\cue{Payoff, extrema, and breakevens} At expiration,
+\[
+  \Pi_{\rm EStg}(S_T) = -100(S_T - K_c)^+ - 100(K_p - S_T)^+ + 100\,\mathrm{Cr}.
+\]
+Maximum profit is $+100\,\mathrm{Cr}$ across $[K_p, K_c]$; upside loss is unlimited and
+downside loss at $S_T = 0$ is $-100(K_p - \mathrm{Cr})$; executable breakevens are
+$K_p - \mathrm{Cr}$ and $K_c + \mathrm{Cr}$.
+
+\cue{Suitability (general, theory, empirical, and execution)}
+An event short strangle widens the no-loss zone past the implied straddle move, trading
+lower upfront credit for a substantially higher probability of surviving an average
+post-earnings gap. Held to expiration under a terminal mixture forecast, expected profit is
+\[
+  \E[\Pi_{\rm EStg}] = -100\big(V_c^{\rm mix}(K_c) + V_p^{\rm mix}(K_p)\big)
+  + 100\,\mathrm{Cr}
+\]
+(for an immediate post-announcement exit, replace terminal intrinsic expectations with
+the expected post-crush executable repurchase cost of the surviving wings). Empirically,
+deploy when forecasted event dispersion lies comfortably inside $[K_p, K_c]$
+and both ATM IV percentile and wing smile curvature are elevated. Execute by selling
+0.15--0.25 delta strikes at 5--10 DTE (or front monthly if weekly liquidity is poor) via an
+MLEG limit order, and close after IV crush once 50--75\% of credit is captured.
+
+\cue{Vol-aware note} Ahead of high-anxiety earnings, wing implied volatility often inflates
+even faster than ATM IV (elevating $\mathrm{BF}_{25}$). Selling OTM wings harvests both
+ATM IV crush and post-event smile flattening, though tail exposure remains undefined if
+the company delivers an extreme surprise.
+
+\cue{Chain checklist} Check OTM wing bid spreads (under 10\% of mid), implied jump versus
+strike distances $(K_c - S_0)/S_0$ and $(S_0 - K_p)/S_0$, wing IV versus ATM IV, bid sizes
+$Q_b$, and stressed margin requirement.
+
+\cue{Worked example} Sell the 30-day 110 call ($1.22$) and 90 put ($1.37$) from
+Table~\ref{tab:chain30} for executable credit $\mathrm{Cr} = \$2.59$ ($\$259$; mid
+$\$2.71$, spread drag $\$12.00$). Maximum profit is $+\$259$ on $[90, 110]$; upside loss
+is unlimited and downside loss at $S_T = 0$ is $-\$8{,}741$; executable breakevens are
+$\$87.41$ and $\$112.59$. Entry Greeks are $\Delta = -2.4$ sh, $\Gamma = -4.70$ sh/\$,
+$\Theta_{\rm day} = +\$11.23$/day, and $\nu_{\rm pt} = -\$16.09$/pt. Under the muted mixture (50\% $\mathcal{N}(+0.04, 0.04^2)$ + 50\%
+$\mathcal{N}(-0.04, 0.04^2)$) interpreted as a full-expiry distribution, expected wing
+intrinsic payout is $0.1234$, yielding expiry EV
+$\E[\Pi_{\rm EStg}] = 100(2.59 - 0.1234) = +\$246.66$. For an immediate post-announcement
+exit with 29 residual days at flat 33.53\% post-crush IV, the surviving 90/110 strangle
+mark averages $\$2.1888$/share, giving $100(2.59 - 2.1888) = +\$40.12$ before exit spread
+and fees.
+
+\paychart{Terminal spot $S_T$ (USD) --- Event short 90/110 strangle ($\mathrm{Cr}=2.59$)}{%
+  (70,-1741)(90,259)(110,259)(135,-2241)}
+
+\section{Pre-event operational checklist}
+Before placing any event structure---long or short---verify four rules:
+\begin{enumerate}
+  \item \textbf{Match valuation horizon to exit plan:} extract $\sigma_{\rm jump}$ via
+  \eqref{eq:event-var}, and align your forecast horizon with your exit rule. If holding to
+  expiration, compare the full expiry-horizon return distribution against the executable
+  straddle ask/bid; if exiting immediately after the print, compare the expected
+  post-crush executable mark (surviving options priced at post-event spot, residual DTE,
+  and post-crush IV, net of exit friction and fees) against entry cost or credit.
+  \item \textbf{Match tenor to the catalyst:} prefer 5--15 DTE for pure event exposure so
+  background diffusive days do not dilute the jump ratio, provided spreads remain tight.
+  \item \textbf{Respect gap liquidity:} bid/ask spreads routinely widen two- to five-fold
+  in the final ten minutes before an announcement and the first five minutes after the open.
+  Budget wider exit friction into $\E[\Pi]$.
+  \item \textbf{Pre-commit exit and tail limits:} for undefined-risk short event trades,
+  size strictly to survive a historical worst-case gap (or add protective wings to form an
+  iron butterfly or iron condor).
+\end{enumerate}
