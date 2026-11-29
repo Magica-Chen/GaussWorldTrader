@@ -15,8 +15,37 @@ from src.utils.timezone_utils import now_et
 logger = logging.getLogger(__name__)
 
 
+@st.cache_data(ttl=900, max_entries=64, show_spinner=False)
+def _cached_earnings_calendar(start, end, symbol):
+    from src.data.earnings_calendar import earnings_calendar
+
+    return earnings_calendar(start, end, symbol)
+
+
 class MarketViewsMixin:
     """Mixin providing market overview rendering methods."""
+
+    def render_earnings_calendar(self):
+        from src.data.earnings_calendar import earnings_dates
+        from src.data.finnhub_provider import FinnhubProviderError
+
+        st.header("Earnings Calendar")
+        st.caption("US earnings reports from Finnhub. Report times refer to the US market session.")
+        dates_col, symbol_col = st.columns(2)
+        dates = dates_col.date_input("Report dates", value=earnings_dates())
+        symbol = symbol_col.text_input("Symbol (optional)", placeholder="All symbols")
+        if len(dates) != 2:
+            st.info("Select both the first and last report dates.")
+            return
+        try:
+            rows = _cached_earnings_calendar(*dates, symbol.strip().upper())
+        except (ValueError, FinnhubProviderError) as exc:
+            st.error(str(exc))
+            return
+        if rows:
+            st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+        else:
+            st.info("No earnings reports match these dates and symbol.")
 
     def render_market_overview_tab(self):
         """Market Overview: Index, VIX, Market Sentiment, Sector Performance, Crypto"""

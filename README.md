@@ -67,6 +67,7 @@ Run commands from the repository root with your Python environment activated.
 | Web dashboard | `python dashboard.py` | Opens the Streamlit server at `http://localhost:3721` |
 | Interactive trading setup | `python live_script.py` | Configures stock/crypto execution and options research |
 | General CLI | `python main_cli.py --help` | Signals, backtests, account information, market streams, and session commands |
+| US earnings calendar | `python main_cli.py earnings-calendar` | Lists the next seven calendar days of Finnhub reports. Use `--symbol AAPL`, `--from YYYY-MM-DD`, or `--to YYYY-MM-DD` to filter. The dashboard offers the same filters under **Earnings Calendar**. Requires `FINNHUB_API_KEY`. |
 
 One-shot research submits no orders and does not start monitoring. The continuous
 service's `shadow` mode records proposed actions without submitting orders. Selecting

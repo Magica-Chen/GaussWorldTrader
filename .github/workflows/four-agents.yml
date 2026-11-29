@@ -28,7 +28,7 @@ jobs:
       - run: python -m pip install '.[dev]' build
       - name: Run explicit offline checks
         run: >-
-          python -m pytest tests/test_four_agent*.py tests/test_execution_safety.py
+          python -m pytest tests/test_four_agent*.py tests/test_execution_safety.py tests/test_earnings_calendar.py
           tests/test_live_session_safety.py tests/test_gauss_existing_adapters.py
           tests/test_runtime_operational.py tests/test_momentum_strategy.py
           tests/runtime tests/ui

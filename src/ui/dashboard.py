@@ -266,7 +266,7 @@ class Dashboard(MarketViewsMixin, AccountViewsMixin, TradingViewsMixin, Analysis
             st.caption("WORKSPACE")
             selected_tab = st.radio(
                 "Choose a section:",
-                ["🧭 Gauss Session", "📊 Market Overview", "💼 Account Info", "🔍 Live Analysis", "👁️ Watchlist",
+                ["🧭 Gauss Session", "📊 Market Overview", "📅 Earnings Calendar", "💼 Account Info", "🔍 Live Analysis", "👁️ Watchlist",
                  "📈 Strategy Backtest", "⚡ Trade & Order", "📰 News & Report"],
                 key="main_navigation",
                 format_func=lambda label: label.split(" ", 1)[1],
@@ -277,12 +277,12 @@ class Dashboard(MarketViewsMixin, AccountViewsMixin, TradingViewsMixin, Analysis
                 from src.ui.four_agent_dashboard import render_gauss_session
 
                 st.caption("Service status and audited controls")
-            else:
+            elif selected_tab != "📅 Earnings Calendar":
                 self.initialize_modules()
                 self.render_account_tier_sidebar()
 
             st.divider()
-            if selected_tab != "🧭 Gauss Session":
+            if selected_tab not in {"🧭 Gauss Session", "📅 Earnings Calendar"}:
                 self.render_market_status_sidebar()
                 self.render_portfolio_quick_view()
 
@@ -290,6 +290,8 @@ class Dashboard(MarketViewsMixin, AccountViewsMixin, TradingViewsMixin, Analysis
             render_gauss_session()
         elif selected_tab == "📊 Market Overview":
             self.render_market_overview_tab()
+        elif selected_tab == "📅 Earnings Calendar":
+            self.render_earnings_calendar()
         elif selected_tab == "💼 Account Info":
             self.render_account_info_tab()
         elif selected_tab == "🔍 Live Analysis":

@@ -5,7 +5,7 @@ Simple CLI entry point for Gauss World Trader.
 from __future__ import annotations
 
 import os
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import typer
@@ -26,7 +26,7 @@ app.add_typer(session_app, name="session")
 @app.callback()
 def load_legacy_modules(ctx: typer.Context):
     """Keep session operations independent from legacy broker and numerical dependencies."""
-    if ctx.invoked_subcommand == "session":
+    if ctx.invoked_subcommand in {"session", "earnings-calendar"}:
         return
     global AccountManager, Backtester, AlpacaDataProvider, get_alpaca_base_url
     global get_strategy_registry, ExecutionEngine, TradingStockEngine, now_et, WatchlistManager
@@ -120,6 +120,45 @@ def _print_backtest_results(results: dict[str, object]) -> None:
             report.add_row(*(Text(str(split.get(key, "—"))) for key in
                              ["split", "total_return_percentage", "sharpe_ratio", "max_drawdown_percentage"]))
         console.print(report)
+
+
+@app.command("earnings-calendar")
+def show_earnings_calendar(
+    start: datetime | None = typer.Option(None, "--from", formats=["%Y-%m-%d"], help="First report date, inclusive."),
+    end: datetime | None = typer.Option(None, "--to", formats=["%Y-%m-%d"], help="Last report date, inclusive."),
+    symbol: str = typer.Option("", help="Filter by ticker, for example AAPL."),
+) -> None:
+    """Show scheduled US earnings. Defaults to seven calendar days starting today (US Eastern)."""
+    from rich.text import Text
+    from src.data.earnings_calendar import earnings_calendar, earnings_dates
+    from src.data.finnhub_provider import FinnhubProviderError
+    from src.utils.branding import make_console, table
+
+    try:
+        first, last = earnings_dates(start.date() if start else None, end.date() if end else None)
+        rows = earnings_calendar(first, last, symbol)
+    except (ValueError, FinnhubProviderError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    if not rows:
+        typer.echo(f"No earnings reports for {symbol.strip().upper() or 'all symbols'} from {first} to {last}.")
+        return
+    listing = table(
+        f"US earnings · {first} to {last}",
+        "Date", "Symbol", "Report time", "EPS est. / actual", "Revenue est. / actual",
+    )
+    listing.columns[0].no_wrap = True
+
+    def display(value):
+        return f"{value:,}" if isinstance(value, (float, int)) else str(value or "—")
+
+    for row in rows:
+        listing.add_row(
+            row["Date"], Text(row["Symbol"]), row["Report time"],
+            f"{display(row['EPS estimate'])} / {display(row['EPS actual'])}",
+            f"{display(row['Revenue estimate'])} / {display(row['Revenue actual'])}",
+        )
+    make_console().print(listing)
 
 
 @app.command("list-strategies")
