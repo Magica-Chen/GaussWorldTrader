@@ -153,8 +153,21 @@ python gauss_bot.py --config examples/gauss.free-delayed.example.toml
 # In another terminal, inspect the same configured database.
 python main_cli.py session status --config examples/gauss.free-delayed.example.toml
 python main_cli.py session plans --config examples/gauss.free-delayed.example.toml
+python main_cli.py session journal --config examples/gauss.free-delayed.example.toml
 python main_cli.py session report --config examples/gauss.free-delayed.example.toml --format markdown
 ```
+
+The service records a journal for the most recently closed session after reconciliation
+and the configured post-close research offset. It shows confirmed fills, open groups,
+and gross realized P&L when the ledger supports attribution. Use `session journal --session
+US_EQUITIES:YYYY-MM-DD` to select a session, or open **Gauss Session** in the dashboard
+for the latest journal.
+
+Set `stock_feed_policy = "auto"` under `[gauss.data]` (or set
+`GAUSS_STOCK_FEED_POLICY=auto`) to probe SIP access at startup. With SIP access the
+session uses SIP for research and current confirmation. A confirmed subscription denial
+selects delayed SIP research and current IEX confirmations. The session checks quote
+age separately. Existing configurations default to their configured data profile.
 
 Continuous research uses configured stock underlyings; it does not automatically run
 the whole-market discovery performed by `gauss_bot.py --once`. Stock holdings remain

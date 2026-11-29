@@ -29,6 +29,8 @@ def configuration(path=None, mode=None, data_profile=None):
         values["execution_mode"] = mode
     if data_profile is not None:
         values["data_profile"] = data_profile
+        values["stock_feed_policy"] = "configured"
+        values["stock_confirmation_feed"] = None
     return RuntimeConfig.model_validate(values)
 
 
@@ -101,6 +103,13 @@ def run_task(
 @app.command()
 def status(config: Path | None = typer.Option(None)):
     emit(client_for(config).status())
+
+
+@app.command()
+def journal(config: Path | None = typer.Option(None), session: str = typer.Option("latest")):
+    """Read the end-of-session journal, optionally by exchange session ID."""
+    row = client_for(config).journal(None if session == "latest" else session)
+    emit(row if row else {"session": session, "journal": None})
 
 
 @app.command()

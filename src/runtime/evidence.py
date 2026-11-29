@@ -5,7 +5,16 @@ from __future__ import annotations
 from datetime import timedelta, datetime, timezone
 from decimal import Decimal
 from .models import DataContext, DataProfile, MarketEvent, NewsEvent, ResearchSnapshot
-from .store import digest
+from .store import digest, utc_json_time
+
+
+MARKET_READ_LIMIT = 100000
+
+
+def _utc_key(stamp):
+    if stamp.utcoffset() is None:
+        raise ValueError("market observation time must be timezone aware")
+    return stamp.astimezone(timezone.utc).replace(tzinfo=None).isoformat(timespec="microseconds")
 
 
 class EvidenceClock:
@@ -34,6 +43,9 @@ class EvidenceClock:
             and event.received_at <= wall_time
             and event.available_at <= wall_time
             and (not isinstance(event, MarketEvent) or event.complete)
+            # Current IEX is an explicitly selected operational venue quote. It
+            # never becomes consolidated strategy evidence, even after aging.
+            and (not isinstance(event, MarketEvent) or event.feed != "iex")
         )
 
     def additional_lag(self, event, wall_time):
@@ -47,31 +59,33 @@ class EvidenceService:
 
     def ingest_market(self, event):
         event = MarketEvent.model_validate(event)
-        key = digest(
-            [
-                event.source,
-                event.symbol,
-                event.source_version,
-                event.event_type,
-                event.effective_event_time.isoformat(),
-                event.price,
-                event.open_price,
-                event.high_price,
-                event.low_price,
-                event.volume,
-                event.bid,
-                event.ask,
-                event.bid_size,
-                event.ask_size,
-                event.complete,
-                event.quality_class,
-            ]
-        )
-        existing = self.store.get("market_events", key)
-        if existing:
-            return key
-        event = event.model_copy(update={"id": key})
-        self.store.put("market_events", event, self.scope)
+        identity = [
+            self.scope,
+            event.source,
+            event.symbol,
+            # Repeated quote polls differ only in receipt time. Keep the first receipt.
+            None if event.event_type == "quote" else event.source_version,
+            event.feed,
+            event.event_type,
+            event.effective_event_time.isoformat(),
+            event.price,
+            event.open_price,
+            event.high_price,
+            event.low_price,
+            event.volume,
+            event.bid,
+            event.ask,
+            event.bid_size,
+            event.ask_size,
+            event.complete,
+            event.quality_class,
+        ]
+        key = digest(identity)
+        with self.store.transaction():
+            if self.store.get("market_events", key):
+                return key
+            event = event.model_copy(update={"id": key})
+            self.store.put("market_events", event, self.scope)
         return key
 
     def ingest_news(self, event):
@@ -85,23 +99,98 @@ class EvidenceService:
             self.store.emit("news_received", event.model_dump(mode="json"), self.scope, key)
         return key
 
+    def _market_query(self, now, symbol=None, event_type=None, *, after=None, through=None):
+        """Filter inside SQLite without expanding the existing global history window.
+
+        Resolve the sequence boundary and select eligible rows in one statement,
+        so another ledger connection cannot change the window partway through a read.
+        Only sequence numbers, rather than all JSON bodies, enter the boundary scan.
+        """
+        # High-volume operational quotes must not evict delayed historical bars
+        # from the bounded strategy read before clock eligibility is evaluated.
+        query = (
+            "FROM records WHERE kind='market_events' AND scope=:scope "
+            "AND json_extract(body, '$.feed') != 'iex' "
+            "AND sequence >= coalesce((SELECT sequence FROM records "
+            "WHERE kind='market_events' AND scope=:scope "
+            "AND json_extract(body, '$.feed') != 'iex' "
+            "ORDER BY sequence DESC LIMIT 1 OFFSET :window_offset), 0) "
+            f"AND {utc_json_time('effective_event_time')}<=:cutoff "
+            f"AND {utc_json_time('available_at')}<=:now "
+            f"AND {utc_json_time('received_at')}<=:now "
+            "AND coalesce(json_extract(body, '$.complete'), 1)=1 "
+        )
+        cutoff = self.clock.signal_as_of(now)
+        if through is not None:
+            cutoff = min(cutoff, through)
+        args = {
+            "scope": self.scope,
+            "window_offset": MARKET_READ_LIMIT - 1,
+            "cutoff": _utc_key(cutoff),
+            "now": _utc_key(now),
+        }
+        if symbol is not None:
+            query += "AND json_extract(body, '$.symbol')=:symbol "
+            args["symbol"] = symbol
+        if event_type is not None:
+            query += "AND json_extract(body, '$.event_type')=:event_type "
+            args["event_type"] = event_type
+        if after is not None:
+            query += f"AND {utc_json_time('effective_event_time')}>:after "
+            args["after"] = _utc_key(after)
+        return query, args
+
     def market(self, now, symbol=None, event_type=None):
-        events = [
-            MarketEvent.model_validate(row)
-            for row in self.store.list("market_events", self.scope, 100000)
-        ]
-        result = [
-            e
-            for e in events
-            if self.clock.eligible(e, now)
-            and (symbol is None or e.symbol == symbol)
-            and (event_type is None or e.event_type == event_type)
-        ]
-        # Revisions are selected at the decision's availability time, never retroactively.
+        query, args = self._market_query(now, symbol, event_type)
         latest = {}
-        for event in sorted(result, key=lambda e: (e.available_at, e.source_version)):
-            latest[(event.symbol, event.event_type, event.effective_event_time)] = event
+        with self.store.lock:
+            cursor = self.store.db.execute(
+                "SELECT body " + query
+                + f"ORDER BY {utc_json_time('available_at')}, "
+                "json_extract(body, '$.source_version'), sequence DESC",
+                args,
+            )
+            try:
+                # Stream matching rows only. The old stable revision sort used
+                # descending insertion order for ties; preserve that order exactly.
+                for row in cursor:
+                    event = MarketEvent.model_validate_json(row["body"])
+                    latest[(event.symbol, event.event_type, event.effective_event_time)] = event
+            finally:
+                cursor.close()
         return sorted(latest.values(), key=lambda e: e.effective_event_time)
+
+    def market_watermarks(
+        self,
+        now: datetime,
+        *,
+        event_type: str | None = None,
+        after: datetime | None = None,
+        through: datetime | None = None,
+    ) -> dict[str, datetime]:
+        """Eligible per-symbol event times without materializing market records.
+
+        Revisions share their symbol and event timestamp, so selecting the maximum
+        timestamp does not require constructing or resolving their full models.
+        ``after`` is exclusive and ``through`` is inclusive.
+        """
+        query, args = self._market_query(now, event_type=event_type, after=after, through=through)
+        with self.store.lock:
+            cursor = self.store.db.execute(
+                "SELECT json_extract(body, '$.symbol') AS symbol, "
+                f"max({utc_json_time('effective_event_time')}) AS watermark "
+                + query + "GROUP BY json_extract(body, '$.symbol')",
+                args,
+            )
+            try:
+                return {
+                    row["symbol"]: datetime.fromisoformat(row["watermark"]).replace(
+                        tzinfo=timezone.utc
+                    )
+                    for row in cursor
+                }
+            finally:
+                cursor.close()
 
     def news(self, now, *, safety=False):
         events = [
@@ -119,6 +208,48 @@ class EvidenceService:
             latest[(event.provider, event.article_id)] = event
         return list(latest.values())
 
+    def confirmation_market(self, now, symbol, *, sessions=()):
+        """Current, complete bars from the selected venue, kept out of research snapshots."""
+        feed = self.config.stock_confirmation_feed
+        if feed is None:
+            if self.config.stock_feed_policy == "auto":
+                return []
+            return self.market(now, symbol)
+        import json
+
+        # Only current-session observations can confirm an entry. Filtering by feed
+        # before aggregation prevents a missing IEX minute being filled with SIP.
+        session = next((s for s in sessions if s.open <= now <= s.close), None)
+        if session is None:
+            return []
+        with self.store.lock:
+            rows = self.store.db.execute(
+                "SELECT body FROM records WHERE kind='market_events' AND scope=? "
+                "AND json_extract(body, '$.symbol')=? AND json_extract(body, '$.feed')=? "
+                "AND json_extract(body, '$.event_type')='bar' "
+                f"AND {utc_json_time('effective_event_time')}>=? "
+                "ORDER BY sequence DESC LIMIT 10000",
+                (self.scope, symbol, feed,
+                 _utc_key(session.open)),
+            ).fetchall()
+        latest = {}
+        for row in reversed(rows):
+            event = MarketEvent.model_validate(json.loads(row["body"]))
+            if (event.complete and event.quality_class == "genuine"
+                    and event.received_at <= now and event.available_at <= now
+                    and session.open < event.effective_event_time <= now
+                    and event.interval_start is not None and event.interval_start >= session.open):
+                key = (event.timeframe, event.effective_event_time)
+                previous = latest.get(key)
+                if previous is None or event.available_at >= previous.available_at:
+                    latest[key] = event
+        bars = completed_bars(latest.values(), self.config.signal_timeframe, (session,))
+        minutes = {"1Min": 1, "5Min": 5, "15Min": 15, "1Hour": 60, "1Day": 390}
+        max_age = minutes[self.config.signal_timeframe] * 60 + self.config.maximum_additional_lag_seconds
+        if not bars or (now - bars[-1].effective_event_time).total_seconds() > max_age:
+            return []
+        return bars
+
     def blockers(self, symbol, now):
         return tuple(
             e.id
@@ -127,12 +258,9 @@ class EvidenceService:
         )
 
     def context(self, now, symbols=()):
-        rows = self.market(now)
-        watermarks = {}
-        for event in rows:
-            watermarks[event.symbol] = max(
-                watermarks.get(event.symbol, event.effective_event_time), event.effective_event_time
-            )
+        return self._context(now, symbols, self.market_watermarks(now))
+
+    def _context(self, now, symbols, watermarks):
         missing = [s for s in symbols if s not in watermarks]
         stale = [
             s
@@ -158,8 +286,12 @@ class EvidenceService:
         )
 
     def freeze(self, session_id, account, now, approvals=()):
-        context = self.context(now, self.config.symbols)
-        evidence_ids = tuple(e.id for e in self.market(now))
+        market = self.market(now)
+        watermarks = {}
+        for event in market:
+            watermarks[event.symbol] = event.effective_event_time
+        context = self._context(now, self.config.symbols, watermarks)
+        evidence_ids = tuple(e.id for e in market)
         news_ids = tuple(e.id for e in self.news(now))
         manifest = [
             evidence_ids,
@@ -195,27 +327,32 @@ class EvidenceService:
         return snapshot
 
     def current_quote(self, symbol, now, feed, max_age=5):
-        rows = [
-            MarketEvent.model_validate(row)
-            for row in self.store.list("market_events", self.scope, 100000)
-        ]
-        quotes = [
-            q
-            for q in rows
-            if q.symbol == symbol
-            and q.event_type == "quote"
-            and q.feed == feed
-            and q.quality_class == "genuine"
-            and q.complete
-            and q.bid is not None
-            and q.bid > 0
-            and q.ask is not None
-            and q.ask >= q.bid
-            and q.available_at <= now
-            and q.received_at <= now
-            and 0 <= (now - q.effective_event_time).total_seconds() <= max_age
-        ]
-        return max(quotes, key=lambda q: q.effective_event_time) if quotes else None
+        if max_age < 0:
+            return None
+        if now.utcoffset() is None:
+            raise ValueError("quote observation time must be timezone aware")
+        now = now.astimezone(timezone.utc)
+        upper = now.replace(tzinfo=None).isoformat(timespec="microseconds")
+        lower = (now - timedelta(seconds=max_age)).replace(tzinfo=None).isoformat(
+            timespec="microseconds"
+        )
+        event_time = utc_json_time("effective_event_time")
+        with self.store.lock:
+            row = self.store.db.execute(
+                "SELECT body FROM records WHERE scope=? AND kind='market_events' "
+                "AND json_extract(body, '$.event_type')='quote' "
+                "AND json_extract(body, '$.symbol')=? AND json_extract(body, '$.feed')=? "
+                f"AND {event_time}>=? AND {event_time}<=? "
+                f"AND {utc_json_time('available_at')}<=? "
+                f"AND {utc_json_time('received_at')}<=? "
+                "AND json_extract(body, '$.quality_class')='genuine' "
+                "AND json_extract(body, '$.complete')=1 "
+                "AND CAST(json_extract(body, '$.bid') AS REAL)>0 "
+                "AND CAST(json_extract(body, '$.ask') AS REAL)>=CAST(json_extract(body, '$.bid') AS REAL) "
+                f"ORDER BY {event_time} DESC, sequence DESC LIMIT 1",
+                (self.scope, symbol, feed, lower, upper, upper, upper),
+            ).fetchone()
+        return MarketEvent.model_validate_json(row["body"]) if row else None
 
 
 class SnapshotDataReader:

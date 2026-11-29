@@ -194,7 +194,7 @@ class RiskGate:
                         quantity = min(quantity, intent.requested_quantity)
                 quotes = []
                 for leg in intent.legs:
-                    feed = "opra" if leg.instrument.asset_type == "option" else "sip"
+                    feed = "opra" if leg.instrument.asset_type == "option" else self.config.stock_execution_feed
                     max_age = (
                         self.config.option_quote_max_age_seconds
                         if leg.instrument.asset_type == "option"
@@ -301,7 +301,9 @@ class RiskGate:
                             reasons.append("NEWS_COVERAGE_UNAVAILABLE")
                         if approval.requires_event_calendar and not event_calendar_ready:
                             reasons.append("EVENT_CALENDAR_UNAVAILABLE")
-                        observations = self.evidence.market(now, plan.alternative.signal_symbol)
+                        observations = self.evidence.confirmation_market(
+                            now, plan.alternative.signal_symbol, sessions=tuple(self.calendar.sessions.values())
+                        )
                         if (
                             not observations
                             or (now - observations[-1].effective_event_time).total_seconds()
@@ -789,7 +791,7 @@ class ExecutionGateway:
                 ):
                     raise ValueError("REPLACEMENT_EVENT_COVERAGE_UNAVAILABLE")
                 symbol = plan.alternative.signal_symbol
-                observations = self.evidence.market(now, symbol)
+                observations = self.evidence.confirmation_market(now, symbol, sessions=(session,))
                 if (
                     not observations
                     or (now - observations[-1].effective_event_time).total_seconds()
@@ -875,7 +877,7 @@ class ExecutionGateway:
                     original.legs[0].side == "buy" and held.quantity >= 0
                 ):
                     raise ValueError("REPLACEMENT_CLOSE_SIDE_INVALID")
-                feed = "opra" if instrument.asset_type == "option" else "sip"
+                feed = "opra" if instrument.asset_type == "option" else self.config.stock_execution_feed
                 quote = self.evidence.current_quote(
                     instrument.symbol,
                     now,
@@ -1104,10 +1106,12 @@ class Reconciler:
                         else None
                     )
                     delta_price = average
-                    if average is not None and prior_average is not None and previous:
-                        delta_price = (filled * average - previous * prior_average) / (
-                            filled - previous
-                        )
+                    if previous:
+                        delta_price = None
+                        if average is not None and prior_average is not None:
+                            delta_price = (filled * average - previous * prior_average) / (
+                                filled - previous
+                            )
                     fill_id = f"{order['id']}:{filled}"
                     self.store.put(
                         "fills",

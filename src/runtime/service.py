@@ -35,6 +35,7 @@ from .models import (
 )
 from .risk import ExecutionGateway, Reconciler, RiskGate, liquidation_mark
 from .roles import CloseGauss, LiveGauss, PostGauss, PreGauss
+from .session_review import build_session_review, latest_session_journal
 from .store import DEFAULT_DATABASE_PATH, Store, TERMINAL_ORDERS, digest, canonical
 from .suitability import AccountSuitabilityService, compare_capital
 
@@ -141,6 +142,15 @@ class SessionClient:
         finally:
             store.close()
 
+    def journal(self, session_id=None):
+        if not Path(self.database_path).is_file():
+            return None
+        store = self._store()
+        try:
+            return latest_session_journal(store, self._scope(store), session_id)
+        finally:
+            store.close()
+
     def report(self, session_id=None):
         if not Path(self.database_path).exists():
             return {"status": self.status(), "plans": []}
@@ -179,6 +189,9 @@ class SessionClient:
             result["risk_decisions"] = store.list("risk_decisions", scope) if scope else []
             result["status"] = store.projection("runtime", scope) if scope else self.status()
             result["account"] = store.projection("account", scope) if scope else {}
+            result["journal"] = latest_session_journal(
+                store, scope, None if session_id == "latest" else session_id
+            ) if scope else None
             result["costs"] = store.list("cost_ledger", scope) if scope else []
             from .research import research_cost_summary
 
@@ -374,6 +387,9 @@ class SessionService(SessionClient):
         self._collection_future = None
         self._news_future = None
         self._last_collection = None
+        self._stock_feed_selected = False
+        self._journaled_session = None
+        self._journal_retry_after = None
         self._wire()
 
     def _wire(self):
@@ -393,6 +409,7 @@ class SessionService(SessionClient):
             not self.entries_paused
             and self.state == "READY"
             and self.price_ready
+            and (self.config.stock_feed_policy != "auto" or self._stock_feed_selected)
             and self.account_profile is not None
             and self.health_state["reconciliation"] == "HEALTHY"
         )
@@ -565,14 +582,54 @@ class SessionService(SessionClient):
     def _probe(self, now):
         if self.market:
             try:
+                if self.config.stock_feed_policy == "auto" and not self._stock_feed_selected:
+                    selection = self._select_stock_feed(now)
+                    self.store.put("data_capabilities", selection, self.scope)
+                    self.store.project(
+                        "configuration", self.scope, self.config.model_dump(mode="json"), self.scope
+                    )
                 for capability in self.market.probe(
                     self.config.account_id, now, self._market_symbols()
                 ):
                     self.store.put("data_capabilities", capability, self.scope)
+                if not self._stock_data_available(now):
+                    self.price_ready = False
                 self._last_probe = now
             except Exception as exc:
+                self.price_ready = False
                 self._incident("CAPABILITY_PROBE_FAILED", now, error=type(exc).__name__)
         self._refresh_event_calendar(now)
+
+    def _select_stock_feed(self, now, account_id=None):
+        self.config, selection = self.market.select_stock_feed(
+            account_id or self.config.account_id, now, self._market_symbols()
+        )
+        self.market.config = self.config
+        self._stock_feed_selected = True
+        self._wire()
+        return selection
+
+    def _stock_data_available(self, now):
+        if self.config.stock_feed_policy == "auto" and not self._stock_feed_selected:
+            return False
+        if self.config.stock_confirmation_feed:
+            required = [("stock_historical", "sip"), ("stock_latest", self.config.stock_execution_feed)]
+            if self.config.stock_confirmation_feed == "iex":
+                required.append(("stock_confirmation", "iex"))
+        else:
+            required = [(
+                "stock_latest" if self.config.data_profile == DataProfile.SUBSCRIBED_REALTIME
+                else "stock_historical",
+                self.config.stock_execution_feed if self.config.data_profile == DataProfile.SUBSCRIBED_REALTIME
+                else "sip",
+            )]
+        capabilities = self.store.list("data_capabilities", self.scope)
+        for endpoint, feed in required:
+            current = next((c for c in capabilities if c["endpoint"] == endpoint and c["feed"] == feed), None)
+            if not (current and current["outcome"] == "AVAILABLE"
+                    and datetime.fromisoformat(current["expires_at"]) > now):
+                return False
+        return True
 
     def _refresh_event_calendar(self, now):
         if self.event_calendar is None:
@@ -609,7 +666,7 @@ class SessionService(SessionClient):
     def _collect(self, now):
         if self.market is None:
             # Injected replay writes exact evidence before stepping the runtime.
-            self.price_ready = bool(self.evidence.market(now))
+            self.price_ready = bool(self.evidence.market_watermarks(now))
             return
         holdings = [
             p.symbol
@@ -775,19 +832,7 @@ class SessionService(SessionClient):
             self.news_ready = self.market.health.get("news") == "HEALTHY"
             self.health_state["news"] = self.market.health.get("news", "UNKNOWN")
             self.health_state["price_data"] = self.market.health.get("price_data", "UNKNOWN")
-            capabilities = self.store.list("data_capabilities", self.scope)
-            required = (
-                "stock_latest"
-                if self.config.data_profile == DataProfile.SUBSCRIBED_REALTIME
-                else "stock_historical"
-            )
-            current = next((c for c in capabilities if c["endpoint"] == required), None)
-            entitled = bool(
-                current
-                and current["outcome"] == "AVAILABLE"
-                and datetime.fromisoformat(current["expires_at"]) > now
-            )
-            self.price_ready = entitled and not self.market.gaps
+            self.price_ready = self._stock_data_available(now) and not self.market.gaps
         except Exception as exc:
             self.price_ready = False
             self.health_state["price_data"] = "FAILED"
@@ -875,7 +920,7 @@ class SessionService(SessionClient):
             for symbol in symbols:
                 item = metadata.get(symbol, {})
                 is_option = item.get("asset_type") == "option" or option_gap
-                feed = "opra" if is_option else "sip"
+                feed = "opra" if is_option else self.config.stock_execution_feed
                 max_age = (
                     self.config.option_quote_max_age_seconds
                     if is_option
@@ -930,24 +975,7 @@ class SessionService(SessionClient):
             self.health_state["price_data"] = "HEALTHY_RECOVERED"
             self.market.health["price_data"] = "HEALTHY"
             # Entitlements remain independently required after a transport recovery.
-            required = (
-                "stock_latest"
-                if self.config.data_profile == DataProfile.SUBSCRIBED_REALTIME
-                else "stock_historical"
-            )
-            capability = next(
-                (
-                    v
-                    for v in self.store.list("data_capabilities", self.scope)
-                    if v["endpoint"] == required
-                ),
-                None,
-            )
-            self.price_ready = bool(
-                capability
-                and capability["outcome"] == "AVAILABLE"
-                and datetime.fromisoformat(capability["expires_at"]) > now
-            )
+            self.price_ready = self._stock_data_available(now)
 
     def _safety_events(self, now):
         for plan in self.store.list("plans", self.scope):
@@ -1028,7 +1056,7 @@ class SessionService(SessionClient):
             quotes = {}
             trigger = flatten or (group.close_at is not None and now >= group.close_at)
             for leg in group.legs:
-                feed = "opra" if leg.asset_type == "option" else "sip"
+                feed = "opra" if leg.asset_type == "option" else self.config.stock_execution_feed
                 max_age = (
                     self.config.option_quote_max_age_seconds
                     if leg.asset_type == "option"
@@ -1213,7 +1241,11 @@ class SessionService(SessionClient):
                 elif action == "change_profile":
                     profile = DataProfile(payload["data_profile"])
                     self.config = self.config.model_copy(
-                        update={"data_profile": profile, "data_policy_version": uuid4().hex}
+                        update={
+                            "data_profile": profile, "data_policy_version": uuid4().hex,
+                            "stock_feed_policy": "configured", "stock_execution_feed": "sip",
+                            "stock_confirmation_feed": None,
+                        }
                     )
                     self.entries_paused = True
                     self.state = "ENTRY_PAUSED"
@@ -1230,6 +1262,7 @@ class SessionService(SessionClient):
                     if self.market:
                         self.market.close()
                         self.market.config = self.config
+                        self.market.confirmation_cursors = {}
                         self.market.cursors = {}
                         self.market.subscribed = set()
                         self.market.stream = None
@@ -1380,6 +1413,26 @@ class SessionService(SessionClient):
                 self._finish_role(run, error=exc)
             del self._research_futures[key]
         self.health_state["model_workers"] = "RUNNING" if self._research_futures else "IDLE"
+
+    def _record_closed_session(self, now):
+        session = self.calendar.previous(now)
+        if session is None or session.id == self._journaled_session:
+            return
+        if now < session.close + timedelta(minutes=self.config.research_offset_minutes):
+            return
+        if self._journal_retry_after and now < self._journal_retry_after:
+            return
+        try:
+            with self.store.transaction():
+                if latest_session_journal(self.store, self.scope, session.id) is None:
+                    journal = build_session_review(self.store, self.scope, session, now)
+                    self.store.put("session_reviews", journal, self.scope)
+        except Exception as exc:
+            self._journal_retry_after = now + timedelta(minutes=5)
+            self._incident("SESSION_JOURNAL_FAILED", now, session_id=session.id, error=type(exc).__name__)
+            return
+        self._journal_retry_after = None
+        self._journaled_session = session.id
 
     def _observe_post(self, session, now):
         if not self.operational_profile:
@@ -1538,6 +1591,8 @@ class SessionService(SessionClient):
         self._cancel_invalidated_entries(now)
         self._commands(now)
         self._supervise(now)
+        if self.calendar_ready and self.health_state["reconciliation"] == "HEALTHY":
+            self._record_closed_session(now)
         if self.account_profile is not None and self.calendar_ready:
             current = self.calendar.current_or_next(now)
             previous = self.calendar.previous(now)
@@ -1633,6 +1688,9 @@ class SessionService(SessionClient):
             "execution_mode": str(self.config.execution_mode),
             "data_profile": str(self.config.data_profile),
             "data_policy_version": self.config.data_policy_version,
+            "stock_feed_policy": self.config.stock_feed_policy,
+            "stock_confirmation_feed": self.config.stock_confirmation_feed,
+            "stock_execution_feed": self.config.stock_execution_feed,
             "risk_policy_id": self.config.policy.id,
             "deployment_version": self.config.deployment_version,
             "approved_strategy_versions": self.approved_strategy_versions(now),
@@ -1755,6 +1813,13 @@ class SessionService(SessionClient):
             result["checks"]["broker"] = "VERIFIED"
             if self.config.account_id and self.config.account_id != account.account_id:
                 result["blockers"].append("ACCOUNT_ID_MISMATCH")
+            if self.market and self.config.stock_feed_policy == "auto":
+                selection = self._select_stock_feed(now, account.account_id)
+                result["stock_feed_selection"] = selection.model_dump(mode="json")
+                result["data_profile"] = str(self.config.data_profile)
+                result["signal_as_of"] = self.evidence.clock.signal_as_of(now).isoformat()
+            result["stock_execution_feed"] = self.config.stock_execution_feed
+            result["stock_confirmation_feed"] = self.config.stock_confirmation_feed
             capabilities = (
                 self.market.probe(account.account_id, now, self.config.symbols)
                 if self.market
@@ -1883,6 +1948,8 @@ def replay_fixture(path, *, database_path=None):
         calendar=SessionCalendar(sessions),
         clock=lambda: state["now"],
     )
+    # Offline replay uses the recorded venue selection without probing today's entitlement.
+    service._stock_feed_selected = config.stock_confirmation_feed is not None
     reports = []
     try:
         if not config.account_id:

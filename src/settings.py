@@ -316,6 +316,8 @@ def get_gauss_config(config_file: str | Path | None = None):
     values, policy = {}, {}
     aliases = {
         'mode': 'execution_mode', 'account_environment': 'environment',
+        'data.stock_feed_policy': 'stock_feed_policy',
+        'data.stock_execution_feed': 'stock_execution_feed',
         'data.profile': 'data_profile', 'data.policy_version': 'data_policy_version',
         'storage.payload_directory': 'payload_directory',
         'storage.database_path': 'database_path',
@@ -412,6 +414,7 @@ def get_gauss_config(config_file: str | Path | None = None):
     env_fields = {
         'GAUSS_ENABLED': 'enabled', 'GAUSS_ACCOUNT_ID': 'account_id',
         'GAUSS_ENVIRONMENT': 'environment', 'GAUSS_MODE': 'execution_mode',
+        'GAUSS_STOCK_FEED_POLICY': 'stock_feed_policy',
         'GAUSS_DATA_PROFILE': 'data_profile', 'GAUSS_DATABASE_PATH': 'database_path',
         'GAUSS_LIVE_TRADING_ENABLED': 'live_trading_enabled',
         'GAUSS_EVENT_CALENDAR': 'event_calendar_path', 'GAUSS_POLL_SECONDS': 'poll_seconds',

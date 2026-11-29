@@ -181,6 +181,9 @@ def render_gauss_session(client=None):
             f"• environment: {status.get('environment', 'unknown')}"
         )
     st.subheader(f"Data profile: {profile}")
+    if status.get("stock_confirmation_feed"):
+        feed = status["stock_confirmation_feed"].upper()
+        st.caption(f"Stock research: SIP · Current confirmation: {feed}")
     delayed = profile == "FREE_DELAYED"
     st.caption("Delayed observation" if delayed else "Market observation")
     watermarks = status.get("watermarks") or {}
@@ -229,6 +232,17 @@ def render_gauss_session(client=None):
     if watermarks:
         with st.expander("Market as-of by symbol"):
             st.json(watermarks)
+    journal = report.get("journal")
+    if journal:
+        with st.expander(f"Session journal · {journal['session_date']}"):
+            counts = journal["counts"]
+            gross = journal["performance"]["gross_realized_pnl"]
+            st.write(
+                f"Confirmed fills: {counts['fills']} · Open groups: {counts['open_groups']} · "
+                f"Closed groups: {counts['closed_groups']}"
+            )
+            st.write(f"Gross realized P&L: {gross + ' USD' if gross is not None else 'Unknown'}")
+            st.json(journal)
     st.caption(
         "A deliberate market-information delay does not delay broker orders and positions. "
         "Indicative quotes do not establish genuine OPRA coverage."

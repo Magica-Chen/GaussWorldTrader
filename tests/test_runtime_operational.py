@@ -424,7 +424,8 @@ def test_large_universe_rotates_batched_history_and_persists_quotes_before_quota
         def get_stock_bars(self,request):
             self.requests.append(tuple(request.symbol_or_symbols))
             assert len(request.symbol_or_symbols)<=16
-            assert request.limit==10000
+            # Alpaca's SDK must paginate every symbol; a total result cap truncates history.
+            assert request.limit is None
             if self.remaining==0: raise RuntimeError('MARKET_REQUEST_BUDGET_EXHAUSTED')
             self.remaining-=1
             return SimpleNamespace(data={symbol:[SimpleNamespace(symbol=symbol,timestamp=NOW-timedelta(minutes=1),

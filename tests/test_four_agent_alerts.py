@@ -1,5 +1,6 @@
 """Offline overload and durable incident channels; no external notifier is configured."""
 import asyncio
+import threading
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from queue import Queue
@@ -77,9 +78,13 @@ def test_stream_queue_overflow_is_visible_without_dropping_holdings(service_fact
         handler = None
         def subscribe_quotes(self, handler, *symbols): self.handler = handler
         def subscribe_bars(self, handler, *symbols): pass
+        def subscribe_updated_bars(self, handler, *symbols): pass
 
     stream = Stream()
     adapter = AlpacaMarket.__new__(AlpacaMarket)
+    adapter._stream_lock = threading.RLock()
+    adapter.config = RuntimeConfig(data_profile='SUBSCRIBED_REALTIME')
+    adapter.health = {}
     adapter.stream = stream
     adapter.subscribed = {'ALREADY_SUBSCRIBED'}  # No background stream thread is started.
     adapter.events = Queue(maxsize=1)

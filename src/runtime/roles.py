@@ -458,13 +458,19 @@ class PreGauss:
                 outcome = "REJECTED"
                 reasons.append("ACCOUNT_SCOPE_MISMATCH")
             else:
+                observations = service.evidence.confirmation_market(
+                    now, plan.alternative.signal_symbol, sessions=(session,)
+                )
                 if not service.price_ready:
                     reasons.append("MARKET_COVERAGE_UNAVAILABLE")
                 if (
                     now >= session.open
-                    and not service.evidence.context(
-                        now, (plan.alternative.signal_symbol,)
-                    ).complete
+                    and not (
+                        bool(observations) if service.config.stock_confirmation_feed
+                        else service.evidence.context(
+                            now, (plan.alternative.signal_symbol,)
+                        ).complete
+                    )
                 ):
                     reasons.append("PLAN_MARKET_COVERAGE_UNAVAILABLE")
                 if approval and approval.requires_news and not service.news_ready:
@@ -502,7 +508,6 @@ class PreGauss:
                             reasons.append(issue)
                     elif any(q is None for q in quotes):
                         reasons.append("CURRENT_GENUINE_QUOTE_REQUIRED")
-                observations = service.evidence.market(now, plan.alternative.signal_symbol)
                 if evaluate_rules(
                     plan.invalidation_rules,
                     observations,
@@ -552,7 +557,9 @@ class LiveGauss:
                 "orders", digest([plan.id, plan.version, "initial-entry"])[:32]
             ):
                 continue
-            observations = service.evidence.market(now, plan.alternative.signal_symbol)
+            observations = service.evidence.confirmation_market(
+                now, plan.alternative.signal_symbol, sessions=(session,)
+            )
             if evaluate_rules(
                 plan.invalidation_rules,
                 observations,

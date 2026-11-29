@@ -449,13 +449,62 @@ class AlpacaMarket:
         self.option_stream = None
         self.subscribed = set()
         self.option_subscribed = set()
+        self._stream_lock = threading.RLock()
         self.cursors = {}
+        self.confirmation_cursors = {}
         self.news_cursor = None
         self.health = {
             "price_data": "NOT_STARTED",
             "news": "NOT_STARTED",
             "options": "NOT_REQUESTED",
         }
+
+    def select_stock_feed(self, account_id, now, symbols):
+        """Resolve endpoint entitlement once per startup, independently of quote freshness."""
+        from alpaca.data.requests import StockLatestQuoteRequest
+        from alpaca.data.enums import DataFeed
+
+        probe_symbols = list(symbols[:1]) or ["SPY"]
+        try:
+            self.stock.get_stock_latest_quote(
+                StockLatestQuoteRequest(symbol_or_symbols=probe_symbols, feed=DataFeed.SIP)
+            )
+            profile, feed, outcome = DataProfile.SUBSCRIBED_REALTIME, "sip", "AVAILABLE"
+        except Exception as exc:
+            message = str(exc).lower()
+            status = getattr(exc, "status_code", None)
+            denied = (
+                status in {403, 422}
+                and "sip" in message
+                and "subscription" in message
+                and ("not permit" in message or "not allow" in message)
+            )
+            if not denied:
+                raise RuntimeError("SIP_ENTITLEMENT_UNVERIFIED") from exc
+            # Verify the alternative endpoint; authentication/transport errors never choose a feed.
+            self.stock.get_stock_latest_quote(
+                StockLatestQuoteRequest(symbol_or_symbols=probe_symbols, feed=DataFeed.IEX)
+            )
+            profile, feed, outcome = DataProfile.FREE_DELAYED, "iex", "UNAVAILABLE"
+        base_version = self.config.data_policy_version.split(":stock-auto-v1:")[0]
+        config = self.config.model_copy(update={
+            "data_profile": profile,
+            "stock_execution_feed": feed,
+            "stock_confirmation_feed": feed,
+            "data_policy_version": f"{base_version}:stock-auto-v1:{feed}",
+        })
+        capability = DataCapabilitySnapshot(
+            account_id=account_id,
+            environment=config.environment,
+            endpoint="stock_sip_entitlement",
+            feed="sip",
+            outcome=outcome,
+            quality_class="genuine",
+            expires_at=now + timedelta(minutes=5),
+            details=("Real-time SIP selected." if feed == "sip" else
+                     "SIP subscription denied; delayed SIP research and real-time IEX confirmation selected."),
+        )
+        return config, capability
 
     def probe(self, account_id, now, symbols):
         from alpaca.data.requests import StockBarsRequest, StockLatestQuoteRequest
@@ -487,14 +536,25 @@ class AlpacaMarket:
             if symbols
             else []
         )
-        if self.config.data_profile == DataProfile.SUBSCRIBED_REALTIME and symbols:
+        execution_feed = self.config.stock_execution_feed
+        if symbols and self.config.stock_confirmation_feed == "iex":
+            probes.append((
+                "stock_confirmation", "iex",
+                lambda: self.stock.get_stock_bars(StockBarsRequest(
+                    symbol_or_symbols=list(symbols[:1]), timeframe=TimeFrame.Minute,
+                    start=now - timedelta(minutes=10), end=now, feed=DataFeed.IEX,
+                )),
+            ))
+        if symbols and (
+            self.config.data_profile == DataProfile.SUBSCRIBED_REALTIME or execution_feed == "iex"
+        ):
             probes.append(
                 (
                     "stock_latest",
-                    "sip",
+                    execution_feed,
                     lambda: self.stock.get_stock_latest_quote(
                         StockLatestQuoteRequest(
-                            symbol_or_symbols=list(symbols[:1]), feed=DataFeed.SIP
+                            symbol_or_symbols=list(symbols[:1]), feed=DataFeed(execution_feed)
                         )
                     ),
                 )
@@ -504,7 +564,8 @@ class AlpacaMarket:
                 fn()
                 outcome, details = (
                     "AVAILABLE",
-                    "Endpoint access verified; symbol freshness checked separately.",
+                    "Endpoint access verified; symbol freshness checked separately."
+                    + (" IEX is a venue quote, not consolidated NBBO." if feed == "iex" else ""),
                 )
             except Exception as exc:
                 outcome, details = "UNAVAILABLE", type(exc).__name__
@@ -537,7 +598,7 @@ class AlpacaMarket:
         return results
 
     @staticmethod
-    def bar(value, received):
+    def bar(value, received, feed="sip"):
         stamp = value.timestamp
         if stamp.tzinfo is None:
             stamp = stamp.replace(tzinfo=timezone.utc)
@@ -550,7 +611,7 @@ class AlpacaMarket:
             interval_start=stamp,
             received_at=received,
             available_at=received,
-            feed="sip",
+            feed=feed,
             quality_class="genuine",
             price=Decimal(str(value.close)),
             open_price=Decimal(str(value.open)),
@@ -581,14 +642,20 @@ class AlpacaMarket:
         from alpaca.data.requests import StockLatestQuoteRequest
         from alpaca.data.enums import DataFeed
 
-        if self.config.data_profile != DataProfile.SUBSCRIBED_REALTIME or not symbols:
+        feed = self.config.stock_execution_feed
+        if not symbols or (self.config.data_profile != DataProfile.SUBSCRIBED_REALTIME and feed != "iex"):
             return []
-        values = self.stock.get_stock_latest_quote(
-            StockLatestQuoteRequest(symbol_or_symbols=list(symbols), feed=DataFeed.SIP)
-        )
+        try:
+            values = self.stock.get_stock_latest_quote(
+                StockLatestQuoteRequest(symbol_or_symbols=list(symbols), feed=DataFeed(feed))
+            )
+        except Exception:
+            self.health["execution_quotes"] = "UNAVAILABLE"
+            raise
         quotes = [
-            self.quote(value, utc_now(), "sip") for value in values.values() if value.ask_price > 0
+            self.quote(value, utc_now(), feed) for value in values.values() if value.ask_price > 0
         ]
+        self.health["execution_quotes"] = "HEALTHY" if quotes else "NO_QUOTES"
         if self.event_sink:
             for event in quotes:
                 self.event_sink(event)
@@ -600,6 +667,8 @@ class AlpacaMarket:
         from alpaca.data.timeframe import TimeFrame
         from .evidence import EvidenceClock
 
+        if self.config.stock_feed_policy == "auto" and not self.config.stock_confirmation_feed:
+            raise RuntimeError("STOCK_FEED_SELECTION_REQUIRED")
         cutoff = EvidenceClock(
             self.config.data_profile, self.config.entitlement_boundary_buffer
         ).safe_request_end(now)
@@ -611,7 +680,11 @@ class AlpacaMarket:
                 self.event_sink(event)
         # Current quotes are persisted before a long/paginated historical request.
         events.extend(self.collect_quotes(symbols, now))
-        if self.config.data_profile == DataProfile.SUBSCRIBED_REALTIME and symbols:
+        events.extend(self.collect_confirmation_bars(symbols, now))
+        if symbols and (
+            self.config.data_profile == DataProfile.SUBSCRIBED_REALTIME
+            or self.config.stock_execution_feed == "iex"
+        ):
             self.start_stream(symbols)
         universe = tuple(dict.fromkeys(symbols))
         offset = getattr(self, "_history_rotation", 0) % max(1, len(universe))
@@ -621,8 +694,10 @@ class AlpacaMarket:
             start = min(
                 self.cursors.get(symbol, cutoff - timedelta(days=5)) for symbol in batch
             ) - timedelta(minutes=2)
-            # The SDK follows pagination. A completed batch is durable before the
-            # next request, and the rotation resumes at an unfinished batch.
+            # Leave the total limit unset: the SDK already uses 10,000-row pages.
+            # A total cap truncates alphabetically earlier symbols and starves the
+            # rest of a bootstrap batch. Each page retains the shared request budget
+            # and HTTP timeout; completed batches persist before the next batch.
             response = self.stock.get_stock_bars(
                 StockBarsRequest(
                     symbol_or_symbols=list(batch),
@@ -630,7 +705,6 @@ class AlpacaMarket:
                     start=start,
                     end=cutoff,
                     feed=DataFeed.SIP,
-                    limit=10000,
                 )
             )
             received = utc_now()
@@ -646,6 +720,37 @@ class AlpacaMarket:
             self._history_rotation = (offset + beginning + len(batch)) % max(1, len(universe))
         self.health["price_data"] = "HEALTHY" if not self.gaps else "GAP_REQUIRES_RECOVERY"
         return events, []
+
+    def collect_confirmation_bars(self, symbols, now):
+        """Recover recent IEX minutes without changing the delayed SIP research cursor."""
+        if not symbols or self.config.stock_confirmation_feed != "iex":
+            return []
+        from alpaca.data.requests import StockBarsRequest
+        from alpaca.data.enums import DataFeed
+        from alpaca.data.timeframe import TimeFrame
+
+        cursors = getattr(self, "confirmation_cursors", {})
+        events = []
+        for beginning in range(0, len(symbols), 16):
+            batch = symbols[beginning:beginning + 16]
+            start = min(cursors.get(symbol, now - timedelta(days=1)) for symbol in batch)
+            response = self.stock.get_stock_bars(StockBarsRequest(
+                symbol_or_symbols=list(batch), timeframe=TimeFrame.Minute,
+                start=start - timedelta(minutes=2), end=now, feed=DataFeed.IEX,
+            ))
+            received = utc_now()
+            for symbol in batch:
+                parsed = [self.bar(value, received, "iex")
+                          for value in response.data.get(symbol, [])]
+                complete = [event for event in parsed if event.effective_event_time <= now]
+                events.extend(complete)
+                if self.event_sink:
+                    for event in complete:
+                        self.event_sink(event)
+                if complete:
+                    cursors[symbol] = max(event.effective_event_time for event in complete)
+        self.confirmation_cursors = cursors
+        return events
 
     def collect_news(self, symbols, now):
         from alpaca.data.requests import NewsRequest
@@ -714,11 +819,21 @@ class AlpacaMarket:
         return news
 
     def start_stream(self, symbols):
+        # Collection and operational quote polling can request subscriptions at
+        # the same time. One process still owns exactly one stock stream.
+        with self._stream_lock:
+            self._start_stock_stream(symbols)
+
+    def _start_stock_stream(self, symbols):
         from alpaca.data.live import StockDataStream
         from alpaca.data.enums import DataFeed
 
+        feed = self.config.stock_execution_feed
+        if not symbols or (self.config.data_profile != DataProfile.SUBSCRIBED_REALTIME and feed != "iex"):
+            return
+        quote_only = feed == "iex" and self.config.stock_confirmation_feed != "iex"
         if self.stream is None:
-            self.stream = StockDataStream(self.key, self.secret, feed=DataFeed.SIP)
+            self.stream = StockDataStream(self.key, self.secret, feed=DataFeed(feed))
         added = set(symbols) - self.subscribed
         if not added:
             return
@@ -726,12 +841,16 @@ class AlpacaMarket:
         async def handler(value):
             try:
                 event = (
-                    self.quote(value, utc_now(), "sip")
+                    self.quote(value, utc_now(), feed)
                     if hasattr(value, "bid_price")
-                    else self.bar(value, utc_now())
+                    else self.bar(value, utc_now(), feed)
                 )
                 self.events.put_nowait(event)
+                self.health["execution_quotes"] = "HEALTHY"
             except Full:
+                if feed == "iex":
+                    self.health["execution_quotes"] = "QUEUE_OVERFLOW"
+                    return
                 self.gaps.append(
                     {
                         "symbol": value.symbol,
@@ -740,12 +859,17 @@ class AlpacaMarket:
                     }
                 )
             except ValueError:
+                if feed == "iex":
+                    self.health["execution_quotes"] = "INVALID_QUOTE"
+                    return
                 self.gaps.append(
                     {"symbol": value.symbol, "reason": "INVALID_QUOTE", "at": utc_now().isoformat()}
                 )
 
         self.stream.subscribe_quotes(handler, *sorted(added))
-        self.stream.subscribe_bars(handler, *sorted(added))
+        if not quote_only:
+            self.stream.subscribe_bars(handler, *sorted(added))
+            self.stream.subscribe_updated_bars(handler, *sorted(added))
         first = not self.subscribed
         self.subscribed.update(added)
         if first:
@@ -754,11 +878,14 @@ class AlpacaMarket:
                 try:
                     self.stream.run()
                 except Exception:
-                    self.health["price_data"] = "STREAM_DISCONNECTED_REST_RECOVERY"
-                    self.gaps.append({"reason": "STREAM_DISCONNECTED", "at": utc_now().isoformat()})
+                    self.health["execution_quotes"] = "STREAM_DISCONNECTED_REST_RECOVERY"
+                    if feed != "iex":
+                        self.health["price_data"] = "STREAM_DISCONNECTED_REST_RECOVERY"
+                        self.gaps.append({"reason": "STREAM_DISCONNECTED", "at": utc_now().isoformat()})
                 finally:
-                    self.stream = None
-                    self.subscribed.clear()
+                    with self._stream_lock:
+                        self.stream = None
+                        self.subscribed.clear()
 
             threading.Thread(target=run, name="gauss-stock-stream", daemon=True).start()
 

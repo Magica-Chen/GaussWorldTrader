@@ -102,6 +102,10 @@ class RuntimeConfig(Record):
     free_poll_interval_seconds: int = Field(default=60, ge=1)
     market_requests_per_minute: int = Field(default=120, ge=2)
     news_reserved_requests_per_minute: int = Field(default=20, ge=1)
+    stock_execution_feed: Literal["sip", "iex"] = "sip"
+    stock_feed_policy: Literal["configured", "auto"] = "configured"
+    # Resolved at startup; research retains its own profile/clock.
+    stock_confirmation_feed: Literal["sip", "iex"] | None = None
     stock_quote_max_age_seconds: int = Field(default=5, gt=0)
     option_quote_max_age_seconds: int = Field(default=2, gt=0)
     capital_scenario_file: str | None = None
@@ -351,7 +355,7 @@ class StrategyApproval(Record):
     profiles: tuple[DataProfile, ...]
     execution_modes: tuple[ExecutionMode, ...] = (ExecutionMode.SHADOW, ExecutionMode.REPLAY)
     asset_type: Literal["stock", "option"] = "stock"
-    required_feed: Literal["sip", "opra"] = "sip"
+    required_feed: Literal["sip", "iex", "opra"] = "sip"
     requires_current_quote: bool = True
     maximum_signal_latency_seconds: int = Field(gt=0)
     minimum_history: int = Field(default=30, ge=2)

@@ -59,6 +59,8 @@ def load_configuration(args):
         values["execution_mode"] = args.mode
     if args.data_profile is not None:
         values["data_profile"] = args.data_profile
+        values["stock_feed_policy"] = "configured"
+        values["stock_confirmation_feed"] = None
     if args.symbols is not None:
         symbols = tuple(
             dict.fromkeys(
