@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183448">
+<title>Glossary · Option Strategies from the Chain</title>
+<meta name="description" content="Glossary. Executable prices, volatility and risk. A practical
+guide by Zexun Chen.">
+<link rel="icon" href="../assets/gauss-mark.png" type="image/png">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../menu.js"></script>
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../book.js"></script>
+</head>
+<body class="book-reader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap nav-row">
+<a aria-label="Gauss World Trader home" class="wordmark" href="../index.html"><img alt=""
+height="52" src="../assets/gauss-mark.png" width="52"/><span><b>Gauss</b><small>WORLD
+TRADER</small></span></a>
+<button aria-controls="navigation" aria-expanded="false" class="menu-button">Menu</button>
+<nav aria-label="Main navigation" id="navigation">
+<a href="../index.html#workspace">Workspace</a>
+<a href="../index.html#workflow">Workflow</a>
+<a href="../index.html#strategies">Strategies</a>
+<a aria-current="location" href="../book.html">Book</a>
+<a class="repo-link" href="https://github.com/Magica-Chen/GaussWorldTrader">View on GitHub <span
+aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="reader-grid wrap">
+<aside class="reader-rail"><details class="reader-contents" open>
+<summary>Contents</summary>
+<nav aria-label="Book contents">
+<a class="contents-home" href="../book.html#contents">Full table of contents</a>
+<p>Appendices</p>
+<ul class="chapter-links">
+<li><a href="formulas.html"><span>A</span>Reference formulas</a>
+</li>
+<li><a href="glossary.html" aria-current="page"><span>B</span>Glossary</a>
+</li>
+<li><a href="bibliography.html"><span></span>Bibliography</a>
+</li>
+</ul>
+</nav></details></aside>
+<article class="chapter-text">
+<div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
+Chain</a>
+<a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
+PDF · 1.01 MB</a>
+</div>
+<p class="chapter-label">Appendix B <span> / </span> Appendices</p>
+<h1 id="app:glossary">Glossary</h1>
+<dl>
+<dt>Adjusted option</dt>
+<dd>
+<p>A non-standard contract whose multiplier, strike, or deliverable was modified by the OCC
+following a corporate action (merger, spin-off, reverse split, or special dividend). Always screen
+adjusted series separately from standard 100-share chains.</p>
+</dd>
+<dt>AM settlement</dt>
+<dd>
+<p>Settlement convention (common on monthly index options) in which trading ceases the afternoon
+before expiration while the final settlement value is computed from opening prints the next
+morning.</p>
+</dd>
+<dt>Assignment</dt>
+<dd>
+<p>The receipt of an exercise notice by a short option holder, obligating delivery of shares (short
+call) or purchase of shares (short put) at the strike price, or a cash transfer for cash-settled
+contracts.</p>
+</dd>
+<dt>Backwardation</dt>
+<dd>
+<p>A downward-sloping implied volatility term structure in which near-term IV exceeds longer-term
+IV, typically caused by a scheduled near-term event (earnings) or acute market stress.</p>
+</dd>
+<dt>Beta-weighted delta (<span class="math inline">\Delta_{\rm SPY}</span>)</dt>
+<dd>
+<p>Portfolio directional exposure normalized into equivalent shares of a single benchmark index ETF
+via each underlying’s beta.</p>
+</dd>
+<dt>Bid/ask IV band</dt>
+<dd>
+<p>The interval <span class="math inline">[\sigma_{\rm bid}, \sigma_{\rm ask}]</span> obtained by
+inverting a contract’s executable bid and ask prices separately through the pricing model.</p>
+</dd>
+<dt>Broken-wing butterfly (BWB)</dt>
+<dd>
+<p>A three-strike butterfly with unequal wing widths (skipping a strike on one wing) that reduces
+debit relative to a symmetric butterfly and can allow a net credit with zero risk on the narrow side
+when quotes permit.</p>
+</dd>
+<dt>Calendar spread</dt>
+<dd>
+<p>Selling a near-term option and buying a longer-term option of the same type and strike to trade
+time-decay differential and term structure.</p>
+</dd>
+<dt>Complex order book (COB)</dt>
+<dd>
+<p>An exchange matching engine that executes multi-leg (MLEG) option packages atomically at a single
+net debit or credit limit price.</p>
+</dd>
+<dt>Contango</dt>
+<dd>
+<p>An upward-sloping implied volatility term structure in which longer-term IV exceeds near-term IV,
+typical of calm market regimes.</p>
+</dd>
+<dt>Contrary exercise instruction</dt>
+<dd>
+<p>A notice filed after 16:00 ET on expiration day by an option holder either to exercise an option
+that closed slightly OTM or to decline automatic exercise on an option that closed slightly ITM.</p>
+</dd>
+<dt>CVaR (Conditional Value-at-Risk)</dt>
+<dd>
+<p>Also called expected shortfall; the probability-weighted average of the worst <span class="math
+inline">1-\alpha</span> tail of the P/L distribution, defined via the quantile integral <span
+class="math inline">\frac{1}{1-\alpha}\int_0^{1-\alpha} F_{\Pi}^{-1}(u)\,du</span> so that any
+probability mass (atom) sitting exactly at <span class="math inline">\mathrm{VaR}_\alpha</span> is
+included up to total tail weight <span class="math inline">1-\alpha</span> (for example, on the
+worked 100/110 bull call spread, signed 95% VaR and ES both equal <span class="math
+inline">-\$364</span> even though no outcome falls strictly below <span class="math
+inline">-\$364</span>).</p>
+</dd>
+<dt>Delta (<span class="math inline">\Delta</span>)</dt>
+<dd>
+<p>First derivative of option value with respect to spot price; measured in equivalent shares at the
+position level.</p>
+</dd>
+<dt>Diagonal spread</dt>
+<dd>
+<p>Selling a near-term option and buying a longer-term option at a different strike, combining
+directional bias with calendar-spread mechanics.</p>
+</dd>
+<dt>DTE (Days to Expiration)</dt>
+<dd>
+<p>Calendar days remaining until an option’s expiration date.</p>
+</dd>
+<dt>Effective spread</dt>
+<dd>
+<p>Twice the signed difference between fill price and a dated midpoint benchmark (such as arrival
+midpoint <span class="math inline">m_0</span>), providing a round-trip-equivalent estimate of
+liquidity cost from a single fill (a realized round trip requires both entry and exit fills, and an
+arrival benchmark can reflect interim market movement if a limit order rests).</p>
+</dd>
+<dt>Forward volatility (<span class="math inline">\sigma_{\rm fwd}</span>)</dt>
+<dd>
+<p>The annualized volatility implied for the future window <span class="math inline">[T_1,
+T_2]</span> derived from the difference in total variance <span class="math inline">T_2\sigma_2^2 -
+T_1\sigma_1^2</span>.</p>
+</dd>
+<dt>Gamma (<span class="math inline">\Gamma</span>)</dt>
+<dd>
+<p>Second derivative of option value with respect to spot (rate of change of delta per dollar move
+in spot). Positive for long vanilla options, negative for short vanilla options.</p>
+</dd>
+<dt>Implied volatility (IV)</dt>
+<dd>
+<p>The volatility input that makes a benchmark pricing model (such as Black–Scholes–Merton) match an
+observed option quote.</p>
+</dd>
+<dt>Indicative feed</dt>
+<dd>
+<p>A non-executable or vendor-modified quote feed (often paired with delayed prints); unsuitable for
+live order pricing or repricing.</p>
+</dd>
+<dt>IV crush</dt>
+<dd>
+<p>The sudden collapse in implied volatility immediately after a scheduled binary catalyst (such as
+earnings) resolves and its embedded jump variance drops to zero.</p>
+</dd>
+<dt>IV percentile (IVP)</dt>
+<dd>
+<p>Percentage of trailing lookback sessions (typically 252 days) with constant-maturity IV strictly
+below today’s level. More outlier-resistant than IVR.</p>
+</dd>
+<dt>IV rank (IVR)</dt>
+<dd>
+<p>Location of today’s IV within its trailing lookback high–low range, <span class="math
+inline">100(v - v_{\min})/(v_{\max} - v_{\min})</span>.</p>
+</dd>
+<dt>Kelly fraction (<span class="math inline">f^*</span>)</dt>
+<dd>
+<p>The capital allocation fraction that maximizes expected logarithmic wealth growth; traded
+fractionally (quarter-Kelly or less) in practice to accommodate parameter uncertainty.</p>
+</dd>
+<dt>Legging in</dt>
+<dd>
+<p>Executing a multi-leg spread one leg at a time rather than atomically via an MLEG order, exposing
+the trader to interim price movement.</p>
+</dd>
+<dt>Microprice (<span class="math inline">m_\mu</span>)</dt>
+<dd>
+<p>Top-of-book size-weighted mid estimate <span class="math inline">(a Q_b + b Q_a)/(Q_b +
+Q_a)</span> that leans toward the thinner side of the NBBO.</p>
+</dd>
+<dt>Natural price</dt>
+<dd>
+<p>The immediate executable price of a single leg or package obtained by buying every long leg at
+the ask and selling every short leg at the bid.</p>
+</dd>
+<dt>OCC symbol</dt>
+<dd>
+<p>Standardized 21-character option identifier encoding root, expiration date (<code>YYMMDD</code>),
+call/put flag, and strike price times 1<span>,</span>000.</p>
+</dd>
+<dt>Open interest (OI)</dt>
+<dd>
+<p>Total number of outstanding option contracts reported by the clearing house at the end of the
+prior trading session.</p>
+</dd>
+<dt>OPRA</dt>
+<dd>
+<p>Options Price Reporting Authority; the consolidated real-time quote and trade feed for all US
+listed equity and index options.</p>
+</dd>
+<dt>Physical distribution (<span class="math inline">\mathbb{P}</span>)</dt>
+<dd>
+<p>The real-world forecast probability distribution of terminal prices used to compute expected
+profit <span class="math inline">\mathbb{E}[\Pi]</span>, distinct from the risk-neutral pricing
+measure <span class="math inline">\mathbb{Q}</span>.</p>
+</dd>
+<dt>Pin risk</dt>
+<dd>
+<p>Expiration-day uncertainty when spot finishes very close to a short option strike, creating
+ambiguity over assignment and exposing spread holders to after-hours contrary exercise
+instructions.</p>
+</dd>
+<dt>Put–call parity</dt>
+<dd>
+<p>Model-free arbitrage relationship linking call price, put price, spot, strike, and carry at a
+common expiration.</p>
+</dd>
+<dt>Reservation price</dt>
+<dd>
+<p>The worst fill price at which a trade still clears expected value after fees, planned exit
+friction, and forecast estimation-error reserve.</p>
+</dd>
+<dt>Risk reversal (<span class="math inline">\mathrm{RR}_{25}</span>)</dt>
+<dd>
+<p>Both a surface skew metric (25-delta call IV minus 25-delta put IV) and an option structure
+(selling an OTM put to finance an OTM call, or vice versa).</p>
+</dd>
+<dt>Skew / smile</dt>
+<dd>
+<p>Variation of implied volatility across strikes at a single expiration. Equity options typically
+display downside skew (higher IV at lower strikes).</p>
+</dd>
+<dt>Theta (<span class="math inline">\Theta_{\rm day}</span>)</dt>
+<dd>
+<p>Rate of change of option value with the passage of one calendar day, holding spot and IV
+constant.</p>
+</dd>
+<dt>Variance risk premium (VRP)</dt>
+<dd>
+<p>The historical tendency for risk-neutral implied variance to exceed subsequent realized variance,
+compensating option sellers for jump and crash risk.</p>
+</dd>
+<dt>Vega (<span class="math inline">\nu_{\rm pt}</span>)</dt>
+<dd>
+<p>Dollar sensitivity of an option position to a parallel one-percentage-point increase in implied
+volatility.</p>
+</dd>
+<dt>Wheel strategy</dt>
+<dd>
+<p>A recurring two-phase equity-income cycle selling cash-secured puts until assigned shares, then
+selling covered calls on those shares until called away.</p>
+</dd>
+</dl>
+<nav class="page-turns" aria-label="Chapter navigation"><a
+href="formulas.html"><small>Previous</small>Reference formulas</a>
+<a href="bibliography.html"><small>Next</small>Bibliography</a>
+</nav>
+<div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.01 MB</a>
+</div>
+</article>
+</div>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="wordmark" href="../index.html"><img alt="" height="52" src="../assets/gauss-mark.png"
+width="52"/>
+<span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<p>Research. Validate. Execute.</p>
+<nav aria-label="Footer">
+<a href="../book.html">Book</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">
+Documentation</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+</nav>
+</div>
+<div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+<p>For research and education. Trading involves risk.
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the
+disclaimer.</a>
+</p>
+</div>
+</footer>
+</body>
+</html>

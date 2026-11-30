@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183448">
+<title>Strategy selection framework · Option Strategies from the Chain</title>
+<meta name="description" content="Strategy selection framework. Executable prices, volatility and
+risk. A practical guide by Zexun Chen.">
+<link rel="icon" href="../assets/gauss-mark.png" type="image/png">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../menu.js"></script>
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../book.js"></script>
+</head>
+<body class="book-reader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap nav-row">
+<a aria-label="Gauss World Trader home" class="wordmark" href="../index.html"><img alt=""
+height="52" src="../assets/gauss-mark.png" width="52"/><span><b>Gauss</b><small>WORLD
+TRADER</small></span></a>
+<button aria-controls="navigation" aria-expanded="false" class="menu-button">Menu</button>
+<nav aria-label="Main navigation" id="navigation">
+<a href="../index.html#workspace">Workspace</a>
+<a href="../index.html#workflow">Workflow</a>
+<a href="../index.html#strategies">Strategies</a>
+<a aria-current="location" href="../book.html">Book</a>
+<a class="repo-link" href="https://github.com/Magica-Chen/GaussWorldTrader">View on GitHub <span
+aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="reader-grid wrap">
+<aside class="reader-rail"><details class="reader-contents" open>
+<summary>Contents</summary>
+<nav aria-label="Book contents">
+<a class="contents-home" href="../book.html#contents">Full table of contents</a>
+<p>In this chapter</p>
+<ul class="section-links">
+<li><a href="#the-selection-matrix-direction-iv-regime-and-events">The selection matrix: direction,
+IV regime, and events</a>
+</li>
+<li><a href="#the-seven-step-selection-procedure">The seven-step selection procedure</a>
+</li>
+</ul>
+<p>From analysis to orders</p>
+<ul class="chapter-links">
+<li><a href="selection.html" aria-current="page"><span>15</span>Strategy selection framework</a>
+</li>
+<li><a href="execution.html"><span>16</span>Execution from quote to fill</a>
+</li>
+<li><a href="sizing.html"><span>17</span>Position sizing and portfolio risk</a>
+</li>
+<li><a href="lifecycle.html"><span>18</span>Lifecycle management, rolling, and assignment</a>
+</li>
+<li><a href="workflow.html"><span>19</span>Using live chain data in practice</a>
+</li>
+</ul>
+</nav></details></aside>
+<article class="chapter-text">
+<div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
+Chain</a>
+<a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
+PDF · 1.01 MB</a>
+</div>
+<p class="chapter-label">Chapter 15 <span> / </span> From analysis to orders</p>
+<h1 id="ch:selection">Strategy selection framework</h1>
+<p>Knowing thirty-one strategy templates and variants is useful only if you have a repeatable rule
+for picking the right one—or picking none—from live chain data. Most trading mistakes begin before
+the order ticket is even opened: buying long calls in an 85th-percentile IV regime, selling naked
+strangles ahead of an earnings release, or assembling a four-leg spread on a wide chain where
+bid/ask friction erases the forecast edge. This chapter organizes selection around three observable
+axes—directional view, implied volatility regime, and the event calendar—and reduces candidate
+screening to a deterministic seven-step procedure <span class="cite">[<a
+href="bibliography.html#ref-positional">8</a>]</span>.</p>
+<h2 id="the-selection-matrix-direction-iv-regime-and-events">The selection matrix: direction, IV
+regime, and events</h2>
+<p>Before inspecting individual strikes, classify the current opportunity along three orthogonal
+dimensions:</p>
+<ol>
+<li>
+<p><strong>Directional view:</strong> strongly bullish, mildly bullish, neutral/range-bound, mildly
+bearish, or strongly bearish—ideally quantified as a physical forecast mean <span class="math
+inline">\mu</span> and directional probability <span class="math inline">p_{\uparrow} =
+\mathbb{P}(S_T &gt; S_0)</span>.</p>
+</li>
+<li>
+<p><strong>Implied volatility regime:</strong> low (<span class="math inline">\mathrm{IVP} &lt;
+30</span> and IV near or below forecasted RV), normal (<span class="math inline">\mathrm{IVP} \in
+[30, 60]</span>), or high (<span class="math inline">\mathrm{IVP} &gt; 60</span> and IV well above
+forecasted RV). Secondary surface modifiers include downside skew (<span class="math
+inline">\mathrm{RR}_{25}</span>) and term-structure slope (<span class="math inline">\sigma_1 -
+\sigma_2</span>).</p>
+</li>
+<li>
+<p><strong>Event calendar:</strong> clean diffusive window (no scheduled earnings, FDA readouts, or
+major dividends inside the target expiry) versus scheduled binary event window (discrete jump
+variance <span class="math inline">\sigma_{\rm jump}^2 &gt; 0</span>).</p>
+</li>
+</ol>
+<p>Table <a href="#tab:sel-matrix">15.1</a> maps directional view against IV regime for non-event
+windows, and Table <a href="#tab:sel-events">15.2</a> modifies those nominations when a scheduled
+binary catalyst sits inside the target expiration.</p>
+<div aria-labelledby="tab:sel-matrix-caption" class="table-scroll" id="tab:sel-matrix" role="region"
+tabindex="0">
+<table>
+<caption id="tab:sel-matrix-caption">Table 15.1. Non-event strategy selection matrix crossing
+directional view with IV percentile regime. Every nominated candidate must still clear the bid/ask
+expected-value filter.</caption>
+<thead>
+<tr>
+<th scope="col">Directional view</th>
+<th scope="col">Low IV (<span class="math inline">\mathrm{IVP}&lt;30</span>)</th>
+<th scope="col">Normal IV (<span class="math inline">\mathrm{IVP}\;30\text{--}60</span>)</th>
+<th scope="col">High IV (<span class="math inline">\mathrm{IVP}&gt;60</span>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strong bullish</td>
+<td>Long call, stock + long call, call backspread (if skew steep).</td>
+<td>Bull call spread, call diagonal (debit <span class="math inline">&lt;</span> width).</td>
+<td>Bull put spread, bullish risk reversal (if skew steep), CSP.</td>
+</tr>
+<tr>
+<td>Mild bullish / hold</td>
+<td>Protective put (cheap floor), long call diagonal.</td>
+<td>Covered call, collar (if skew flat), bull call spread.</td>
+<td>Cash-secured put, covered call, wheel, put BWB, bull put spread.</td>
+</tr>
+<tr>
+<td>Neutral / dispersion</td>
+<td>Long straddle, long strangle (expecting vol breakout).</td>
+<td>Call calendar (if term structure flat/inverted), pass if no edge.</td>
+<td>Iron condor, iron butterfly, short strangle / straddle (sized for tails).</td>
+</tr>
+<tr>
+<td>Mild bearish</td>
+<td>Bear put spread, protective call (short stock + cheap call).</td>
+<td>Bear put spread, bear call spread.</td>
+<td>Bear call spread (harvests high IV + skew tailwind).</td>
+</tr>
+<tr>
+<td>Strong bearish</td>
+<td>Long put, short stock + long put (if borrow cheap).</td>
+<td>Bear put spread, OTM put spread tail hedge.</td>
+<td>Bear call spread, put spread hedge (sell rich lower wing).</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div aria-labelledby="tab:sel-events-caption" class="table-scroll" id="tab:sel-events" role="region"
+tabindex="0">
+<table>
+<caption id="tab:sel-events-caption">Table 15.2. Event-window strategy selection overrides when a
+scheduled catalyst sits inside the target expiration.</caption>
+<thead>
+<tr>
+<th scope="col">Event thesis</th>
+<th scope="col">Implied jump vs forecast</th>
+<th scope="col">Preferred structures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Underpriced jump (non-directional)</td>
+<td>Forecast move <span class="math inline">\ge 1.2\times</span> implied move</td>
+<td>Event long straddle or strangle (5–15 DTE); exit right after print.</td>
+</tr>
+<tr>
+<td>Overpriced jump (non-directional)</td>
+<td>Forecast move <span class="math inline">\le 0.75\times</span> implied move</td>
+<td>Iron butterfly or iron condor (defined gap risk); event short straddle/strangle only with strict
+tail sizing.</td>
+</tr>
+<tr>
+<td>Directional catalyst</td>
+<td>Strong directional conviction + high front IV</td>
+<td>Debit or credit vertical spread (limits post-print IV crush drag) rather than naked single long
+options.</td>
+</tr>
+<tr>
+<td>Post-event vol normalization</td>
+<td>Front IV in steep backwardation vs back</td>
+<td>Calendar spread <em>only</em> when priced against implied forward IV <span class="math
+inline">\sigma_{\rm fwd}</span> and back-month crush risk is modeled explicitly.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="the-seven-step-selection-procedure">The seven-step selection procedure</h2>
+<p>Move from a market hypothesis to a single shortlisted trade using seven sequential gates. Failing
+any gate terminates the search and returns “no trade” rather than forcing an inferior structure.</p>
+<ol>
+<li>
+<p><strong>State the primary axis and horizon.</strong> Write down in one sentence what you believe
+is mispriced: drift (<span class="math inline">\mu</span>), variance (<span class="math
+inline">s^2</span>), event jump (<span class="math inline">\sigma_{\rm jump}</span>), skew (<span
+class="math inline">\mathrm{RR}_{25}</span>), or term structure (<span class="math inline">\sigma_1
+- \sigma_2</span>), and over how many calendar days <span class="math inline">T</span>. Choose an
+expiration whose DTE matches that horizon (typically 5–15 DTE for events, 20–45 DTE for standard
+directional/income trades, 30–60 DTE for long convexity or back-month calendar legs).</p>
+</li>
+<li>
+<p><strong>Check the calendar and corporate actions.</strong> Flag earnings dates, macro
+announcements, ex-dividend dates, and adjusted contract roots. An unspotted earnings date inside a
+30-day iron condor turns a calm VRP harvest into an accidental binary gamble.</p>
+</li>
+<li>
+<p><strong>Diagnose the volatility surface.</strong> Read constant-maturity ATM IV, IV percentile,
+realized-vs-implied spread, 25-delta risk reversal, and front-to-back forward volatility <span
+class="math inline">\sigma_{\rm fwd}</span>. Check whether executable bid/ask IV bands confirm or
+erase the midpoint surface feature.</p>
+</li>
+<li>
+<p><strong>Nominate 2–3 candidate structures.</strong> Pull candidates from Table <a
+href="#tab:sel-matrix">15.1</a> or <a href="#tab:sel-events">15.2</a>. Always include at least one
+defined-risk alternative alongside any undefined-risk candidate so you can price the exact dollar
+cost of tail protection.</p>
+</li>
+<li>
+<p><strong>Screen chain liquidity.</strong> Reject any leg with zero bid, stale timestamp,
+insufficient displayed size, or excessive relative spread (baseline <span class="math
+inline">&gt;10\%</span>, or dollar width that eats <span class="math inline">&gt;25</span>–<span
+class="math inline">35\%</span> of midpoint edge). For multi-leg structures, sum the natural spread
+drag across <em>all</em> legs.</p>
+</li>
+<li>
+<p><strong>Compare executable expected value and risk-adjusted return.</strong> Evaluate <span
+class="math inline">\mathbb{E}[\Pi]</span> at natural bid/ask prices via <a
+href="cashflows.html#eq:ev">(2.4)</a>–<a href="cashflows.html#eq:lognormal-V">(2.5)</a>, compute
+exact breakevens and extreme payoffs, and compare candidates by edge per dollar of tail risk (<span
+class="math inline">\mathbb{E}[\Pi] / |\mathrm{CVaR}_{0.95}|</span> or <span class="math
+inline">\mathbb{E}[\Pi] / |\Pi_{\min}|</span>) and friction-to-edge ratio.</p>
+</li>
+<li>
+<p><strong>Verify portfolio Greek fit.</strong> Check whether the winning candidate reduces or
+compounds existing portfolio delta, vega, and sector concentration (Chapter <a
+href="sizing.html#ch:sizing">17</a>).</p>
+</li>
+</ol>
+<p><strong class="cue">Comparing two candidates on our chain</strong> Suppose your 30-day forecast
+on our illustrative stock is mildly bullish and calm: <span class="math inline">(\mu = 0.03, s =
+0.09)</span>, while 30-day ATM IV is elevated at 42.00% (say, <span class="math inline">\mathrm{IVP}
+= 75</span>). Table <a href="#tab:sel-matrix">15.1</a> nominates two defined-risk candidates: a
+100/110 bull call spread (debit <span class="math inline">\$3.64</span>, max loss <span class="math
+inline">-\$364</span>, <span class="math inline">\Delta = +31.1</span>, <span class="math
+inline">\nu_{\rm pt} = +\$3.09</span>) and a 100/90 bull put spread (credit <span class="math
+inline">\$3.25</span>, max loss <span class="math inline">-\$675</span>, <span class="math
+inline">\Delta = +28.7</span>, <span class="math inline">\nu_{\rm pt} = -\$3.66</span>). Notice they
+carry almost identical share delta, yet opposite signs on vega and theta! Under <span class="math
+inline">(\mu = 0.03, s = 0.09)</span>, exact valuation gives:</p>
+<ul>
+<li>
+<p><strong>Bull put 100/90:</strong> <span class="math inline">V_p(100) = 2.1777, V_p(90) = 0.2272
+\implies
+\mathbb{E}[\Pi] = 100(3.25 - 1.9505) = +\$129.96</span> (<span class="math inline">19.3\%</span> of
+max loss, <span class="math inline">+\$2.17</span>/day theta, short rich IV).</p>
+</li>
+<li>
+<p><strong>Bull call 100/110:</strong> <span class="math inline">F = 103.4636, V_c(100) = 5.6413,
+V_c(110) = 1.4165
+\implies \mathbb{E}[\Pi] = 100(4.2248 - 3.64) = +\$58.48</span> (<span class="math
+inline">16.1\%</span> of max loss, <span class="math inline">-\$2.58</span>/day theta, long rich
+IV).</p>
+</li>
+</ul>
+<p>Because forecast volatility (<span class="math inline">s=0.09 \approx 31.4\%</span> annualized)
+sits far below implied volatility (42.0%), the short-vega bull put spread earns more than twice the
+expected dollar profit of the long-vega bull call spread for the same directional exposure. Note
+that changing the historical IV percentile label alone (say, from 75 to 20) while keeping the same
+option quotes and physical forecast would leave both EVs unchanged at <span class="math
+inline">+\$129.96</span> and <span class="math inline">+\$58.48</span>; the ranking flips only when
+lower implied volatility actually reprices the option legs cheaper (or when the physical forecast
+changes). That alignment between directional view, surface pricing, and executable expected value is
+the core discipline of options selection.</p>
+<nav class="page-turns" aria-label="Chapter navigation"><a
+href="mixed.html"><small>Previous</small>Mixed strategies (multiple axes)</a>
+<a href="execution.html"><small>Next</small>Execution from quote to fill</a>
+</nav>
+<div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.01 MB</a>
+</div>
+</article>
+</div>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="wordmark" href="../index.html"><img alt="" height="52" src="../assets/gauss-mark.png"
+width="52"/>
+<span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<p>Research. Validate. Execute.</p>
+<nav aria-label="Footer">
+<a href="../book.html">Book</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">
+Documentation</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+</nav>
+</div>
+<div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+<p>For research and education. Trading involves risk.
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the
+disclaimer.</a>
+</p>
+</div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183448">
+<title>Time decay (theta) · Option Strategies from the Chain</title>
+<meta name="description" content="Time decay (theta). Executable prices, volatility and risk. A
+practical guide by Zexun Chen.">
+<link rel="icon" href="../assets/gauss-mark.png" type="image/png">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../menu.js"></script>
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../book.js"></script>
+</head>
+<body class="book-reader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap nav-row">
+<a aria-label="Gauss World Trader home" class="wordmark" href="../index.html"><img alt=""
+height="52" src="../assets/gauss-mark.png" width="52"/><span><b>Gauss</b><small>WORLD
+TRADER</small></span></a>
+<button aria-controls="navigation" aria-expanded="false" class="menu-button">Menu</button>
+<nav aria-label="Main navigation" id="navigation">
+<a href="../index.html#workspace">Workspace</a>
+<a href="../index.html#workflow">Workflow</a>
+<a href="../index.html#strategies">Strategies</a>
+<a aria-current="location" href="../book.html">Book</a>
+<a class="repo-link" href="https://github.com/Magica-Chen/GaussWorldTrader">View on GitHub <span
+aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="reader-grid wrap">
+<aside class="reader-rail"><details class="reader-contents" open>
+<summary>Contents</summary>
+<nav aria-label="Book contents">
+<a class="contents-home" href="../book.html#contents">Full table of contents</a>
+<p>In this chapter</p>
+<ul class="section-links">
+<li><a href="#covered-call">Covered call</a>
+</li>
+<li><a href="#cash-secured-put">Cash-secured put</a>
+</li>
+<li><a href="#wheel-strategy">Wheel strategy</a>
+</li>
+</ul>
+<p>Strategies by axis</p>
+<ul class="chapter-links">
+<li><a href="direction.html"><span>5</span>Direction (mean return)</a>
+</li>
+<li><a href="volatility.html"><span>6</span>Volatility (variance)</a>
+</li>
+<li><a href="decay.html" aria-current="page"><span>7</span>Time decay (theta)</a>
+</li>
+<li><a href="skew.html"><span>8</span>Skew (asymmetry)</a>
+</li>
+<li><a href="events.html"><span>9</span>Events (discrete shocks)</a>
+</li>
+<li><a href="convexity.html"><span>10</span>Convexity (tail risk)</a>
+</li>
+<li><a href="relative.html"><span>11</span>Relative value (mispricing)</a>
+</li>
+<li><a href="regime.html"><span>12</span>Regime (state changes)</a>
+</li>
+<li><a href="microstructure.html"><span>13</span>Microstructure (frictions)</a>
+</li>
+<li><a href="mixed.html"><span>14</span>Mixed strategies (multiple axes)</a>
+</li>
+</ul>
+</nav></details></aside>
+<article class="chapter-text">
+<div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
+Chain</a>
+<a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
+PDF · 1.01 MB</a>
+</div>
+<p class="chapter-label">Chapter 7 <span> / </span> Strategies by axis</p>
+<h1 id="ch:decay">Time decay (theta)</h1>
+<p><strong class="cue">Axis focus</strong> Time-decay strategies monetize the erosion of extrinsic
+option value in exchange for bearing equity-like downside exposure or capping upside appreciation.
+Unlike delta-neutral short straddles, the three income structures in this chapter—covered call,
+cash-secured put, and the wheel—are explicitly long equity delta. They earn positive theta when spot
+drifts moderately higher or stays range-bound, and suffer losses identical to cushioned stock
+ownership during sharp sell-offs. See Chapter <a href="volatility.html#ch:volatility">6</a> for
+neutral short-vol trades and Chapter <a href="mixed.html#ch:mixed">14</a> for defined-risk iron
+structures.</p>
+<div aria-labelledby="tab:decay-summary-caption" class="table-scroll" id="tab:decay-summary"
+role="region" tabindex="0">
+<table>
+<caption id="tab:decay-summary-caption">Table 7.1. Theta-oriented equity-income strategies priced
+from Table <a href="chain.html#tab:chain30">1.2</a> (<span class="math inline">S_0=100</span>). All
+maxima and minima hold at <span class="math inline">S_T \ge 0</span>.</caption>
+<thead>
+<tr>
+<th scope="col">Strategy</th>
+<th scope="col">Position</th>
+<th scope="col">Max profit</th>
+<th scope="col">Max loss</th>
+<th class="num" scope="col">Example</th>
+<th class="num" scope="col">BE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Covered call</td>
+<td>Stock + short <span class="math inline">C(K_c)</span>
+</td>
+<td><span class="math inline">100(K_c{-}S_0{+}C_b)</span>
+</td>
+<td><span class="math inline">-100(S_0{-}C_b)</span>
+</td>
+<td class="num"><span class="math inline">110C, C_b{=}1.22</span>
+</td>
+<td class="num">98.78</td>
+</tr>
+<tr>
+<td>Cash-sec. put</td>
+<td>Short <span class="math inline">P(K)</span> + cash</td>
+<td><span class="math inline">100 P_b</span>
+</td>
+<td><span class="math inline">-100(K{-}P_b)</span>
+</td>
+<td class="num"><span class="math inline">100P, P_b{=}4.74</span>
+</td>
+<td class="num">95.26</td>
+</tr>
+<tr>
+<td>Wheel (assgn.)</td>
+<td>CSP <span class="math inline">K_p \to</span> CC <span class="math inline">K_c</span>
+</td>
+<td><span class="math inline">100(K_c{-}K_p{+}P_b{+}C_b)</span>
+</td>
+<td><span class="math inline">-100(K_p{-}P_b{-}C_b)</span>
+</td>
+<td class="num"><span class="math inline">100P/110C</span>
+</td>
+<td class="num">94.04</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="covered-call">Covered call</h2>
+<p><strong class="cue">Position</strong> Hold 100 shares of stock purchased at <span class="math
+inline">S_0</span> (<span class="math inline">h = +1</span>) and sell one call at strike <span
+class="math inline">K_c \ge S_0</span> (<span class="math inline">n_c = -1</span>), collecting <span
+class="math inline">B = +C_b(K_c, T)</span> (<span class="math inline">100 C_b</span> dollars).</p>
+<p><strong class="cue">Payoff, extrema, and breakeven</strong> At expiration, <span class="math
+display">\Pi_{\rm CC}(S_T) = 100(S_T - S_0) - 100(S_T - K_c)^+ + 100 C_b(K_c, T).</span> For <span
+class="math inline">S_T \ge K_c</span>, shares are called away at <span class="math
+inline">K_c</span>, capping profit at <span class="math inline">\Pi_{\max} = 100(K_c - S_0 +
+C_b)</span>. On the downside, the premium cushions stock losses by <span class="math
+inline">C_b</span> per share, giving maximum loss <span class="math inline">\Pi_{\min} = -100(S_0 -
+C_b)</span> at <span class="math inline">S_T = 0</span>. The executable breakeven is <span
+class="math inline">S_{\rm BE} = S_0 - C_b</span>.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> A covered
+call suits a mildly bullish or neutral investor who wants to own the underlying and is willing to
+sell upside above <span class="math inline">K_c</span> in exchange for upfront income. Expected
+profit is <span class="math display">\mathbb{E}[\Pi_{\rm CC}] = 100(F - S_0) - 100\,V_c(K_c) +
+100\,C_b(K_c, T).</span> Notice the exact decomposition: the call overlay improves expected return
+over holding stock alone if and only if <span class="math inline">C_b(K_c, T) &gt; V_c(K_c)</span>
+after execution friction. Selling underpriced calls simply gives away right-tail equity returns for
+less than fair value. Empirically, look for an expected stock return of <span class="math
+inline">0\%</span> to <span class="math inline">+8\%</span> over the option horizon while IV
+percentile exceeds 50 (or IV exceeds forecasted realized volatility). Execute by selling calls at
+<span class="math inline">1.05 S_0</span> to <span class="math inline">1.15 S_0</span> (<span
+class="math inline">\Delta \in [0.20, 0.35]</span>) with 21–45 DTE using limit orders near mid (or a
+single buy-write MLEG order if opening stock and call together).</p>
+<p><strong class="cue">Vol-aware note</strong> Because equity skew depresses OTM call IV relative to
+ATM and puts, far-OTM covered calls can offer poor compensation for capping upside during low-IV
+regimes. Covered calls work best when overall IV percentile is elevated or when upside call skew
+flattens during a rally.</p>
+<p><strong class="cue">Chain checklist</strong> Check live call bid size <span class="math
+inline">Q_b</span>, relative spread <span class="math inline">(C_a-C_b)/C_m</span>, upcoming
+ex-dividend dates (short ITM calls face early assignment whenever immediate exercise value <span
+class="math inline">S^- - K</span> exceeds the call’s full post-dividend continuation value <span
+class="math inline">C^{\rm Eur}(S^- - D_{\rm div}, K, \tau)</span>, equivalently <span class="math
+inline">D_{\rm div} \ge P^{\rm Eur}(S^- - D_{\rm div}, K, \tau) + K(1 - e^{-r\tau})</span> for <span
+class="math inline">r \ge 0</span> with no subsequent dividends; never compare <span class="math
+inline">D_{\rm div}</span> merely with post-dividend call extrinsic value, which fails when the
+dividend pushes the call out of the money—for example, at <span class="math inline">S^- = 100.20, K
+= 100, D_{\rm div} = 1.20</span>, 7 DTE, 20% IV, and zero rates, continuation value is <span
+class="math inline">\$0.67</span> versus <span class="math inline">\$0.20</span> from exercise, so
+exercise is suboptimal; see Chapter <a href="lifecycle.html#ch:life">18</a>), upcoming earnings, and
+whether the call credit meets your minimum annualized yield hurdle.</p>
+<p><strong class="cue">Worked example</strong> Buy 100 shares at <span class="math inline">S_0 =
+100</span> and sell one 30-day 110 call from Table <a href="chain.html#tab:chain30">1.2</a> at <span
+class="math inline">C_b = 1.22</span> (mid <span class="math inline">1.28</span>, spread drag <span
+class="math inline">\$6.00</span>). Maximum profit is capped at <span class="math inline">100(110 -
+100 + 1.22) = +\$1{,}122</span> for <span class="math inline">S_T \ge 110</span>; maximum loss at
+<span class="math inline">S_T = 0</span> is <span class="math inline">-\$9{,}878</span>; executable
+breakeven is <span class="math inline">\$98.78</span>. Entry Greeks are <span class="math
+inline">\Delta = +78.7</span> sh, <span class="math inline">\Gamma = -2.60</span> sh/$, <span
+class="math inline">\Theta_{\rm day} = +\$5.41</span>/day, and <span class="math inline">\nu_{\rm
+pt} = -\$8.33</span>/pt. Under a mildly bullish, calm forecast <span class="math inline">(\mu =
+0.02, s = 0.09)</span>, <span class="math inline">F = 102.4342</span> and <span class="math
+inline">V_c(110) = 1.1644</span>, so <span class="math inline">\mathbb{E}[\Pi_{\rm CC}] = 100(2.4342
+- 1.1644 + 1.22)
+= +\$248.97</span> (of which <span class="math inline">+\$5.56</span> is pure option edge above raw
+stock drift).</p>
+<figure class="book-figure" id="payoff-decay-1">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-decay-1-title payoff-decay-1-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-decay-1-title">Covered call: stock + short 110 call (call bid=1.22)</title>
+<desc id="payoff-decay-1-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (70, -2878), (110, 1122), (135, 1122).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−3,000</text>
+<path d="M54,139.400H398" stroke="#dce5e8"/>
+<text x="46" y="143.4" text-anchor="end" font-size="13">−2,000</text>
+<path d="M54,112.800H398" stroke="#dce5e8"/>
+<text x="46" y="116.8" text-anchor="end" font-size="13">−1,000</text>
+<path d="M54,86.200H398" stroke="#dce5e8"/>
+<text x="46" y="90.2" text-anchor="end" font-size="13">0</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">1,000</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">2,000</text>
+<path d="M54,86.200H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.0266 -316.461538462 86.2)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,-2878 110,1122 135,1122"/>
+</g>
+</g></svg>
+<figcaption>Covered call: stock + short 110 call (call bid=1.22)</figcaption>
+</figure>
+<h2 id="cash-secured-put">Cash-secured put</h2>
+<p><strong class="cue">Position</strong> Sell one put at strike <span class="math inline">K \le
+S_0</span> (<span class="math inline">h=0, n_p=-1</span>), collecting <span class="math inline">B =
++P_b(K, T)</span> (<span class="math inline">100 P_b</span> dollars), while holding <span
+class="math inline">100 K</span> (or <span class="math inline">100(K - P_b)</span> net of premium)
+in unencumbered cash to fund potential share assignment.</p>
+<p><strong class="cue">Payoff, extrema, and breakeven</strong> At expiration, <span class="math
+display">\Pi_{\rm CSP}(S_T) = -100(K - S_T)^+ + 100 P_b(K, T).</span> If <span class="math
+inline">S_T \ge K</span>, the put expires worthless and profit is capped at <span class="math
+inline">\Pi_{\max} = +100 P_b</span>. If <span class="math inline">S_T &lt; K</span>, the seller is
+assigned 100 shares at <span class="math inline">K</span> for an effective net purchase basis of
+<span class="math inline">K - P_b</span>, yielding maximum loss <span class="math inline">\Pi_{\min}
+= -100(K - P_b)</span> at <span class="math inline">S_T = 0</span>. Executable breakeven is <span
+class="math inline">S_{\rm BE} = K - P_b</span>.</p>
+<p><strong class="cue">Synthetic equivalence</strong> By put–call parity at zero carry, a
+cash-secured put at strike <span class="math inline">K</span> produces the exact same terminal
+payoff profile as a covered call at strike <span class="math inline">K</span>. In practice,
+cash-secured puts often enjoy two advantages: they require only one option ticket (saving stock
+commissions and spread) and they earn interest on the reserved cash collateral when risk-free rates
+are positive, while equity downside skew often quotes higher implied volatility on OTM puts than on
+equidistant OTM calls.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> A
+cash-secured put suits a mildly bullish or neutral investor willing to acquire the stock at an
+effective discount <span class="math inline">K - P_b</span>. Expected profit is <span class="math
+display">\mathbb{E}[\Pi_{\rm CSP}] = -100\,V_p(K) + 100\,P_b(K, T),</span> requiring <span
+class="math inline">P_b(K, T) &gt; V_p(K)</span> after frictions. Empirically, deploy when expected
+drawdown is modest (under 5–8%) and IV percentile exceeds 60. Execute at <span class="math inline">K
+\approx 0.90 S_0</span> to <span class="math inline">0.95 S_0</span> (<span class="math
+inline">|\Delta| \in [0.20, 0.30]</span>)—or at the ATM strike when targeting immediate entry or
+high credit—with 20–45 DTE, seeking 1–3% of <span class="math inline">S_0</span> in credit via a
+limit order near mid.</p>
+<p><strong class="cue">Vol-aware note</strong> Cash-secured puts directly harvest both high IV
+percentile and steep downside skew. In Table <a href="chain.html#tab:chain30">1.2</a>, the 95 put
+carries 43.50% IV versus 40.50% on the 105 call. Avoid selling puts into deteriorating fundamental
+catalysts where downside gap risk overwhelms collected premium.</p>
+<p><strong class="cue">Chain checklist</strong> Verify live put bid size <span class="math
+inline">Q_b</span>, relative spread <span class="math inline">(P_a - P_b)/P_m</span>, put IV versus
+realized volatility, available cash collateral <span class="math inline">100K</span>, earnings date,
+and whether cash collateral earns money-market yield in the account.</p>
+<p><strong class="cue">Worked example</strong> Sell one 30-day 100 put from Table <a
+href="chain.html#tab:chain30">1.2</a> at <span class="math inline">P_b = 4.74</span> (mid <span
+class="math inline">4.80</span>, spread drag <span class="math inline">\$6.00</span>; <span
+class="math inline">\$10{,}000</span> gross cash secured). Maximum profit is <span class="math
+inline">+\$474</span> for <span class="math inline">S_T \ge 100</span>; maximum loss at <span
+class="math inline">S_T = 0</span> is <span class="math inline">-\$9{,}526</span>; executable
+breakeven is <span class="math inline">\$95.26</span>. Entry Greeks are <span class="math
+inline">\Delta = +47.6</span> sh, <span class="math inline">\Gamma = -3.31</span> sh/$, <span
+class="math inline">\Theta_{\rm day} = +\$7.99</span>/day, and <span class="math inline">\nu_{\rm
+pt} = -\$11.42</span>/pt. Under <span class="math inline">(\mu = 0.02, s = 0.09)</span>, <span
+class="math inline">V_p(100) = 2.5447</span>, giving <span class="math inline">\mathbb{E}[\Pi_{\rm
+CSP}] = 100(4.74 - 2.5447) = +\$219.53</span>. (As an OTM alternative from the same chain, selling
+the 95 put at <span class="math inline">P_b = 2.70</span> lowers breakeven to <span class="math
+inline">\$92.30</span> and trims max profit to <span class="math inline">+\$270</span>, with <span
+class="math inline">\Delta = +31.8</span> sh and <span class="math inline">\mathbb{E}[\Pi] =
++\$170.15</span>.)</p>
+<figure class="book-figure" id="payoff-decay-2">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-decay-2-title payoff-decay-2-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-decay-2-title">Cash-secured 100 put (put bid=4.74)</title>
+<desc id="payoff-decay-2-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (70, -2526), (100, 474), (135, 474).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−3,000</text>
+<path d="M54,147.000H398" stroke="#dce5e8"/>
+<text x="46" y="151" text-anchor="end" font-size="13">−2,500</text>
+<path d="M54,128.000H398" stroke="#dce5e8"/>
+<text x="46" y="132" text-anchor="end" font-size="13">−2,000</text>
+<path d="M54,109.000H398" stroke="#dce5e8"/>
+<text x="46" y="113" text-anchor="end" font-size="13">−1,500</text>
+<path d="M54,90.000H398" stroke="#dce5e8"/>
+<text x="46" y="94" text-anchor="end" font-size="13">−1,000</text>
+<path d="M54,71.000H398" stroke="#dce5e8"/>
+<text x="46" y="75" text-anchor="end" font-size="13">−500</text>
+<path d="M54,52.000H398" stroke="#dce5e8"/>
+<text x="46" y="56" text-anchor="end" font-size="13">0</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">500</text>
+<path d="M54,52.000H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.038 -316.461538462 52)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,-2526 100,474 135,474"/>
+</g>
+</g></svg>
+<figcaption>Cash-secured 100 put (put bid=4.74)</figcaption>
+</figure>
+<h2 id="wheel-strategy">Wheel strategy</h2>
+<p><strong class="cue">Position</strong> The wheel is a two-phase stateful income cycle that
+alternates between a cash-secured put and a covered call:</p>
+<ol>
+<li>
+<p><strong>Phase 1 (CSP):</strong> Sell a cash-secured put at <span class="math inline">K_p</span>,
+collecting <span class="math inline">P_b(K_p, T_1)</span>. If <span class="math inline">S_{T_1} \ge
+K_p</span>, keep <span class="math inline">+100 P_b</span> and repeat Phase 1.</p>
+</li>
+<li>
+<p><strong>Phase 2 (CC, conditional on assignment):</strong> If assigned 100 shares at <span
+class="math inline">K_p</span> (effective cumulative basis <span class="math inline">K_p -
+P_b</span>), sell a covered call at <span class="math inline">K_c</span> for the next cycle,
+collecting <span class="math inline">C_b^{(2)}(K_c, T_2)</span>. If called away at <span class="math
+inline">K_c</span>, return to Phase 1.</p>
+</li>
+</ol>
+<p><strong class="cue">Payoff, extrema, and breakeven</strong> If unassigned in Phase 1, cycle
+profit is simply <span class="math inline">+100 P_b</span>. Conditional on assignment in Phase 1 and
+holding through Phase 2 expiration <span class="math inline">T_2</span>, cumulative dollar profit
+across both legs is <span class="math display">\Pi_{\rm Wheel}(S_{T_2}) = 100\big(S_{T_2} - (K_p -
+P_b)\big)
+- 100(S_{T_2} - K_c)^+ + 100 C_b^{(2)}.</span> Maximum cumulative profit (for <span class="math
+inline">S_{T_2} \ge K_c</span>) is <span class="math inline">\Pi_{\max} = 100(K_c - K_p + P_b +
+C_b^{(2)})</span>. Maximum cumulative loss (at <span class="math inline">S_{T_2} = 0</span>) is
+<span class="math inline">\Pi_{\min} = -100(K_p - P_b - C_b^{(2)})</span>. Executable cumulative
+breakeven is <span class="math inline">S_{\rm BE} = K_p - P_b - C_b^{(2)}</span>.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> The wheel
+suits patient equity investors who are genuinely comfortable owning the underlying through drawdowns
+and want systematic premium harvesting in both cash and stock phases. Selling rich options in both
+legs (<span class="math inline">P_b(K_p) &gt; V_p^{(1)}(K_p)</span> and <span class="math
+inline">C_b^{(2)}(K_c) &gt; V_c^{(2)}(K_c)</span>) helps, though neither condition is individually
+necessary for positive cycle expected profit because equity drift and aggregate cashflows jointly
+determine the sign. At Phase 1 entry, the future call bid <span class="math inline">C_b^{(2)}</span>
+and chosen strike <span class="math inline">K_c</span> are random: unconditional cycle EV averages
+the Phase 2 payoff across assignment states (including the Phase 2 strike rule and market quotes)
+and combines that branch with the unassigned <span class="math inline">+100 P_b</span> outcome. Once
+Phase 1 assignment has occurred and Phase 2 call terms <span class="math inline">(K_c,
+C_b^{(2)})</span> are known, conditional expected cumulative PnL is <span class="math
+display">\mathbb{E}[\Pi_{\rm Wheel} \mid \text{assigned},\, K_c,\, C_b^{(2)}]
+= 100\big(F^{(2)} - (K_p - P_b)\big)
+- 100\,V_c^{(2)}(K_c) + 100\,C_b^{(2)}.</span> Empirically, run the wheel only on fundamentally
+sound underlyings with modest expected drawdowns (5–10%) and IV percentile above 60. Execute Phase 1
+puts at <span class="math inline">0.90 S_0</span> to <span class="math inline">0.95 S_0</span>
+(20–45 DTE) and Phase 2 calls at <span class="math inline">1.05 S_0</span> to <span class="math
+inline">1.15 S_0</span>. After a drawdown, beware selling a Phase 2 call whose strike <em>plus</em>
+call credit falls below your put-adjusted basis (<span class="math inline">K_c + C_b^{(2)} &lt; K_p
+- P_b</span>), which locks in a net loss if called away; by contrast, a call struck slightly below
+basis can still profit if its credit bridges the gap (with basis <span class="math
+inline">\$95.26</span>, selling a 95 call for <span class="math inline">\$0.50</span> still nets
+<span class="math inline">+\$24</span> if called away).</p>
+<p><strong class="cue">Vol-aware note</strong> The wheel harvests high put IV on the way in and
+elevated call IV after a sell-off or volatility surge. Its hidden trap is <em>path dependence</em>:
+if a stock drops from $100 to $78 during Phase 1, the 110 call in Phase 2 will pay virtually
+nothing, forcing you either to accept tiny credits at <span class="math inline">K_c = 100</span> or
+to wait for a recovery.</p>
+<p><strong class="cue">Chain checklist</strong> Check full underlying liquidity, put and call bid
+spreads across multiple strikes, earnings calendar before each cycle roll, cash reserve <span
+class="math inline">100 K_p</span>, and dividend dates during the stock-holding phase.</p>
+<p><strong class="cue">Worked example</strong> Suppose Phase 1 sells the 30-day 100 put from
+Table <a href="chain.html#tab:chain30">1.2</a> for <span class="math inline">P_b = 4.74</span> and
+is assigned just below 100, giving an effective basis of <span class="math inline">\$95.26</span>.
+Suppose spot hovers near 100 as Phase 2 opens with similar 30-day quotes, and you sell the 110 call
+for <span class="math inline">C_b^{(2)} = 1.22</span> (total option credit <span class="math
+inline">\$5.96</span> per share, or <span class="math inline">\$596</span>). Cumulative maximum
+profit for <span class="math inline">S_{T_2} \ge 110</span> is <span class="math inline">100(110 -
+100 + 5.96) = +\$1{,}596</span>; cumulative maximum loss at <span class="math inline">S_{T_2} =
+0</span> is <span class="math inline">-\$9{,}404</span>; cumulative breakeven is <span class="math
+inline">\$94.04</span>. Under a Phase 2 forecast <span class="math inline">(\mu = 0.02, s =
+0.09)</span> starting from <span class="math inline">S = 100</span>, <span class="math
+inline">F^{(2)} = 102.4342</span> and <span class="math inline">V_c(110) = 1.1644</span>, giving
+conditional cumulative <span class="math inline">\mathbb{E}[\Pi_{\rm Wheel}] =
+100(102.4342 - 95.26 - 1.1644 + 1.22) = +\$722.97</span>.</p>
+<figure class="book-figure" id="payoff-decay-3">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-decay-3-title payoff-decay-3-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-decay-3-title">Wheel (assigned 100 put + short 110 call)</title>
+<desc id="payoff-decay-3-desc">Horizontal axis: Terminal spot Sₜ₂ (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (70, -2404), (110, 1596), (135, 1596).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−3,000</text>
+<path d="M54,139.400H398" stroke="#dce5e8"/>
+<text x="46" y="143.4" text-anchor="end" font-size="13">−2,000</text>
+<path d="M54,112.800H398" stroke="#dce5e8"/>
+<text x="46" y="116.8" text-anchor="end" font-size="13">−1,000</text>
+<path d="M54,86.200H398" stroke="#dce5e8"/>
+<text x="46" y="90.2" text-anchor="end" font-size="13">0</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">1,000</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">2,000</text>
+<path d="M54,86.200H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ₂ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.0266 -316.461538462 86.2)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,-2404 110,1596 135,1596"/>
+</g>
+</g></svg>
+<figcaption>Wheel (assigned 100 put + short 110 call)</figcaption>
+</figure>
+<nav class="page-turns" aria-label="Chapter navigation"><a
+href="volatility.html"><small>Previous</small>Volatility (variance)</a>
+<a href="skew.html"><small>Next</small>Skew (asymmetry)</a>
+</nav>
+<div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.01 MB</a>
+</div>
+</article>
+</div>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="wordmark" href="../index.html"><img alt="" height="52" src="../assets/gauss-mark.png"
+width="52"/>
+<span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<p>Research. Validate. Execute.</p>
+<nav aria-label="Footer">
+<a href="../book.html">Book</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">
+Documentation</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+</nav>
+</div>
+<div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+<p>For research and education. Trading involves risk.
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the
+disclaimer.</a>
+</p>
+</div>
+</footer>
+</body>
+</html>

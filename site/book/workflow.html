@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183448">
+<title>Using live chain data in practice · Option Strategies from the Chain</title>
+<meta name="description" content="Using live chain data in practice. Executable prices, volatility
+and risk. A practical guide by Zexun Chen.">
+<link rel="icon" href="../assets/gauss-mark.png" type="image/png">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../menu.js"></script>
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../book.js"></script>
+</head>
+<body class="book-reader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap nav-row">
+<a aria-label="Gauss World Trader home" class="wordmark" href="../index.html"><img alt=""
+height="52" src="../assets/gauss-mark.png" width="52"/><span><b>Gauss</b><small>WORLD
+TRADER</small></span></a>
+<button aria-controls="navigation" aria-expanded="false" class="menu-button">Menu</button>
+<nav aria-label="Main navigation" id="navigation">
+<a href="../index.html#workspace">Workspace</a>
+<a href="../index.html#workflow">Workflow</a>
+<a href="../index.html#strategies">Strategies</a>
+<a aria-current="location" href="../book.html">Book</a>
+<a class="repo-link" href="https://github.com/Magica-Chen/GaussWorldTrader">View on GitHub <span
+aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="reader-grid wrap">
+<aside class="reader-rail"><details class="reader-contents" open>
+<summary>Contents</summary>
+<nav aria-label="Book contents">
+<a class="contents-home" href="../book.html#contents">Full table of contents</a>
+<p>In this chapter</p>
+<ul class="section-links">
+<li><a href="#the-eight-stage-live-trading-routine">The eight-stage live trading routine</a>
+</li>
+<li><a href="#a-complete-worked-walk-through-from-our-chain">A complete worked walk-through from our
+chain</a>
+</li>
+<li><a href="#closing-the-feedback-loop-the-post-trade-journal">Closing the feedback loop: the
+post-trade journal</a>
+</li>
+</ul>
+<p>From analysis to orders</p>
+<ul class="chapter-links">
+<li><a href="selection.html"><span>15</span>Strategy selection framework</a>
+</li>
+<li><a href="execution.html"><span>16</span>Execution from quote to fill</a>
+</li>
+<li><a href="sizing.html"><span>17</span>Position sizing and portfolio risk</a>
+</li>
+<li><a href="lifecycle.html"><span>18</span>Lifecycle management, rolling, and assignment</a>
+</li>
+<li><a href="workflow.html" aria-current="page"><span>19</span>Using live chain data in practice</a>
+</li>
+</ul>
+</nav></details></aside>
+<article class="chapter-text">
+<div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
+Chain</a>
+<a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
+PDF · 1.01 MB</a>
+</div>
+<p class="chapter-label">Chapter 19 <span> / </span> From analysis to orders</p>
+<h1 id="ch:workflow">Using live chain data in practice</h1>
+<p>The preceding eighteen chapters introduced every building block in isolation: chain hygiene,
+bid/ask cashflows, IV bands, surface geometry, Greeks, thirty-one strategy templates and variants,
+selection matrices, MLEG limit walking, CVaR/Kelly sizing, and expiration controls. This closing
+chapter presents a tool-agnostic eight-stage desk procedure that runs from raw market data to
+filled, monitored positions. You can follow this routine in a Python script, a spreadsheet, or an
+integrated interface such as the Gauss World Trader Options Desk. Specifically, the Options Desk
+enforces filtered chain loading with quote timestamps, surface and realized-volatility diagnostics,
+executable natural-versus-mid pricing (with payoff curves, breakevens, and lognormal EV), per-leg
+liquidity warnings (wide spreads, zero bids, stale timestamps, thin displayed size), stock-position
+verification for stock-backed option tickets, tick-increment checks, and an explicit PAPER/LIVE
+confirmation ticket; on non-OPRA indicative feeds it displays a persistent 15-minute-delay warning
+and requires an extra delayed-quote acknowledgment before submission, whereas a strict production
+desk enforces a hard real-time OPRA gate as described in Stage 1 below.</p>
+<h2 id="the-eight-stage-live-trading-routine">The eight-stage live trading routine</h2>
+<figure class="book-figure" id="fig:workflow">
+<svg viewBox="0 0 420 279" width="100%" role="img"
+aria-labelledby="fig:workflow-title fig:workflow-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="fig:workflow-title">Eight-stage option workflow</title>
+<desc id="fig:workflow-desc">1. Ingest &amp; verify chain → 2. Filter liquid admissible rows → 3.
+Compute IV surface &amp; Greeks → 4. Forecast &amp; select structure → 5. Price legs at bid/ask
+&amp; EV → 6. Size via risk &amp; portfolio limits → 7. Route MLEG limit walk → 8. Monitor, log
+&amp; manage exit</desc>
+<defs><marker id="flow-arrow" viewBox="0 0 8 8" refX="7" refY="4"
+markerWidth="5" markerHeight="5" orient="auto">
+<path d="M0,0 8,4 0,8z" fill="#237f80"/></marker></defs>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<rect x="10" y="4" width="178" height="53" rx="5" fill="#eaf3f2" stroke="#237f80"/>
+<text x="99" y="26" text-anchor="middle" font-size="15">1. Ingest &amp;</text>
+<text x="99" y="44" text-anchor="middle" font-size="15">verify chain</text>
+<rect x="231" y="4" width="178" height="53" rx="5" fill="#eaf3f2" stroke="#237f80"/>
+<text x="320" y="26" text-anchor="middle" font-size="15">2. Filter liquid</text>
+<text x="320" y="44" text-anchor="middle" font-size="15">admissible rows</text>
+<rect x="231" y="77" width="178" height="53" rx="5" fill="#eaf3f2" stroke="#237f80"/>
+<text x="320" y="99" text-anchor="middle" font-size="15">3. Compute IV</text>
+<text x="320" y="117" text-anchor="middle" font-size="15">surface &amp; Greeks</text>
+<rect x="10" y="77" width="178" height="53" rx="5" fill="#eaf3f2" stroke="#237f80"/>
+<text x="99" y="99" text-anchor="middle" font-size="15">4. Forecast &amp;</text>
+<text x="99" y="117" text-anchor="middle" font-size="15">select structure</text>
+<rect x="10" y="150" width="178" height="53" rx="5" fill="#eaf3f2" stroke="#237f80"/>
+<text x="99" y="172" text-anchor="middle" font-size="15">5. Price legs at</text>
+<text x="99" y="190" text-anchor="middle" font-size="15">bid/ask &amp; EV</text>
+<rect x="231" y="150" width="178" height="53" rx="5" fill="#eaf3f2" stroke="#237f80"/>
+<text x="320" y="172" text-anchor="middle" font-size="15">6. Size via risk</text>
+<text x="320" y="190" text-anchor="middle" font-size="15">&amp; portfolio limits</text>
+<rect x="231" y="223" width="178" height="53" rx="5" fill="#eaf3f2" stroke="#237f80"/>
+<text x="320" y="245" text-anchor="middle" font-size="15">7. Route MLEG</text>
+<text x="320" y="263" text-anchor="middle" font-size="15">limit walk</text>
+<rect x="10" y="223" width="178" height="53" rx="5" fill="#eaf3f2" stroke="#237f80"/>
+<text x="99" y="245" text-anchor="middle" font-size="15">8. Monitor, log</text>
+<text x="99" y="263" text-anchor="middle" font-size="15">&amp; manage exit</text>
+<path d="M188,30H228" stroke="#237f80" stroke-width="2" marker-end="url(#flow-arrow)"/>
+<path d="M320,57V74" stroke="#237f80" stroke-width="2" marker-end="url(#flow-arrow)"/>
+<path d="M231,103H191" stroke="#237f80" stroke-width="2" marker-end="url(#flow-arrow)"/>
+<path d="M99,130V147" stroke="#237f80" stroke-width="2" marker-end="url(#flow-arrow)"/>
+<path d="M188,176H228" stroke="#237f80" stroke-width="2" marker-end="url(#flow-arrow)"/>
+<path d="M320,203V220" stroke="#237f80" stroke-width="2" marker-end="url(#flow-arrow)"/>
+<path d="M231,249H191" stroke="#237f80" stroke-width="2" marker-end="url(#flow-arrow)"/>
+</g></svg>
+<figcaption>End-to-end chain-driven option workflow. Any stage can reject the candidate and
+terminate in “no trade” before capital is committed.</figcaption>
+</figure>
+<p>Figure <a href="#fig:workflow">19.1</a> maps the full loop. Walk through each stage sequentially
+with zero shortcuts:</p>
+<p><strong class="cue">Stage 1: Ingest and verify the live chain</strong> Pull the synchronized
+underlying equity quote (<span class="math inline">S_b, S_a</span>, timestamp) from a real-time
+consolidated stock feed alongside the listed option chain from an entitled real-time OPRA feed (even
+when one vendor supplies both streams). Verify feed tiers, contract metadata (standard <span
+class="math inline">M=100</span> deliverable, exercise style, AM vs PM settlement), and clock
+alignment across all rows. Run automated parity, monotonicity, and calendar checks (Chapter <a
+href="chain.html#ch:chain">1</a>); abort immediately if the snapshot is stale or internally
+inconsistent.</p>
+<p><strong class="cue">Stage 2: Screen admissible contracts</strong> Slice the chain to your target
+DTE window (e.g., 20–45 DTE for standard trades, 5–15 DTE for events) and moneyness band (<span
+class="math inline">K/S_0 \in [0.85, 1.15]</span>, widened explicitly for tail hedges). Filter out
+zero-bid contracts, relative spreads above <span class="math inline">s_{\max}</span> (10% baseline,
+5% ATM), and rows failing baseline OI/volume or displayed-size minimums.</p>
+<p><strong class="cue">Stage 3: Build surface diagnostics and Greeks</strong> Invert every surviving
+bid and ask independently to construct executable IV bands <span class="math inline">[\sigma_{\rm
+bid}, \sigma_{\rm ask}]</span> (Chapter <a href="surface.html#ch:surface">3</a>). Extract
+constant-maturity 30-day ATM IV, trailing 252-day IV percentile and IV rank, realized volatility
+over the matching horizon, 25-delta risk reversal (<span class="math
+inline">\mathrm{RR}_{25}</span>), and front-to-back implied forward volatility <span class="math
+inline">\sigma_{\rm fwd}</span> (plus implied event jump <span class="math inline">\sigma_{\rm
+jump}</span> if an announcement sits inside <span class="math inline">T_1</span>). Compute
+standardized per-contract Greeks (<span class="math inline">\Delta, \Gamma, \Theta_{\rm day},
+\nu_{\rm pt}</span>).</p>
+<p><strong class="cue">Stage 4: Match forecast and surface to candidate structures</strong> Combine
+your physical return forecast—whether from a statistical model such as a Gaussian Process <span
+class="math inline">(\mu, s)</span>, a bimodal event mixture, or a structured discretionary
+range—with the IV regime and event calendar using Tables <a
+href="selection.html#tab:sel-matrix">15.1</a> and <a href="selection.html#tab:sel-events">15.2</a>.
+Nominate two to three candidate structures (including at least one defined-risk benchmark) and map
+forecast quantiles or delta targets to liquid listed strikes.</p>
+<p><strong class="cue">Stage 5: Price packages at natural bid/ask and verify EV</strong> For every
+candidate package, compute exact midpoint cashflow <span class="math inline">B_{\rm mid}</span>,
+natural executable cashflow <span class="math inline">B_{\rm exec}</span>, and total dollar spread
+drag. For single-expiry candidates, compute exact strike-knot breakevens, bounded extrema (checking
+<span class="math inline">S_T = 0</span> and right-tail slope <span class="math
+inline">\alpha_+</span>), and expected profit <span class="math inline">\mathbb{E}[\Pi]</span> via
+<a href="cashflows.html#eq:ev">(2.4)</a>–<a href="cashflows.html#eq:lognormal-V">(2.5)</a>; for
+cross-expiry calendars and diagonals, mark the surviving back leg at front expiry <span class="math
+inline">T_1</span>, find numerical roots, and average residual value over your joint spot/IV
+forecast (Chapter <a href="relative.html#ch:relative">11</a>); for stateful multi-cycle strategies
+such as the wheel, condition on the trading path (Chapter <a href="decay.html#ch:decay">7</a>).
+Reject any candidate whose natural expected profit fails to clear fees, planned exit friction, and
+your forecast error reserve <span class="math inline">e_{\min}</span>, or whose spread drag exceeds
+25–35% of midpoint edge.</p>
+<p><strong class="cue">Stage 6: Size and verify portfolio risk limits</strong> For defined-risk
+(finite maximum-loss) structures, compute the contract limit from the max-loss budget <span
+class="math inline">f_{\rm loss}\,E / |\Pi_{\min}|</span> and cross-check against quarter-Kelly
+(Chapter <a href="sizing.html#ch:sizing">17</a>). For undefined-risk structures such as uncovered
+short calls or short strangles—where unbounded loss under a full-support lognormal model implies a
+nonzero probability of nonpositive wealth at every positive fixed Kelly fraction—size strictly via
+stressed scenario loss and <span class="math inline">\mathrm{CVaR}_{0.95}</span> budgeting rather
+than max-loss-normalized Kelly. Add the proposed trade’s Greeks to your current book and verify that
+post-trade beta-weighted delta (<span class="math inline">\Delta_{\rm SPY}</span>), time-weighted
+vega, sector concentration, and the <span class="math inline">(-15\%, +15\text{ IV})</span> and
+<span class="math inline">(-20\%, +15\text{ IV})</span> stress-grid cells stay inside hard desk
+limits. Also verify that required contract size fits within displayed top-of-book depth <span
+class="math inline">Q_b, Q_a</span> on every leg.</p>
+<p><strong class="cue">Stage 7: Route an MLEG limit order and walk patiently</strong> Record arrival
+benchmarks (<span class="math inline">S_0</span>, leg bids/asks, package midpoint <span class="math
+inline">m_0</span>, natural <span class="math inline">e_0</span>, and walk-away reservation price
+<span class="math inline">p_{\rm res}</span>). Submit an atomic MLEG net-price limit order starting
+at <span class="math inline">m_0</span>, wait 15–45 seconds per step, and walk incrementally toward
+natural without ever crossing <span class="math inline">p_{\rm res}</span> (Chapter <a
+href="execution.html#ch:exec">16</a>). Avoid routine entries during the noisy 09:30–09:45 ET opening
+window.</p>
+<p><strong class="cue">Stage 8: Monitor, manage lifecycle, and audit execution</strong> Once filled,
+log execution telemetry (fill price, effective spread, price-improvement capture rate, forecast
+parameters at entry, and thesis axis). Attach mechanical exit triggers: profit targets (50% credit
+on short spreads), time stops (21 DTE review), ex-dividend alerts on short calls, and mandatory
+pre-expiration closing before pin risk arrives (Chapter <a
+href="lifecycle.html#ch:life">18</a>).</p>
+<h2 id="a-complete-worked-walk-through-from-our-chain">A complete worked walk-through from our
+chain</h2>
+<p>To see all eight stages operate together on one live decision, trace a concrete trade on a <span
+class="math inline">\$50{,}000</span> equity account using Tables <a
+href="chain.html#tab:chain30">1.2</a>–<a href="chain.html#tab:chain60">1.3</a> at <span class="math
+inline">S_0 = 100.00</span>:</p>
+<ol>
+<li>
+<p><strong>Chain check:</strong> Real-time OPRA snapshot verified; timestamps aligned within 0.4
+seconds; standard 100-share American equity options; no dividend inside 30 days; put–call parity
+holds at every strike (<span class="math inline">C_b - P_a \le S_0 - K \le C_a - P_b</span>); total
+variance increases from <span class="math inline">0.01450</span> (30 DTE) to <span class="math
+inline">0.02374</span> (60 DTE).</p>
+</li>
+<li>
+<p><strong>Screen:</strong> Target 30 DTE slice, <span class="math inline">K \in [85, 115]</span>.
+Strikes 90 through 110 all show positive bids and relative spreads under 10% (ATM 100 calls/puts at
+2.50%, 90 put at 8.39%, 110 call at 9.38%). Strikes 80 put (44.44%) and 120 call (66.67%) are
+flagged as high-friction wings.</p>
+</li>
+<li>
+<p><strong>Surface:</strong> 30-day ATM IV is 42.00% (IV band <span class="math inline">[41.47\%,
+42.52\%]</span>), trailing 252-day IV percentile is 76%, 25-delta risk reversal (linearly
+interpolated in delta space) is <span class="math inline">-4.91</span> pts (steep downside skew),
+and 30/60 term structure is inverted (42.00% vs 38.00%, implied forward IV 33.53%). No earnings fall
+in the next 30 days (front IV is elevated from recent macro turbulence rather than a pending company
+release).</p>
+</li>
+<li>
+<p><strong>Forecast &amp; candidates:</strong> Your statistical model forecasts a mildly bullish,
+normalizing 30-day distribution <span class="math inline">(\mu = 0.03, s = 0.09</span>, annualized
+vol <span class="math inline">31.4\% \ll 42.0\%</span> IV). Table <a
+href="selection.html#tab:sel-matrix">15.1</a> (mild bullish + high IV) nominates a 100/90 bull put
+spread and a 95 cash-secured put, plus a 100/110 bull call spread as a debit contrast.</p>
+</li>
+<li>
+<p><strong>Bid/ask pricing &amp; EV:</strong>
+</p>
+<ul>
+<li>
+<p><em>Bull put 100/90:</em> executable credit <span class="math inline">\$3.25</span> (mid <span
+class="math inline">\$3.37</span>, spread drag <span class="math inline">\$12</span>), max loss
+<span class="math inline">-\$675</span>, BE <span class="math inline">\$96.75</span>, <span
+class="math inline">\mathbb{E}[\Pi] = +\$129.96</span>, drag/mid-edge <span class="math inline">=
+8.5\%</span>.</p>
+</li>
+<li>
+<p><em>Bull call 100/110:</em> executable debit <span class="math inline">\$3.64</span>, max loss
+<span class="math inline">-\$364</span>, BE <span class="math inline">\$103.64</span>, <span
+class="math inline">\mathbb{E}[\Pi] = +\$58.48</span>, drag/mid-edge <span class="math inline">=
+17.0\%</span>.</p>
+</li>
+<li>
+<p><em>CSP 95:</em> executable credit <span class="math inline">\$2.70</span>, max loss <span
+class="math inline">-\$9{,}230</span>, requires <span class="math inline">\$9{,}500</span> cash
+collateral, <span class="math inline">\mathbb{E}[\Pi] = +\$188.09</span> (<span class="math
+inline">1.98\%</span> expected return on collateral, versus <span class="math inline">19.3\%</span>
+expected return on max risk for the 100/90 bull put).</p>
+</li>
+</ul>
+<p>The 100/90 bull put spread wins on capital efficiency, vega alignment (<span class="math
+inline">\nu = -\$3.66</span>/pt), and executable edge after friction (well above reserve <span
+class="math inline">e_{\min} = \$0.25</span>/share).</p>
+</li>
+<li>
+<p><strong>Sizing &amp; book check:</strong> At a 3% defined max-loss cap on <span class="math
+inline">\$50{,}000</span> (<span class="math inline">L_{\max} = \$1{,}500</span>), <span class="math
+inline">\lfloor 1{,}500 / 675 \rfloor = 2</span> spreads (total max loss <span class="math
+inline">\$1{,}350</span>, initial credit <span class="math inline">\$650</span> natural, <span
+class="math inline">\Delta = +57.4</span> sh, <span class="math inline">\Theta = +\$4.34</span>/day,
+<span class="math inline">\nu = -\$7.32</span>/pt). Portfolio beta-weighted delta and stressed <span
+class="math inline">(-15\%, +15\text{ IV})</span> drawdown remain inside desk caps.</p>
+</li>
+<li>
+<p><strong>Execution:</strong> Submit a 2-lot MLEG credit limit order to sell 100P / buy 90P
+starting at arrival midpoint <span class="math inline">\$3.37</span>. After 30 seconds without a
+fill, walk two penny ticks to <span class="math inline">\$3.35</span>, then three ticks to <span
+class="math inline">\$3.32</span>, receiving a fill at <span class="math inline">\$3.32</span>
+(<span class="math inline">\$0.07</span>/share improvement over natural, capturing <span class="math
+inline">58\%</span> of the half-spread; hard walk-away floor was <span class="math
+inline">\$3.25</span>).</p>
+</li>
+<li>
+<p><strong>Management &amp; journal:</strong> Log arrival mid <span class="math
+inline">\$3.37</span>, natural <span class="math inline">\$3.25</span>, fill <span class="math
+inline">\$3.32</span>, and forecast <span class="math inline">(\mu=0.03, s=0.09)</span>. Place a
+resting profit-take target at 50% of credit (debit close at <span class="math inline">\$1.66</span>)
+and set a calendar alert for 14 DTE (and 10:00 ET on expiration morning if still open).</p>
+</li>
+</ol>
+<h2 id="closing-the-feedback-loop-the-post-trade-journal">Closing the feedback loop: the post-trade
+journal</h2>
+<p>A chain-driven discipline improves only when you separate <em>forecast error</em> from
+<em>execution error</em>. After every closed trade, audit three lines:</p>
+<ol>
+<li>
+<p><strong>Forecast calibration:</strong> over at least 30–50 independent horizons, track Brier
+scores on <span class="math inline">p_{\uparrow}</span> and empirical coverage of your <span
+class="math inline">[q_{0.10}, q_{0.90}]</span> intervals.</p>
+</li>
+<li>
+<p><strong>Execution quality:</strong> compare realized fills against arrival mids and natural
+quotes by structure complexity, updating your slippage budget quarterly.</p>
+</li>
+<li>
+<p><strong>Rule compliance:</strong> distinguish genuine market variance inside your risk budget
+from process breaks—pin risk, missed ex-dividends, or calm-vol sizing on undefined-risk short
+options.</p>
+</li>
+</ol>
+<p>When every trade begins with verified quotes, clears a bid/ask-aware EV hurdle, respects stressed
+tail risk, and closes before expiration mechanics dominate, options become precise, auditable
+instruments for expressing the exact view you hold—and nothing more.</p>
+<nav class="page-turns" aria-label="Chapter navigation"><a
+href="lifecycle.html"><small>Previous</small>Lifecycle management, rolling, and assignment</a>
+<a href="formulas.html"><small>Next</small>Reference formulas</a>
+</nav>
+<div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.01 MB</a>
+</div>
+</article>
+</div>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="wordmark" href="../index.html"><img alt="" height="52" src="../assets/gauss-mark.png"
+width="52"/>
+<span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<p>Research. Validate. Execute.</p>
+<nav aria-label="Footer">
+<a href="../book.html">Book</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">
+Documentation</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+</nav>
+</div>
+<div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+<p>For research and education. Trading involves risk.
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the
+disclaimer.</a>
+</p>
+</div>
+</footer>
+</body>
+</html>

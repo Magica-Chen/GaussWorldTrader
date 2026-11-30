@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183448">
+<title>Reading the option chain · Option Strategies from the Chain</title>
+<meta name="description" content="Reading the option chain. Executable prices, volatility and risk.
+A practical guide by Zexun Chen.">
+<link rel="icon" href="../assets/gauss-mark.png" type="image/png">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../menu.js"></script>
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../book.js"></script>
+</head>
+<body class="book-reader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap nav-row">
+<a aria-label="Gauss World Trader home" class="wordmark" href="../index.html"><img alt=""
+height="52" src="../assets/gauss-mark.png" width="52"/><span><b>Gauss</b><small>WORLD
+TRADER</small></span></a>
+<button aria-controls="navigation" aria-expanded="false" class="menu-button">Menu</button>
+<nav aria-label="Main navigation" id="navigation">
+<a href="../index.html#workspace">Workspace</a>
+<a href="../index.html#workflow">Workflow</a>
+<a href="../index.html#strategies">Strategies</a>
+<a aria-current="location" href="../book.html">Book</a>
+<a class="repo-link" href="https://github.com/Magica-Chen/GaussWorldTrader">View on GitHub <span
+aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="reader-grid wrap">
+<aside class="reader-rail"><details class="reader-contents" open>
+<summary>Contents</summary>
+<nav aria-label="Book contents">
+<a class="contents-home" href="../book.html#contents">Full table of contents</a>
+<p>In this chapter</p>
+<ul class="section-links">
+<li><a href="#identify-the-obligation">Identify the obligation</a>
+</li>
+<li><a href="#read-the-clocks-and-know-the-feed">Read the clocks and know the feed</a>
+</li>
+<li><a href="#fields-liquidity-and-admissible-rows">Fields, liquidity, and admissible rows</a>
+</li>
+<li><a href="#sec:quotes">One illustrative market</a>
+</li>
+<li><a href="#chain-hygiene-checks-before-pricing">Chain hygiene checks before pricing</a>
+</li>
+</ul>
+<p>Market mechanics from the chain</p>
+<ul class="chapter-links">
+<li><a href="chain.html" aria-current="page"><span>1</span>Reading the option chain</a>
+</li>
+<li><a href="cashflows.html"><span>2</span>Executable prices and forecast cashflows</a>
+</li>
+<li><a href="surface.html"><span>3</span>Reading volatility across strikes and dates</a>
+</li>
+<li><a href="greeks.html"><span>4</span>Greeks as decisions</a>
+</li>
+</ul>
+</nav></details></aside>
+<article class="chapter-text">
+<div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
+Chain</a>
+<a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
+PDF · 1.01 MB</a>
+</div>
+<p class="chapter-label">Chapter 1 <span> / </span> Market mechanics from the chain</p>
+<h1 id="ch:chain">Reading the option chain</h1>
+<p>An option chain looks like a single pricing table, yet it is really a collection of distinct,
+intermittently active markets stacked by strike and expiration. A bright number beside a strike may
+be a last trade printed three hours ago, a fresh offer for a single contract, or a synthetic mark
+interpolated by a data vendor. Only a live, firm quote on the side you intend to cross tells you
+what the market will actually accept right now. Before comparing two rows, calculating implied
+volatility, or assembling a multi-leg spread, you must recover three facts for every contract: what
+obligation it defines, which clock stamped its quote, and how much liquidity sits on the screen.</p>
+<h2 id="identify-the-obligation">Identify the obligation</h2>
+<p>Every listed US equity or index option is addressed by a standardized OCC series key that encodes
+four fields: the option root, the expiration date in <code>YYMMDD</code> format, the contract type
+(<code>C</code> for call or <code>P</code> for put), and the strike price multiplied by
+1<span>,</span>000 and zero-padded to eight digits. For instance, the 21-character identifier
+<code>XYZ   270115C00105000</code> denotes root <code>XYZ</code> padded to six characters, expiring
+15 January 2027, a call with strike $105.000. Many brokerage APIs strip the spaces and present
+<code>XYZ270115C00105000</code>, while some terminals display human-readable dates and decimal
+strikes. Always normalize incoming symbols to a canonical key before joining quotes, positions, and
+fills.</p>
+<p>The symbol string alone does not specify the full legal obligation. Contract metadata governed by
+the Options Clearing Corporation specifies five operational attributes that change both pricing and
+risk <span class="cite">[<a href="bibliography.html#ref-occ">11</a>]</span>:</p>
+<ol>
+<li>
+<p><strong>Multiplier and deliverable.</strong> Standard US equity options carry a multiplier of
+<span class="math inline">M = 100</span> shares of the underlying common stock. Corporate
+actions—reverse splits, special cash dividends, spin-offs, or mergers—produce <em>adjusted</em>
+(non-standard) series whose deliverable may be an odd share count, a basket of two equities, or
+shares plus cash. Adjusted contracts often trade with wide spreads and carry roots such as
+<code>XYZ1</code>. Pairing a standard option with an adjusted option in a spread leaves the supposed
+hedge mismatched.</p>
+</li>
+<li>
+<p><strong>Exercise style.</strong> US single-stock and ETF options are almost universally
+American-style, meaning the long holder may exercise on any business day up to expiration. Most
+broad-based index options (such as SPX or NDX) are European-style and can be exercised only at
+expiration. American exercise creates early-assignment risk on short calls ahead of ex-dividend
+dates and on deep in-the-money short puts when interest rates are elevated.</p>
+</li>
+<li>
+<p><strong>Settlement method.</strong> Equity and ETF options settle physically: exercising a call
+buys 100 shares at <span class="math inline">K</span>, and being assigned on a short put forces the
+purchase of 100 shares at <span class="math inline">K</span>. Index options typically settle in cash
+for <span class="math inline">M</span> times the intrinsic difference against an official settlement
+index value, eliminating share-delivery and pin-assignment obligations.</p>
+</li>
+<li>
+<p><strong>Settlement timing (AM versus PM).</strong> Standard monthly index options are frequently
+AM-settled: trading stops on Thursday afternoon, yet the settlement price is computed from Friday
+morning opening prints of the constituent stocks. Overnight gap risk between the close of option
+trading and the morning settlement print can turn an apparently safe short strike into a sudden
+loss. Equity options and weekly PM-settled index contracts settle against the closing print on
+expiration day, though post-close contrary exercise instructions can still arrive after 16:00
+Eastern time.</p>
+</li>
+<li>
+<p><strong>Last trading time and tick increment.</strong> Many ETF options trade until 16:15 Eastern
+while single-stock options close at 16:00. Minimum price increments follow the Penny Interval
+Program: liquid classes quote in $0.01 increments (often below $3.00 or at all prices in designated
+classes), whereas non-penny classes jump to $0.05 below $3.00 and $0.10 at $3.00 and above. On a
+non-penny $1.20 option, even a single $0.05 tick enforces a 4.17% full bid/ask spread (about 2.08%
+half-spread), and a two-tick $0.10 spread widens that friction to 8.33%.</p>
+</li>
+</ol>
+<p>Store these metadata fields beside every quote record. A screen that groups contracts solely by
+Friday’s calendar date can silently combine an AM-settled index contract, a PM-settled weekly, and a
+non-standard adjusted series in one table.</p>
+<h2 id="read-the-clocks-and-know-the-feed">Read the clocks and know the feed</h2>
+<p>A quote without a timestamp is an anecdote. In a live pipeline, record three clocks on
+synchronized hosts: the exchange or SIP event timestamp (when the quote was generated), the local
+receipt timestamp (when your process ingested it), and the decision timestamp (when the pricing or
+order-routing check ran). The refresh timer in a graphical dashboard tells you only when the screen
+repainted, not when the exchange last updated the contract.</p>
+<p>Cross-leg clock skew is a quiet source of phantom arbitrage and bad fills. Chains fetched via
+paginated REST calls or throttled snapshots can capture the 100 call before a fifty-cent jump in the
+underlying and the 105 call after it. Before evaluating a multi-leg spread, compare the oldest quote
+timestamp among the candidate legs against the latest underlying quote timestamp. Reject the
+candidate package—or force a fresh snapshot—if the underlying moved materially since the oldest leg
+updated or if any leg exceeds a maximum quote-age threshold (for example, 2–5 seconds for active
+equity options during regular hours). After a websocket disconnect, discard cached top-of-book
+state, rebuild from a fresh full snapshot, and apply only updates whose sequence numbers follow that
+snapshot.</p>
+<p>Equally important is knowing which market data feed produced the numbers. Table <a
+href="#tab:feeds">1.1</a> summarizes the practical operational boundary between entitled real-time
+feeds and delayed or indicative feeds <span class="cite">[<a
+href="bibliography.html#ref-feed">1</a>, <a href="bibliography.html#ref-quotes">3</a>]</span>.</p>
+<div aria-labelledby="tab:feeds-caption" class="table-scroll" id="tab:feeds" role="region"
+tabindex="0">
+<table>
+<caption id="tab:feeds-caption">Table 1.1. Operational boundaries across option data feeds. Always
+tag every chain snapshot with the feed identifier actually returned by the provider.</caption>
+<thead>
+<tr>
+<th scope="col">Feed tier</th>
+<th scope="col">Data characteristics</th>
+<th scope="col">Safe operational uses</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Real-time OPRA (subscribed)</td>
+<td>Consolidated US options NBBO (bid, ask, bid/ask size, exchange codes) and live trades at
+millisecond latency.</td>
+<td>Live pricing, spread/microprice checks, IV band calculation, limit-order placement, and intraday
+repricing.</td>
+</tr>
+<tr>
+<td>Delayed OPRA (<span class="math inline">\sim</span>15 min)</td>
+<td>Authentic historical NBBO and prints delayed by roughly fifteen minutes; clocks lag live spot
+unless spot is delayed identically.</td>
+<td>Strategy research, historical calibration, educational walkthroughs, and post-trade review using
+matched timestamps.</td>
+</tr>
+<tr>
+<td>Indicative / vendor-derived</td>
+<td>Synthesized or modified quotes (for example, broker indicative tiers that adjust quotes and
+delay prints by fifteen minutes <span class="cite">[<a
+href="bibliography.html#ref-feed">1</a>]</span>).</td>
+<td>Pipeline smoke testing, UI prototyping, and coarse chain discovery; <em>never</em> live
+limit-order pricing or edge gating.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Mixing a real-time stock feed with a fifteen-minute delayed option chain is one of the most
+common engineering mistakes in retail trading scripts. Because the stock has moved while the option
+quotes remain frozen fifteen minutes in the past, every out-of-the-money call can appear massively
+mispriced on a rally and every put can appear free on a sell-off. Guard against this by enforcing a
+hard feed-tier check in code: refuse to submit or reprice live orders unless both the underlying and
+every option leg come from real-time entitled feeds with aligned timestamps.</p>
+<h2 id="fields-liquidity-and-admissible-rows">Fields, liquidity, and admissible rows</h2>
+<p>A raw option chain row contains both <em>executable</em> fields and <em>contextual</em> fields.
+Executable fields are the current national best bid (<span class="math inline">b</span>), national
+best ask (<span class="math inline">a</span>), bid size (<span class="math inline">Q_b</span>), and
+ask size (<span class="math inline">Q_a</span>). Contextual fields are the last trade price, session
+volume, yesterday’s open interest (OI), and vendor-computed Greeks or implied volatility. Never
+substitute the last trade price for a quote: in quiet strikes, the last print may be days old and
+can sit entirely outside the current bid/ask bracket.</p>
+<p>Each liquidity metric answers a different question:</p>
+<ul>
+<li>
+<p><strong>Displayed size (<span class="math inline">Q_b, Q_a</span>)</strong> counts firm contracts
+quoted right now on the bid and offer. It is the only number that speaks directly to immediate fill
+capacity, and even displayed size can vanish in microseconds if spot ticks before your order
+arrives.</p>
+</li>
+<li>
+<p><strong>Open interest (OI)</strong> counts total contracts outstanding across the clearing house
+as of the prior day’s close. High OI indicates historical participation, not current tightness: a
+deep-in-the-money strike can hold 5<span>,</span>000 contracts of open interest and still display a
+$0.00 bid or a $0.60 spread.</p>
+</li>
+<li>
+<p><strong>Session volume</strong> counts contracts traded since today’s open, combining opening and
+closing orders. Volume is structurally low in the first fifteen minutes of the session and rises
+monotonically toward the close, so a static volume floor should be scaled by elapsed session time or
+paired with a spread threshold.</p>
+</li>
+<li>
+<p><strong>Relative bid/ask spread</strong> <span class="math inline">(a-b)/m</span>, where <span
+class="math inline">m=(a+b)/2</span>, measures percentage friction. On cheap wings, even a narrow
+dollar spread represents an enormous percentage tax, so check both dollar width <span class="math
+inline">(a-b)</span> and relative width <span class="math inline">(a-b)/m</span>.</p>
+</li>
+</ul>
+<p>Before running any strategy scanner over a live chain, apply a deterministic admission filter so
+illiquid contracts never reach the ranking stage. A practical baseline filter for a 20–45 DTE
+single-stock scan proceeds in five steps:</p>
+<ol>
+<li>
+<p><strong>Contract hygiene:</strong> retain only standard deliverables (<span class="math
+inline">M=100</span>, unadjusted root, matching settlement style).</p>
+</li>
+<li>
+<p><strong>DTE window:</strong> keep expirations inside the strategy’s target horizon (e.g., 20–45
+calendar days for monthly income or directional spreads, 5–15 days for pure event structures).</p>
+</li>
+<li>
+<p><strong>Moneyness window:</strong> restrict <span class="math inline">K/S_0</span> to <span
+class="math inline">[0.85, 1.15]</span> (or delta magnitude <span class="math inline">|\Delta| \in
+[0.10, 0.90]</span>) so deep wings with noisy IVs do not distort surface fits. When a tail hedge
+intentionally reaches outside this window, widen the filter explicitly and budget its wider spread
+cost.</p>
+</li>
+<li>
+<p><strong>Two-sided market and spread cap:</strong> require <span class="math inline">b &gt;
+0</span>, <span class="math inline">a &gt; b</span>, and <span class="math inline">(a-b)/m \le
+0.10</span> (tightening to <span class="math inline">\le 0.05</span> for high-frequency or multi-leg
+structures, or checking dollar width <span class="math inline">\le \$0.15</span> for sub-$1.00
+protective wings).</p>
+</li>
+<li>
+<p><strong>Activity and size check:</strong> require baseline participation (for example, prior
+<span class="math inline">\text{OI} \ge 100</span> and session volume <span class="math inline">\ge
+10</span>, adjusted early in the day) and verify that your required contract count on every
+leg—including multiplied legs in ratio spreads or butterflies—fits comfortably within displayed size
+<span class="math inline">Q_b</span> or <span class="math inline">Q_a</span>.</p>
+</li>
+</ol>
+<p>Treat numerical floors such as 10% spread, 100 OI, and 10 volume as research starting points
+rather than universal constants. Liquid index ETFs routinely quote one-cent spreads (<span
+class="math inline">&lt;1\%</span> of mid), whereas mid-cap single stocks may rarely dip below 4–6%.
+Calibrate screening limits against the historical quote distribution of the names you actually
+trade.</p>
+<h2 id="sec:quotes">One illustrative market</h2>
+<p>Every numeric example and payoff diagram in this book draws from a single, internally consistent
+illustrative option chain so that strategies can be compared directly on equal footing. All prices
+are hypothetical and constructed purely for worked calculation.</p>
+<p>Spot is <span class="math inline">S_0 = 100.00</span>. Both expiration slices share one
+synchronized clock, zero risk-free rate (<span class="math inline">r=0</span>), zero dividends
+(<span class="math inline">q=0</span>), and standard 100-share contracts (<span class="math
+inline">M=100</span>). The front expiration has <span class="math inline">30</span> calendar days
+remaining (<span class="math inline">T_1 = 30/365 \approx 0.08219</span> years) and the back
+expiration has <span class="math inline">60</span> calendar days remaining (<span class="math
+inline">T_2 = 60/365 \approx 0.16438</span> years). Midpoint prices equal exact Black–Scholes
+European values computed from the stated strike implied volatility, rounded to the nearest cent,
+while delta and other Greeks use the unrounded model values. The front slice exhibits both downside
+equity skew (48.00% IV at the 80 strike falling linearly to 36.00% at the 120 strike) and
+term-structure backwardation (42.00% ATM front IV versus 38.00% ATM back IV, consistent with a
+scheduled near-term catalyst). Stock shares are assumed executable at $100.00 without commission,
+and every single-package example fits inside displayed size.</p>
+<div aria-labelledby="tab:chain30-caption" class="table-scroll" id="tab:chain30" role="region"
+tabindex="0">
+<table>
+<caption id="tab:chain30-caption">Table 1.2. Illustrative front-month option chain (30 DTE, <span
+class="math inline">S_0=100</span>, <span class="math inline">r=q=0</span>, <span class="math
+inline">M=100</span>). All prices are dollars per share.</caption>
+<thead>
+<tr>
+<th class="num" rowspan="2" scope="col"><span class="math inline">K</span>
+</th>
+<th class="center" colspan="3" scope="colgroup">Call</th>
+<th class="center" colspan="3" scope="colgroup">Put</th>
+<th class="num" rowspan="2" scope="col">IV (%)</th>
+<th class="center" colspan="2" scope="colgroup">Delta</th>
+</tr>
+<tr>
+<th class="num" scope="col">Bid</th>
+<th class="num" scope="col">Mid</th>
+<th class="num" scope="col">Ask</th>
+<th class="num" scope="col">Bid</th>
+<th class="num" scope="col">Mid</th>
+<th class="num" scope="col">Ask</th>
+<th class="num" scope="col">Call</th>
+<th class="num" scope="col">Put</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="num">80</td>
+<td class="num">20.21</td>
+<td class="num">20.27</td>
+<td class="num">20.33</td>
+<td class="num">0.21</td>
+<td class="num">0.27</td>
+<td class="num">0.33</td>
+<td class="num">48.00</td>
+<td class="num">0.95</td>
+<td class="num">-0.05</td>
+</tr>
+<tr>
+<td class="num">85</td>
+<td class="num">15.61</td>
+<td class="num">15.66</td>
+<td class="num">15.71</td>
+<td class="num">0.61</td>
+<td class="num">0.66</td>
+<td class="num">0.71</td>
+<td class="num">46.50</td>
+<td class="num">0.90</td>
+<td class="num">-0.10</td>
+</tr>
+<tr>
+<td class="num">90</td>
+<td class="num">11.37</td>
+<td class="num">11.43</td>
+<td class="num">11.49</td>
+<td class="num">1.37</td>
+<td class="num">1.43</td>
+<td class="num">1.49</td>
+<td class="num">45.00</td>
+<td class="num">0.81</td>
+<td class="num">-0.19</td>
+</tr>
+<tr>
+<td class="num">95</td>
+<td class="num">7.70</td>
+<td class="num">7.75</td>
+<td class="num">7.80</td>
+<td class="num">2.70</td>
+<td class="num">2.75</td>
+<td class="num">2.80</td>
+<td class="num">43.50</td>
+<td class="num">0.68</td>
+<td class="num">-0.32</td>
+</tr>
+<tr>
+<td class="num">100</td>
+<td class="num">4.74</td>
+<td class="num">4.80</td>
+<td class="num">4.86</td>
+<td class="num">4.74</td>
+<td class="num">4.80</td>
+<td class="num">4.86</td>
+<td class="num">42.00</td>
+<td class="num">0.52</td>
+<td class="num">-0.48</td>
+</tr>
+<tr>
+<td class="num">105</td>
+<td class="num">2.61</td>
+<td class="num">2.66</td>
+<td class="num">2.71</td>
+<td class="num">7.61</td>
+<td class="num">7.66</td>
+<td class="num">7.71</td>
+<td class="num">40.50</td>
+<td class="num">0.36</td>
+<td class="num">-0.64</td>
+</tr>
+<tr>
+<td class="num">110</td>
+<td class="num">1.22</td>
+<td class="num">1.28</td>
+<td class="num">1.34</td>
+<td class="num">11.22</td>
+<td class="num">11.28</td>
+<td class="num">11.34</td>
+<td class="num">39.00</td>
+<td class="num">0.21</td>
+<td class="num">-0.79</td>
+</tr>
+<tr>
+<td class="num">115</td>
+<td class="num">0.47</td>
+<td class="num">0.52</td>
+<td class="num">0.57</td>
+<td class="num">15.47</td>
+<td class="num">15.52</td>
+<td class="num">15.57</td>
+<td class="num">37.50</td>
+<td class="num">0.11</td>
+<td class="num">-0.89</td>
+</tr>
+<tr>
+<td class="num">120</td>
+<td class="num">0.12</td>
+<td class="num">0.18</td>
+<td class="num">0.24</td>
+<td class="num">20.12</td>
+<td class="num">20.18</td>
+<td class="num">20.24</td>
+<td class="num">36.00</td>
+<td class="num">0.04</td>
+<td class="num">-0.96</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div aria-labelledby="tab:chain60-caption" class="table-scroll" id="tab:chain60" role="region"
+tabindex="0">
+<table>
+<caption id="tab:chain60-caption">Table 1.3. Illustrative back-month option chain (60 DTE, <span
+class="math inline">S_0=100</span>, <span class="math inline">r=q=0</span>, <span class="math
+inline">M=100</span>). All prices are dollars per share.</caption>
+<thead>
+<tr>
+<th class="num" rowspan="2" scope="col"><span class="math inline">K</span>
+</th>
+<th class="center" colspan="3" scope="colgroup">Call</th>
+<th class="center" colspan="3" scope="colgroup">Put</th>
+<th class="num" rowspan="2" scope="col">IV (%)</th>
+<th class="center" colspan="2" scope="colgroup">Delta</th>
+</tr>
+<tr>
+<th class="num" scope="col">Bid</th>
+<th class="num" scope="col">Mid</th>
+<th class="num" scope="col">Ask</th>
+<th class="num" scope="col">Bid</th>
+<th class="num" scope="col">Mid</th>
+<th class="num" scope="col">Ask</th>
+<th class="num" scope="col">Call</th>
+<th class="num" scope="col">Put</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="num">80</td>
+<td class="num">20.68</td>
+<td class="num">20.74</td>
+<td class="num">20.80</td>
+<td class="num">0.68</td>
+<td class="num">0.74</td>
+<td class="num">0.80</td>
+<td class="num">43.00</td>
+<td class="num">0.91</td>
+<td class="num">-0.09</td>
+</tr>
+<tr>
+<td class="num">85</td>
+<td class="num">16.35</td>
+<td class="num">16.40</td>
+<td class="num">16.45</td>
+<td class="num">1.35</td>
+<td class="num">1.40</td>
+<td class="num">1.45</td>
+<td class="num">41.75</td>
+<td class="num">0.85</td>
+<td class="num">-0.15</td>
+</tr>
+<tr>
+<td class="num">90</td>
+<td class="num">12.39</td>
+<td class="num">12.45</td>
+<td class="num">12.51</td>
+<td class="num">2.39</td>
+<td class="num">2.45</td>
+<td class="num">2.51</td>
+<td class="num">40.50</td>
+<td class="num">0.77</td>
+<td class="num">-0.23</td>
+</tr>
+<tr>
+<td class="num">95</td>
+<td class="num">8.95</td>
+<td class="num">9.00</td>
+<td class="num">9.05</td>
+<td class="num">3.95</td>
+<td class="num">4.00</td>
+<td class="num">4.05</td>
+<td class="num">39.25</td>
+<td class="num">0.66</td>
+<td class="num">-0.34</td>
+</tr>
+<tr>
+<td class="num">100</td>
+<td class="num">6.08</td>
+<td class="num">6.14</td>
+<td class="num">6.20</td>
+<td class="num">6.08</td>
+<td class="num">6.14</td>
+<td class="num">6.20</td>
+<td class="num">38.00</td>
+<td class="num">0.53</td>
+<td class="num">-0.47</td>
+</tr>
+<tr>
+<td class="num">105</td>
+<td class="num">3.86</td>
+<td class="num">3.91</td>
+<td class="num">3.96</td>
+<td class="num">8.86</td>
+<td class="num">8.91</td>
+<td class="num">8.96</td>
+<td class="num">36.75</td>
+<td class="num">0.40</td>
+<td class="num">-0.60</td>
+</tr>
+<tr>
+<td class="num">110</td>
+<td class="num">2.24</td>
+<td class="num">2.30</td>
+<td class="num">2.36</td>
+<td class="num">12.24</td>
+<td class="num">12.30</td>
+<td class="num">12.36</td>
+<td class="num">35.50</td>
+<td class="num">0.28</td>
+<td class="num">-0.72</td>
+</tr>
+<tr>
+<td class="num">115</td>
+<td class="num">1.17</td>
+<td class="num">1.22</td>
+<td class="num">1.27</td>
+<td class="num">16.17</td>
+<td class="num">16.22</td>
+<td class="num">16.27</td>
+<td class="num">34.25</td>
+<td class="num">0.17</td>
+<td class="num">-0.83</td>
+</tr>
+<tr>
+<td class="num">120</td>
+<td class="num">0.52</td>
+<td class="num">0.58</td>
+<td class="num">0.64</td>
+<td class="num">20.52</td>
+<td class="num">20.58</td>
+<td class="num">20.64</td>
+<td class="num">33.00</td>
+<td class="num">0.10</td>
+<td class="num">-0.90</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="chain-hygiene-checks-before-pricing">Chain hygiene checks before pricing</h2>
+<p>Read across the 30-day <span class="math inline">K=105</span> row in Table <a
+href="#tab:chain30">1.2</a>. Buying the call at the offer costs $2.71, selling at the bid brings
+$2.61, and the midpoint is $2.66. Its ten-cent spread equals 3.76% of mid—easily inside a 10%
+liquidity screen. Now inspect the 120 call: its twelve-cent spread ($0.12 by $0.24, mid $0.18)
+consumes 66.67% of midpoint, and the 80 put ($0.21 by $0.33, mid $0.27) consumes 44.44%. Nearly
+identical dollar widths produce radically different fractional costs across the smile. Several
+catalogue examples in Part II deliberately include these 80 and 120 wings (such as the 80/90/110/120
+iron condor) so you can see exactly how wing friction eats into net credit.</p>
+<p>Before trusting any live chain for surface fitting or strategy selection, run four no-arbitrage
+integrity checks across the quotes:</p>
+<ol>
+<li>
+<p><strong>Put–call parity within the spread.</strong> At zero carry for European options, the
+synthetic forward <span class="math inline">C(K) - P(K)</span> matches spot less strike. On a live
+chain where the underlying itself trades at bid <span class="math inline">S_b</span> and ask <span
+class="math inline">S_a</span>, executable no-arbitrage requires the option and stock intervals to
+overlap: <span class="math display">C_b(K) - P_a(K) \le S_a - K
+\qquad\text{and}\qquad
+C_a(K) - P_b(K) \ge S_b - K.</span> With our illustrative chain’s explicitly frictionless shares
+(<span class="math inline">S_b = S_a = S_0 = 100</span>), this reduces to <span class="math
+inline">C_b(K) - P_a(K) \le S_0 - K \le C_a(K) - P_b(K)</span>. At the 30-day 90 strike in Table <a
+href="#tab:chain30">1.2</a>, <span class="math inline">C_b - P_a = 11.37 - 1.49 = 9.88</span> and
+<span class="math inline">C_a - P_b = 11.49 - 1.37 = 10.12</span>; the exact difference <span
+class="math inline">100 - 90 = 10.00</span> sits dead center inside <span class="math inline">[9.88,
+10.12]</span>. On a real chain, persistent parity violations point to a stale leg, an unmodeled
+dividend, a hard-to-borrow stock fee, or early exercise value in deep American puts.</p>
+</li>
+<li>
+<p><strong>Strike monotonicity.</strong> Call prices must be nonincreasing in strike and put prices
+must be nondecreasing in strike, with slopes bounded by 1 in magnitude: <span class="math inline">0
+\le C(K_1) - C(K_2) \le K_2 - K_1</span> for <span class="math inline">K_1 &lt; K_2</span>. (Strict
+monotonicity holds under the positive-volatility BSM model, while equality can appear on a discrete
+quoted grid.)</p>
+</li>
+<li>
+<p><strong>Butterfly convexity.</strong> For equally spaced strikes <span class="math inline">K_1
+&lt; K_2 &lt; K_3</span>, the long call butterfly midpoint <span class="math inline">C(K_1) -
+2C(K_2) + C(K_3)</span> must be non-negative; otherwise the implied risk-neutral density turns
+negative. Checking Table <a href="#tab:chain30">1.2</a> around <span class="math
+inline">K=100</span> gives <span class="math inline">7.75 - 2(4.80) + 2.66 = 0.81 &gt; 0</span>.</p>
+</li>
+<li>
+<p><strong>Calendar monotonicity.</strong> At zero carry, a longer-dated option at the same strike
+cannot be worth less than a shorter-dated option: <span class="math inline">C(K, T_2) \ge C(K,
+T_1)</span> and <span class="math inline">T_2\sigma_2^2(K) \ge T_1\sigma_1^2(K)</span>. Even though
+Table <a href="#tab:chain60">1.3</a> quotes lower annualized IV than Table <a
+href="#tab:chain30">1.2</a>, total variance at <span class="math inline">K=100</span> increases from
+<span class="math inline">(30/365)(0.42)^2 = 0.01450</span> to <span class="math
+inline">(60/365)(0.38)^2 = 0.02374</span>, and every 60-day call mid strictly exceeds its 30-day
+counterpart.</p>
+</li>
+</ol>
+<p>When a live chain fails any of these four checks, do not patch the numbers downstream in your
+volatility solver. Stop and inspect the clocks, dividend schedule, borrow rate, and deliverable
+metadata first.</p>
+<nav class="page-turns" aria-label="Chapter navigation"><a
+href="../book.html#contents"><small>Previous</small>Table of contents</a>
+<a href="cashflows.html"><small>Next</small>Executable prices and forecast cashflows</a>
+</nav>
+<div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.01 MB</a>
+</div>
+</article>
+</div>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="wordmark" href="../index.html"><img alt="" height="52" src="../assets/gauss-mark.png"
+width="52"/>
+<span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<p>Research. Validate. Execute.</p>
+<nav aria-label="Footer">
+<a href="../book.html">Book</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">
+Documentation</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+</nav>
+</div>
+<div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+<p>For research and education. Trading involves risk.
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the
+disclaimer.</a>
+</p>
+</div>
+</footer>
+</body>
+</html>

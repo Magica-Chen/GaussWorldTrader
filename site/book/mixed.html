@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183448">
+<title>Mixed strategies (multiple axes) · Option Strategies from the Chain</title>
+<meta name="description" content="Mixed strategies (multiple axes). Executable prices, volatility
+and risk. A practical guide by Zexun Chen.">
+<link rel="icon" href="../assets/gauss-mark.png" type="image/png">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../menu.js"></script>
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../book.js"></script>
+</head>
+<body class="book-reader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap nav-row">
+<a aria-label="Gauss World Trader home" class="wordmark" href="../index.html"><img alt=""
+height="52" src="../assets/gauss-mark.png" width="52"/><span><b>Gauss</b><small>WORLD
+TRADER</small></span></a>
+<button aria-controls="navigation" aria-expanded="false" class="menu-button">Menu</button>
+<nav aria-label="Main navigation" id="navigation">
+<a href="../index.html#workspace">Workspace</a>
+<a href="../index.html#workflow">Workflow</a>
+<a href="../index.html#strategies">Strategies</a>
+<a aria-current="location" href="../book.html">Book</a>
+<a class="repo-link" href="https://github.com/Magica-Chen/GaussWorldTrader">View on GitHub <span
+aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="reader-grid wrap">
+<aside class="reader-rail"><details class="reader-contents" open>
+<summary>Contents</summary>
+<nav aria-label="Book contents">
+<a class="contents-home" href="../book.html#contents">Full table of contents</a>
+<p>In this chapter</p>
+<ul class="section-links">
+<li><a href="#vertical-spreads-directional-defined-risk">Vertical spreads (directional, defined
+risk)</a>
+</li>
+<li><a href="#bull-call-spread-call-debit-spread">Bull call spread (call debit spread)</a>
+</li>
+<li><a href="#bull-put-spread-put-credit-spread">Bull put spread (put credit spread)</a>
+</li>
+<li><a href="#bear-call-spread-call-credit-spread">Bear call spread (call credit spread)</a>
+</li>
+<li><a href="#bear-put-spread-put-debit-spread">Bear put spread (put debit spread)</a>
+</li>
+<li><a href="#winged-premium-iron-condor-iron-butterfly-and-broken-wing-butterfly">Winged premium
+(iron condor, iron butterfly, and broken-wing butterfly)</a>
+</li>
+<li><a href="#iron-condor">Iron condor</a>
+</li>
+<li><a href="#iron-butterfly">Iron butterfly</a>
+</li>
+<li><a href="#put-broken-wing-butterfly-skip-strike-butterfly">Put broken-wing butterfly
+(skip-strike butterfly)</a>
+</li>
+</ul>
+<p>Strategies by axis</p>
+<ul class="chapter-links">
+<li><a href="direction.html"><span>5</span>Direction (mean return)</a>
+</li>
+<li><a href="volatility.html"><span>6</span>Volatility (variance)</a>
+</li>
+<li><a href="decay.html"><span>7</span>Time decay (theta)</a>
+</li>
+<li><a href="skew.html"><span>8</span>Skew (asymmetry)</a>
+</li>
+<li><a href="events.html"><span>9</span>Events (discrete shocks)</a>
+</li>
+<li><a href="convexity.html"><span>10</span>Convexity (tail risk)</a>
+</li>
+<li><a href="relative.html"><span>11</span>Relative value (mispricing)</a>
+</li>
+<li><a href="regime.html"><span>12</span>Regime (state changes)</a>
+</li>
+<li><a href="microstructure.html"><span>13</span>Microstructure (frictions)</a>
+</li>
+<li><a href="mixed.html" aria-current="page"><span>14</span>Mixed strategies (multiple axes)</a>
+</li>
+</ul>
+</nav></details></aside>
+<article class="chapter-text">
+<div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
+Chain</a>
+<a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
+PDF · 1.01 MB</a>
+</div>
+<p class="chapter-label">Chapter 14 <span> / </span> Strategies by axis</p>
+<h1 id="ch:mixed">Mixed strategies (multiple axes)</h1>
+<p><strong class="cue">Axis focus</strong> Most institutional option tickets do not isolate a single
+Greek or a single moment: they combine direction, volatility, time decay, and skew into one
+defined-risk package. Vertical spreads pair directional exposure with capped risk and partial
+volatility insulation; iron condors and iron butterflies harvest time decay and implied volatility
+inside a hard maximum-loss box; broken-wing butterflies sculpt asymmetric skew and income with zero
+risk on one side. Every leg added to shape a payoff adds another bid/ask spread, so this chapter
+tracks both the midpoint price and the exact executable natural price for all seven structures.</p>
+<div aria-labelledby="tab:mixed-summary-caption" class="table-scroll" id="tab:mixed-summary"
+role="region" tabindex="0">
+<table>
+<caption id="tab:mixed-summary-caption">Table 14.1. Defined-risk mixed strategies priced at
+executable bid/ask from Table <a href="chain.html#tab:chain30">1.2</a> (<span class="math
+inline">S_0=100</span>). All maxima and minima are strictly bounded.</caption>
+<thead>
+<tr>
+<th scope="col">Strategy</th>
+<th scope="col">Legs (30 DTE)</th>
+<th class="num" scope="col"><span class="math inline">B_{\rm exec}</span> ($)</th>
+<th class="num" scope="col">Max profit</th>
+<th class="num" scope="col">Max loss</th>
+<th scope="col">Exec. BE(s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bull call spread</td>
+<td><span class="math inline">+100C, -110C</span>
+</td>
+<td class="num"><span class="math inline">-3.64</span>
+</td>
+<td class="num"><span class="math inline">+\$636</span>
+</td>
+<td class="num"><span class="math inline">-\$364</span>
+</td>
+<td>103.64</td>
+</tr>
+<tr>
+<td>Bull put spread</td>
+<td><span class="math inline">-100P, +90P</span>
+</td>
+<td class="num"><span class="math inline">+3.25</span>
+</td>
+<td class="num"><span class="math inline">+\$325</span>
+</td>
+<td class="num"><span class="math inline">-\$675</span>
+</td>
+<td>96.75</td>
+</tr>
+<tr>
+<td>Bear call spread</td>
+<td><span class="math inline">-100C, +110C</span>
+</td>
+<td class="num"><span class="math inline">+3.40</span>
+</td>
+<td class="num"><span class="math inline">+\$340</span>
+</td>
+<td class="num"><span class="math inline">-\$660</span>
+</td>
+<td>103.40</td>
+</tr>
+<tr>
+<td>Bear put spread</td>
+<td><span class="math inline">+100P, -90P</span>
+</td>
+<td class="num"><span class="math inline">-3.49</span>
+</td>
+<td class="num"><span class="math inline">+\$651</span>
+</td>
+<td class="num"><span class="math inline">-\$349</span>
+</td>
+<td>96.51</td>
+</tr>
+<tr>
+<td>Iron condor</td>
+<td><span class="math inline">+80P, -90P, -110C, +120C</span>
+</td>
+<td class="num"><span class="math inline">+2.02</span>
+</td>
+<td class="num"><span class="math inline">+\$202</span>
+</td>
+<td class="num"><span class="math inline">-\$798</span>
+</td>
+<td>87.98 / 112.02</td>
+</tr>
+<tr>
+<td>Iron butterfly</td>
+<td><span class="math inline">+90P, -100P, -100C, +110C</span>
+</td>
+<td class="num"><span class="math inline">+6.65</span>
+</td>
+<td class="num"><span class="math inline">+\$665</span>
+</td>
+<td class="num"><span class="math inline">-\$335</span>
+</td>
+<td>93.35 / 106.65</td>
+</tr>
+<tr>
+<td>Put BWB</td>
+<td><span class="math inline">+105P, -2\times 100P, +90P</span>
+</td>
+<td class="num"><span class="math inline">+0.28</span>
+</td>
+<td class="num"><span class="math inline">+\$528</span>
+</td>
+<td class="num"><span class="math inline">-\$472</span>
+</td>
+<td>94.72</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="vertical-spreads-directional-defined-risk">Vertical spreads (directional, defined risk)</h2>
+<p>A vertical spread pairs one long option and one short option of the same type and expiration at
+different strikes (<span class="math inline">K_1</span> and <span class="math inline">K_2</span>).
+Debit verticals (bull call, bear put) seek directional follow-through toward the short strike with
+lower outlay and lower theta than outright options; credit verticals (bull put, bear call) collect
+upfront premium and profit if spot stays on the favorable side of the short strike. Notice an
+important parity check across Table <a href="#tab:mixed-summary">14.1</a>: at zero carry, the
+100/110 bull call (debit <span class="math inline">\$3.64</span>, max profit <span class="math
+inline">\$636</span>) and the 100/110 bear call (credit <span class="math inline">\$3.40</span>, max
+loss <span class="math inline">\$660</span>) are exact mirror images separated only by the <span
+class="math inline">\$0.24</span> round-trip spread of the two strikes.</p>
+<h3 id="bull-call-spread-call-debit-spread">Bull call spread (call debit spread)</h3>
+<p><strong class="cue">Position</strong> Buy one lower-strike call at <span class="math
+inline">K_1</span> (<span class="math inline">n_1 = +1</span>) and sell one higher-strike call at
+<span class="math inline">K_2 &gt; K_1</span> (<span class="math inline">n_2 = -1</span>), paying
+executable debit <span class="math inline">D = C_a(K_1, T) - C_b(K_2, T)</span> (<span class="math
+inline">B = -D</span>).</p>
+<p><strong class="cue">Payoff, extrema, and breakeven</strong> At expiration, <span class="math
+display">\Pi_{\rm BC}(S_T) = 100(S_T - K_1)^+ - 100(S_T - K_2)^+ - 100 D.</span> Maximum loss is
+<span class="math inline">\Pi_{\min} = -100 D</span> for <span class="math inline">S_T \le
+K_1</span>; maximum profit is <span class="math inline">\Pi_{\max} = 100(K_2 - K_1 - D)</span> for
+<span class="math inline">S_T \ge K_2</span>; executable breakeven is <span class="math
+inline">S_{\rm BE} = K_1 + D</span>.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> Bullish
+directional view with a defined upside target near <span class="math inline">K_2</span> and capped
+loss. Expected profit is <span class="math inline">\mathbb{E}[\Pi_{\rm BC}] = 100(V_c(K_1) -
+V_c(K_2)) - 100 D</span>. Empirically, favor bull call spreads when forecasting a <span class="math
+inline">+5\%</span> to <span class="math inline">+15\%</span> rally and IV percentile sits below 50.
+Execute by buying <span class="math inline">K_1</span> near ATM (<span class="math inline">\Delta
+\in [0.45, 0.60]</span>) and selling <span class="math inline">K_2</span> near your target (<span
+class="math inline">1.10 S_0</span> to <span class="math inline">1.20 S_0</span>) at 20–45 DTE via
+an MLEG debit limit order, keeping debit around 40–60% of width.</p>
+<p><strong class="cue">Vol-aware note</strong> Near <span class="math inline">K_1</span>, the spread
+is slightly long vega and negative theta; once spot rises past midpoint toward <span class="math
+inline">K_2</span>, vega flips negative and theta flips positive. Because you sell the lower-IV
+upper strike on a downside-skewed curve, a steeper skew slightly increases debit cost relative to a
+flat surface.</p>
+<p><strong class="cue">Chain checklist</strong> Check MLEG net debit against 40–60% of strike width,
+two-leg spread drag, ask/bid sizes <span class="math inline">Q_a(K_1)</span> and <span class="math
+inline">Q_b(K_2)</span>, and ex-dividend dates if <span class="math inline">K_2</span> moves in the
+money.</p>
+<p><strong class="cue">Worked example</strong> Buy the 30-day 100 call (<span class="math
+inline">C_a = 4.86</span>) and sell the 110 call (<span class="math inline">C_b = 1.22</span>) from
+Table <a href="chain.html#tab:chain30">1.2</a>. Executable debit is <span class="math inline">D =
+\$3.64</span> (<span class="math inline">\$364</span>; mid <span class="math inline">\$3.52</span>,
+spread drag <span class="math inline">\$12.00</span>). Maximum profit is <span class="math
+inline">+\$636</span> for <span class="math inline">S_T \ge 110</span>; maximum loss is <span
+class="math inline">-\$364</span> for <span class="math inline">S_T \le 100</span>; executable
+breakeven is <span class="math inline">\$103.64</span>. Entry Greeks are <span class="math
+inline">\Delta = +31.1</span> sh, <span class="math inline">\Gamma = +0.71</span> sh/$, <span
+class="math inline">\Theta_{\rm day} = -\$2.58</span>/day, and <span class="math inline">\nu_{\rm
+pt} = +\$3.09</span>/pt. Under <span class="math inline">(\mu = 0.04, s = 0.09)</span>, <span
+class="math inline">V_c(100) = 6.3525</span>, <span class="math inline">V_c(110) = 1.7087</span>,
+and <span class="math inline">\mathbb{E}[\Pi_{\rm BC}] = 100(6.3525 - 1.7087 - 3.64) =
++\$100.37</span>.</p>
+<figure class="book-figure" id="payoff-mixed-1">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-mixed-1-title payoff-mixed-1-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-mixed-1-title">Bull call spread 100/110 (D=3.64)</title>
+<desc id="payoff-mixed-1-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (70, -364), (100, -364), (110, 636), (135, 636).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−500</text>
+<path d="M54,139.400H398" stroke="#dce5e8"/>
+<text x="46" y="143.4" text-anchor="end" font-size="13">−250</text>
+<path d="M54,112.800H398" stroke="#dce5e8"/>
+<text x="46" y="116.8" text-anchor="end" font-size="13">0</text>
+<path d="M54,86.200H398" stroke="#dce5e8"/>
+<text x="46" y="90.2" text-anchor="end" font-size="13">250</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">500</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">750</text>
+<path d="M54,112.800H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.1064 -316.461538462 112.8)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,-364 100,-364 110,636 135,636"/>
+</g>
+</g></svg>
+<figcaption>Bull call spread 100/110 (D=3.64)</figcaption>
+</figure>
+<h3 id="bull-put-spread-put-credit-spread">Bull put spread (put credit spread)</h3>
+<p><strong class="cue">Position</strong> Sell one higher-strike put at <span class="math
+inline">K_1</span> (<span class="math inline">n_1 = -1</span>) and buy one lower-strike put at <span
+class="math inline">K_2 &lt; K_1</span> (<span class="math inline">n_2 = +1</span>), collecting
+executable credit <span class="math inline">\mathrm{Cr} = P_b(K_1, T) - P_a(K_2, T)</span> (<span
+class="math inline">B = +\mathrm{Cr}</span>).</p>
+<p><strong class="cue">Payoff, extrema, and breakeven</strong> At expiration, <span class="math
+display">\Pi_{\rm BP}(S_T) = -100(K_1 - S_T)^+ + 100(K_2 - S_T)^+ + 100\,\mathrm{Cr}.</span> Maximum
+profit is <span class="math inline">\Pi_{\max} = +100\,\mathrm{Cr}</span> for <span class="math
+inline">S_T \ge K_1</span>; maximum loss is <span class="math inline">\Pi_{\min} = -100(K_1 - K_2 -
+\mathrm{Cr})</span> for <span class="math inline">S_T \le K_2</span>; executable breakeven is <span
+class="math inline">S_{\rm BE} = K_1 - \mathrm{Cr}</span>.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> Moderately
+bullish or neutral view harvesting theta with defined downside risk (a capped alternative to a
+cash-secured put). Expected profit is <span class="math inline">\mathbb{E}[\Pi_{\rm BP}] =
+-100(V_p(K_1) - V_p(K_2)) + 100\,\mathrm{Cr}</span>. Empirically, enter when expected drawdown is
+under 5–8% and IV percentile exceeds 60. Execute by selling an ATM or OTM put (<span class="math
+inline">0.90 S_0</span> to <span class="math inline">1.00 S_0</span>, <span class="math
+inline">|\Delta| \in [0.20, 0.50]</span>) and buying a put 5–10% lower at 20–45 DTE via an MLEG
+credit limit order, targeting credit of at least 25–40% of strike width.</p>
+<p><strong class="cue">Vol-aware note</strong> Short vega and positive theta at entry; benefits when
+IV compresses and spot stays above <span class="math inline">K_1</span>. Note that steep downside
+skew makes the protective lower put <span class="math inline">K_2</span> more expensive in IV terms
+than <span class="math inline">K_1</span>, slightly narrowing net credit compared to a flat
+smile.</p>
+<p><strong class="cue">Chain checklist</strong> Check net credit-to-width ratio (<span class="math
+inline">\ge 25</span>–<span class="math inline">33\%</span>), relative spread on the protective
+lower put <span class="math inline">K_2</span>, bid/ask sizes, earnings calendar, and pin risk near
+<span class="math inline">K_1</span> into expiration week.</p>
+<p><strong class="cue">Worked example</strong> Sell the 30-day 100 put (<span class="math
+inline">P_b = 4.74</span>) and buy the 90 put (<span class="math inline">P_a = 1.49</span>) from
+Table <a href="chain.html#tab:chain30">1.2</a>. Executable credit is <span class="math
+inline">\mathrm{Cr} = \$3.25</span> (<span class="math inline">\$325</span>; mid <span class="math
+inline">\$3.37</span>, spread drag <span class="math inline">\$12.00</span>), or <span class="math
+inline">32.5\%</span> of the $10 width. Maximum profit is <span class="math inline">+\$325</span>
+for <span class="math inline">S_T \ge 100</span>; maximum loss is <span class="math
+inline">-\$675</span> for <span class="math inline">S_T \le 90</span>; executable breakeven is <span
+class="math inline">\$96.75</span>. Entry Greeks are <span class="math inline">\Delta = +28.7</span>
+sh, <span class="math inline">\Gamma = -1.21</span> sh/$, <span class="math inline">\Theta_{\rm day}
+= +\$2.17</span>/day, and <span class="math inline">\nu_{\rm pt} = -\$3.66</span>/pt. Under <span
+class="math inline">(\mu = 0.03, s = 0.09)</span>, <span class="math inline">V_p(100) =
+2.1777</span>, <span class="math inline">V_p(90) = 0.2272</span>, and <span class="math
+inline">\mathbb{E}[\Pi_{\rm BP}] = 100(3.25 - 2.1777 + 0.2272) = +\$129.96</span>. (An OTM 95/85
+bull put from the same chain collects <span class="math inline">\$2.70 - \$0.71 = \$1.99</span>,
+lowering breakeven to <span class="math inline">\$93.01</span> for max loss <span class="math
+inline">-\$801</span>.)</p>
+<figure class="book-figure" id="payoff-mixed-2">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-mixed-2-title payoff-mixed-2-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-mixed-2-title">Bull put spread 100/90 (Cr=3.25)</title>
+<desc id="payoff-mixed-2-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (70, -675), (90, -675), (100, 325), (135, 325).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−750</text>
+<path d="M54,139.400H398" stroke="#dce5e8"/>
+<text x="46" y="143.4" text-anchor="end" font-size="13">−500</text>
+<path d="M54,112.800H398" stroke="#dce5e8"/>
+<text x="46" y="116.8" text-anchor="end" font-size="13">−250</text>
+<path d="M54,86.200H398" stroke="#dce5e8"/>
+<text x="46" y="90.2" text-anchor="end" font-size="13">0</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">250</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">500</text>
+<path d="M54,86.200H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.1064 -316.461538462 86.2)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,-675 90,-675 100,325 135,325"/>
+</g>
+</g></svg>
+<figcaption>Bull put spread 100/90 (Cr=3.25)</figcaption>
+</figure>
+<h3 id="bear-call-spread-call-credit-spread">Bear call spread (call credit spread)</h3>
+<p><strong class="cue">Position</strong> Sell one lower-strike call at <span class="math
+inline">K_1</span> (<span class="math inline">n_1 = -1</span>) and buy one higher-strike call at
+<span class="math inline">K_2 &gt; K_1</span> (<span class="math inline">n_2 = +1</span>),
+collecting executable credit <span class="math inline">\mathrm{Cr} = C_b(K_1, T) - C_a(K_2,
+T)</span> (<span class="math inline">B = +\mathrm{Cr}</span>).</p>
+<p><strong class="cue">Payoff, extrema, and breakeven</strong> At expiration, <span class="math
+display">\Pi_{\rm BCall}(S_T) = -100(S_T - K_1)^+ + 100(S_T - K_2)^+ + 100\,\mathrm{Cr}.</span>
+Maximum profit is <span class="math inline">\Pi_{\max} = +100\,\mathrm{Cr}</span> for <span
+class="math inline">S_T \le K_1</span>; maximum loss is <span class="math inline">\Pi_{\min} =
+-100(K_2 - K_1 - \mathrm{Cr})</span> for <span class="math inline">S_T \ge K_2</span>; executable
+breakeven is <span class="math inline">S_{\rm BE} = K_1 + \mathrm{Cr}</span>.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong>
+Neutral-to-bearish view collecting premium with capped upside loss. Expected profit is <span
+class="math inline">\mathbb{E}[\Pi_{\rm BCall}] = -100(V_c(K_1) - V_c(K_2)) +
+100\,\mathrm{Cr}</span>. Empirically, enter when expected upside is small (under 5%) and IV
+percentile exceeds 60. Execute by selling <span class="math inline">K_1</span> at <span class="math
+inline">1.00 S_0</span> to <span class="math inline">1.10 S_0</span> (<span class="math
+inline">\Delta \in [0.20, 0.50]</span>) and buying <span class="math inline">K_2</span> 5–10% higher
+at 20–45 DTE via an MLEG credit limit order, targeting credit of 25–40% of width.</p>
+<p><strong class="cue">Vol-aware note</strong> Short vega and positive theta at entry, AND favored
+by normal downside equity skew: you sell higher model IV at <span class="math inline">K_1</span>
+(42.00%, executing at 41.47% bid IV) and buy lower model IV at <span class="math inline">K_2</span>
+(39.00%, executing at 39.68% ask IV). That skew tailwind explains why our 100/110 bear call collects
+<span class="math inline">\$3.40</span> credit while the equidistant 100/90 bull put collects <span
+class="math inline">\$3.25</span>.</p>
+<p><strong class="cue">Chain checklist</strong> Check credit-to-width ratio, relative spread on the
+upper wing <span class="math inline">K_2</span>, ex-dividend date (short call early-assignment risk
+if <span class="math inline">K_1</span> goes ITM), and bid/ask sizes on both legs.</p>
+<p><strong class="cue">Worked example</strong> Sell the 30-day 100 call (<span class="math
+inline">C_b = 4.74</span>) and buy the 110 call (<span class="math inline">C_a = 1.34</span>) from
+Table <a href="chain.html#tab:chain30">1.2</a>. Executable credit is <span class="math
+inline">\mathrm{Cr} = \$3.40</span> (<span class="math inline">\$340</span>; mid <span class="math
+inline">\$3.52</span>, spread drag <span class="math inline">\$12.00</span>), or <span class="math
+inline">34.0\%</span> of width. Maximum profit is <span class="math inline">+\$340</span> for <span
+class="math inline">S_T \le 100</span>; maximum loss is <span class="math inline">-\$660</span> for
+<span class="math inline">S_T \ge 110</span>; executable breakeven is <span class="math
+inline">\$103.40</span>. Entry Greeks are <span class="math inline">\Delta = -31.1</span> sh, <span
+class="math inline">\Gamma = -0.71</span> sh/$, <span class="math inline">\Theta_{\rm day} =
++\$2.58</span>/day, and <span class="math inline">\nu_{\rm pt} = -\$3.09</span>/pt. Under <span
+class="math inline">(\mu = -0.03, s = 0.09)</span>, <span class="math inline">V_c(100) =
+2.4087</span>, <span class="math inline">V_c(110) = 0.3830</span>, and <span class="math
+inline">\mathbb{E}[\Pi_{\rm BCall}] = 100(3.40 - 2.4087 + 0.3830) = +\$137.43</span>. (An OTM
+105/115 bear call collects <span class="math inline">\$2.61 - \$0.57 = \$2.04</span>, lifting
+breakeven to <span class="math inline">\$107.04</span>.)</p>
+<figure class="book-figure" id="payoff-mixed-3">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-mixed-3-title payoff-mixed-3-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-mixed-3-title">Bear call spread 100/110 (Cr=3.40)</title>
+<desc id="payoff-mixed-3-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (70, 340), (100, 340), (110, -660), (135, -660).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−750</text>
+<path d="M54,139.400H398" stroke="#dce5e8"/>
+<text x="46" y="143.4" text-anchor="end" font-size="13">−500</text>
+<path d="M54,112.800H398" stroke="#dce5e8"/>
+<text x="46" y="116.8" text-anchor="end" font-size="13">−250</text>
+<path d="M54,86.200H398" stroke="#dce5e8"/>
+<text x="46" y="90.2" text-anchor="end" font-size="13">0</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">250</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">500</text>
+<path d="M54,86.200H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.1064 -316.461538462 86.2)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,340 100,340 110,-660 135,-660"/>
+</g>
+</g></svg>
+<figcaption>Bear call spread 100/110 (Cr=3.40)</figcaption>
+</figure>
+<h3 id="bear-put-spread-put-debit-spread">Bear put spread (put debit spread)</h3>
+<p><strong class="cue">Position</strong> Buy one higher-strike put at <span class="math
+inline">K_1</span> (<span class="math inline">n_1 = +1</span>) and sell one lower-strike put at
+<span class="math inline">K_2 &lt; K_1</span> (<span class="math inline">n_2 = -1</span>), paying
+executable debit <span class="math inline">D = P_a(K_1, T) - P_b(K_2, T)</span> (<span class="math
+inline">B = -D</span>).</p>
+<p><strong class="cue">Payoff, extrema, and breakeven</strong> At expiration, <span class="math
+display">\Pi_{\rm BPut}(S_T) = 100(K_1 - S_T)^+ - 100(K_2 - S_T)^+ - 100 D.</span> Maximum loss is
+<span class="math inline">\Pi_{\min} = -100 D</span> for <span class="math inline">S_T \ge
+K_1</span>; maximum profit is <span class="math inline">\Pi_{\max} = 100(K_1 - K_2 - D)</span> for
+<span class="math inline">S_T \le K_2</span>; executable breakeven is <span class="math
+inline">S_{\rm BE} = K_1 - D</span>.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> Bearish
+directional view targeting a decline toward <span class="math inline">K_2</span> with lower premium
+outlay and reduced exposure to high put skew compared with an outright long put. Expected profit is
+<span class="math inline">\mathbb{E}[\Pi_{\rm BPut}] = 100(V_p(K_1) - V_p(K_2)) - 100 D</span>.
+Empirically, favor when forecasting a 5–15% decline in a low-to-mid IV percentile regime. Execute by
+buying <span class="math inline">K_1</span> near <span class="math inline">0.95 S_0</span> to <span
+class="math inline">1.00 S_0</span> and selling <span class="math inline">K_2</span> near <span
+class="math inline">0.85 S_0</span> to <span class="math inline">0.90 S_0</span> at 20–45 DTE via an
+MLEG debit limit order, targeting a debit around 35–55% of width.</p>
+<p><strong class="cue">Vol-aware note</strong> Downside skew works in favor of a bear put spread:
+you buy 42.00% model IV at <span class="math inline">K_1=100</span> (42.52% ask IV) and sell richer
+45.00% model IV at <span class="math inline">K_2=90</span> (44.27% bid IV), discounting the net
+debit to <span class="math inline">\$3.49</span> versus <span class="math inline">\$3.64</span> for
+the symmetric 100/110 bull call spread!</p>
+<p><strong class="cue">Chain checklist</strong> Check net debit-to-width ratio, executable skew
+advantage <span class="math inline">\sigma_{\rm bid}(K_2) - \sigma_{\rm ask}(K_1)</span>, wing
+liquidity at <span class="math inline">K_2</span>, and MLEG order routing.</p>
+<p><strong class="cue">Worked example</strong> Buy the 30-day 100 put (<span class="math inline">P_a
+= 4.86</span>) and sell the 90 put (<span class="math inline">P_b = 1.37</span>) from Table <a
+href="chain.html#tab:chain30">1.2</a>. Executable debit is <span class="math inline">D =
+\$3.49</span> (<span class="math inline">\$349</span>; mid <span class="math inline">\$3.37</span>,
+spread drag <span class="math inline">\$12.00</span>). Maximum profit is <span class="math
+inline">+\$651</span> for <span class="math inline">S_T \le 90</span>; maximum loss is <span
+class="math inline">-\$349</span> for <span class="math inline">S_T \ge 100</span>; executable
+breakeven is <span class="math inline">\$96.51</span>. Entry Greeks are <span class="math
+inline">\Delta = -28.7</span> sh, <span class="math inline">\Gamma = +1.21</span> sh/$, <span
+class="math inline">\Theta_{\rm day} = -\$2.17</span>/day, and <span class="math inline">\nu_{\rm
+pt} = +\$3.66</span>/pt. Under <span class="math inline">(\mu = -0.05, s = 0.11)</span>, <span
+class="math inline">V_p(100) = 6.7794</span>, <span class="math inline">V_p(90) = 1.8403</span>, and
+<span class="math inline">\mathbb{E}[\Pi_{\rm BPut}] = 100(6.7794 - 1.8403 - 3.49) =
++\$144.92</span>.</p>
+<figure class="book-figure" id="payoff-mixed-4">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-mixed-4-title payoff-mixed-4-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-mixed-4-title">Bear put spread 100/90 (D=3.49)</title>
+<desc id="payoff-mixed-4-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (70, 651), (90, 651), (100, -349), (135, -349).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−500</text>
+<path d="M54,139.400H398" stroke="#dce5e8"/>
+<text x="46" y="143.4" text-anchor="end" font-size="13">−250</text>
+<path d="M54,112.800H398" stroke="#dce5e8"/>
+<text x="46" y="116.8" text-anchor="end" font-size="13">0</text>
+<path d="M54,86.200H398" stroke="#dce5e8"/>
+<text x="46" y="90.2" text-anchor="end" font-size="13">250</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">500</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">750</text>
+<path d="M54,112.800H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.1064 -316.461538462 112.8)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,651 90,651 100,-349 135,-349"/>
+</g>
+</g></svg>
+<figcaption>Bear put spread 100/90 (D=3.49)</figcaption>
+</figure>
+<h2 id="winged-premium-iron-condor-iron-butterfly-and-broken-wing-butterfly">Winged premium (iron
+condor, iron butterfly, and broken-wing butterfly)</h2>
+<p>Adding long protective wings outside a short strangle or short straddle converts unlimited tail
+risk into a strictly defined maximum loss, slashing margin requirements and bounding gap exposure.
+The price you pay for those wings is twofold: lower net credit and four bid/ask crossings instead of
+two.</p>
+<h3 id="iron-condor">Iron condor</h3>
+<p><strong class="cue">Position</strong> Combine a short put spread (<span class="math
+inline">n_{p1}=-1</span> at <span class="math inline">K_{p1}</span>, <span class="math
+inline">n_{p2}=+1</span> at <span class="math inline">K_{p2} &lt; K_{p1}</span>) and a short call
+spread (<span class="math inline">n_{c1}=-1</span> at <span class="math inline">K_{c1}</span>, <span
+class="math inline">n_{c2}=+1</span> at <span class="math inline">K_{c2} &gt; K_{c1}</span>) with
+<span class="math inline">K_{p2} &lt; K_{p1} &lt; S_0 &lt; K_{c1} &lt; K_{c2}</span> and equal wing
+width <span class="math inline">w = K_{p1} - K_{p2} = K_{c2} - K_{c1}</span>. Executable net credit
+is <span class="math inline">\mathrm{Cr} = P_b(K_{p1}) - P_a(K_{p2}) + C_b(K_{c1}) -
+C_a(K_{c2})</span> (<span class="math inline">B = +\mathrm{Cr}</span>).</p>
+<p><strong class="cue">Payoff, extrema, and breakevens</strong> At expiration, <span class="math
+display">\Pi_{\rm IC}(S_T) = -100\big[(K_{p1}-S_T)^+ - (K_{p2}-S_T)^+\big]
+- 100\big[(S_T-K_{c1})^+ - (S_T-K_{c2})^+\big] + 100\,\mathrm{Cr}.</span> Maximum profit is <span
+class="math inline">\Pi_{\max} = +100\,\mathrm{Cr}</span> across <span class="math inline">[K_{p1},
+K_{c1}]</span>; maximum loss is <span class="math inline">\Pi_{\min} = -100(w - \mathrm{Cr})</span>
+for <span class="math inline">S_T \le K_{p2}</span> or <span class="math inline">S_T \ge
+K_{c2}</span>; executable breakevens are <span class="math inline">K_{p1} - \mathrm{Cr}</span> and
+<span class="math inline">K_{c1} + \mathrm{Cr}</span>.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> Range-bound
+income structure with hard tail caps. Expected profit is <span class="math
+display">\mathbb{E}[\Pi_{\rm IC}] = -100\big(V_p(K_{p1}) - V_p(K_{p2}) + V_c(K_{c1}) -
+V_c(K_{c2})\big)
++ 100\,\mathrm{Cr}.</span> Empirically, deploy when forecasted dispersion sits inside the short
+strikes (roughly one-sigma) and IV percentile exceeds 60. Execute short strikes at 0.15–0.25 delta
+with wings 5–10% further out at 20–45 DTE via a single four-leg MLEG credit limit order, seeking net
+credit of at least 20–35% of wing width (taking profit near 50% of credit).</p>
+<p><strong class="cue">Vol-aware note</strong> Short vega and positive theta; thrives in elevated IV
+percentile regimes with normal or steep smile (avoid overpaying for far-OTM wings when <span
+class="math inline">\mathrm{BF}_{25}</span> is extreme).</p>
+<p><strong class="cue">Chain checklist</strong> Check <em>all four</em> leg spreads—especially the
+outer wings (<span class="math inline">K_{p2}, K_{c2}</span>), where relative spreads often exceed
+40%! Verify four-leg MLEG credit versus midpoint credit, total wing width <span class="math
+inline">w</span>, earnings dates, and minimum displayed size across all four rows.</p>
+<p><strong class="cue">Worked example</strong> Sell the 30-day 90 put (<span class="math
+inline">1.37</span>) and 110 call (<span class="math inline">1.22</span>), and buy the 80 put (<span
+class="math inline">0.33</span>) and 120 call (<span class="math inline">0.24</span>) from Table <a
+href="chain.html#tab:chain30">1.2</a> (<span class="math inline">w = 10</span>). Executable credit
+is <span class="math inline">\mathrm{Cr} = 1.37 - 0.33 + 1.22 - 0.24 = \$2.02</span> (<span
+class="math inline">\$202</span> per package) versus <span class="math inline">\$2.26</span> at
+mid—a four-leg spread drag of <span class="math inline">\$24.00</span> (<span class="math
+inline">11.88\%</span> of executable credit). Because each of the four legs carries a <span
+class="math inline">\$0.12</span> bid/ask spread, each contributes exactly <span class="math
+inline">\$6.00</span> to the <span class="math inline">\$24.00</span> entry drag—the two outer wings
+cost <span class="math inline">\$12.00</span> in dollars, matching the two shorts, while showing
+observed entry full spreads of 44.44% and 66.67% of midpoint (one-way midpoint-to-touch costs of
+22.22% and 33.33%, or <span class="math inline">\$6.00</span> per wing contract; future exit spreads
+are unknown and can widen further if the wings decay). Maximum profit is <span class="math
+inline">+\$202</span> on <span class="math inline">[90, 110]</span>; maximum loss is <span
+class="math inline">-\$798</span> outside <span class="math inline">[80, 120]</span>; executable
+breakevens are <span class="math inline">\$87.98</span> and <span class="math
+inline">\$112.02</span>. Entry Greeks are <span class="math inline">\Delta = -2.6</span> sh, <span
+class="math inline">\Gamma = -3.11</span> sh/$, <span class="math inline">\Theta_{\rm day} =
++\$7.46</span>/day, and <span class="math inline">\nu_{\rm pt} = -\$10.72</span>/pt. Under <span
+class="math inline">(\mu = 0, s = 0.09)</span>, <span class="math inline">V_p(80) = 0.0150, V_p(90)
+= 0.4644, V_c(110) = 0.7667,
+V_c(120) = 0.0882</span> (their full-precision net expected liability rounds to <span class="math
+inline">1.1280</span> per share), giving <span class="math inline">\mathbb{E}[\Pi_{\rm IC}] =
+100(2.02 - 1.1280) = +\$89.20</span> at natural prices (versus <span class="math
+inline">+\$113.20</span> at mid).</p>
+<figure class="book-figure" id="payoff-mixed-5">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-mixed-5-title payoff-mixed-5-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-mixed-5-title">Iron condor 80/90/110/120 (Cr=2.02)</title>
+<desc id="payoff-mixed-5-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (70, -798), (80, -798), (90, 202), (110, 202), (120, -798),
+(135, -798).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−1,000</text>
+<path d="M54,139.400H398" stroke="#dce5e8"/>
+<text x="46" y="143.4" text-anchor="end" font-size="13">−750</text>
+<path d="M54,112.800H398" stroke="#dce5e8"/>
+<text x="46" y="116.8" text-anchor="end" font-size="13">−500</text>
+<path d="M54,86.200H398" stroke="#dce5e8"/>
+<text x="46" y="90.2" text-anchor="end" font-size="13">−250</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">0</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">250</text>
+<path d="M54,59.600H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.1064 -316.461538462 59.6)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,-798 80,-798 90,202 110,202 120,-798 135,-798"/>
+</g>
+</g></svg>
+<figcaption>Iron condor 80/90/110/120 (Cr=2.02)</figcaption>
+</figure>
+<h3 id="iron-butterfly">Iron butterfly</h3>
+<p><strong class="cue">Position</strong> Sell an ATM straddle at center strike <span class="math
+inline">K</span> (<span class="math inline">n_{c0}=-1, n_{p0}=-1</span>) and buy symmetric
+protective wings at <span class="math inline">K_p = K - w</span> (<span class="math
+inline">n_{p1}=+1</span>) and <span class="math inline">K_c = K + w</span> (<span class="math
+inline">n_{c1}=+1</span>). Executable net credit is <span class="math inline">\mathrm{Cr} = C_b(K) +
+P_b(K) - C_a(K_c) - P_a(K_p)</span> (<span class="math inline">B = +\mathrm{Cr}</span>).</p>
+<p><strong class="cue">Payoff, extrema, and breakevens</strong> At expiration, <span class="math
+display">\Pi_{\rm IB}(S_T) = -100|S_T - K| + 100(S_T - K_c)^+ + 100(K_p - S_T)^+ +
+100\,\mathrm{Cr}.</span> Maximum profit is <span class="math inline">\Pi_{\max} =
++100\,\mathrm{Cr}</span> at the exact peak <span class="math inline">S_T = K</span>; maximum loss is
+<span class="math inline">\Pi_{\min} = -100(w - \mathrm{Cr})</span> for <span class="math
+inline">S_T \le K_p</span> or <span class="math inline">S_T \ge K_c</span>; executable breakevens
+are <span class="math inline">K - \mathrm{Cr}</span> and <span class="math inline">K +
+\mathrm{Cr}</span>.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> High
+credit-to-risk structure targeting a tight price pin around <span class="math inline">K</span> or
+sharp post-event IV crush with strict gap protection. Expected profit is <span class="math
+display">\mathbb{E}[\Pi_{\rm IB}] = -100\big(V_c(K) + V_p(K) - V_c(K_c) - V_p(K_p)\big) +
+100\,\mathrm{Cr}.</span> Empirically, deploy when expecting spot to remain inside <span class="math
+inline">\pm 3</span>–<span class="math inline">5\%</span> and IV percentile is very high (often
+around earnings as a defined-risk substitute for the event short straddle). Execute ATM with wings
+5–10% away at 7–30 DTE via an MLEG credit limit order, collecting 50–70% of wing width (or 30–50%
+for wider wings) and taking profits early at 20–35% of max credit rather than holding into peak pin
+gamma.</p>
+<p><strong class="cue">Vol-aware note</strong> Short ATM vega dominates long wing vega, giving
+strong negative net vega; works best when ATM IV is rich relative to both realized volatility and
+the wings (flat or inverted smile).</p>
+<p><strong class="cue">Chain checklist</strong> Check four-leg MLEG credit versus wing width <span
+class="math inline">w</span>, combined four-leg spread drag, ATM bid liquidity, wing ask spreads,
+and pin/assignment plan if spot hovers near <span class="math inline">K</span> during final
+week.</p>
+<p><strong class="cue">Worked example</strong> Sell the 30-day 100 call (<span class="math
+inline">4.74</span>) and 100 put (<span class="math inline">4.74</span>), and buy the 110 call
+(<span class="math inline">1.34</span>) and 90 put (<span class="math inline">1.49</span>) from
+Table <a href="chain.html#tab:chain30">1.2</a> (<span class="math inline">w = 10</span>). Executable
+credit is <span class="math inline">\mathrm{Cr} = 9.48 - 2.83 = \$6.65</span> (<span class="math
+inline">\$665</span>; mid <span class="math inline">\$6.89</span>, four-leg spread drag <span
+class="math inline">\$24.00</span>), representing a remarkable <span class="math
+inline">66.5\%</span> of wing width! Maximum profit is <span class="math inline">+\$665</span> at
+<span class="math inline">S_T = 100</span>; maximum loss is <span class="math inline">-\$335</span>
+outside <span class="math inline">[90, 110]</span> (nearly a <span class="math inline">2:1</span>
+max-reward-to-risk ratio); executable breakevens are <span class="math inline">\$93.35</span> and
+<span class="math inline">\$106.65</span>. Entry Greeks are <span class="math inline">\Delta =
+-2.4</span> sh, <span class="math inline">\Gamma = -1.92</span> sh/$, <span class="math
+inline">\Theta_{\rm day} = +\$4.75</span>/day, and <span class="math inline">\nu_{\rm pt} =
+-\$6.75</span>/pt. Under a tight forecast <span class="math inline">(\mu = 0, s = 0.07)</span>,
+<span class="math inline">V_p(90) = 0.1776, V_p(100) = 2.6745, V_c(100) = 2.9198, V_c(110) =
+0.3161</span>, giving <span class="math inline">\mathbb{E}[\Pi_{\rm IB}] = 100(6.65 - 5.1006) =
++\$154.94</span>.</p>
+<figure class="book-figure" id="payoff-mixed-6">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-mixed-6-title payoff-mixed-6-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-mixed-6-title">Iron butterfly 90/100/110 (Cr=6.65)</title>
+<desc id="payoff-mixed-6-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (70, -335), (90, -335), (100, 665), (110, -335), (135,
+-335).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−500</text>
+<path d="M54,139.400H398" stroke="#dce5e8"/>
+<text x="46" y="143.4" text-anchor="end" font-size="13">−250</text>
+<path d="M54,112.800H398" stroke="#dce5e8"/>
+<text x="46" y="116.8" text-anchor="end" font-size="13">0</text>
+<path d="M54,86.200H398" stroke="#dce5e8"/>
+<text x="46" y="90.2" text-anchor="end" font-size="13">250</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">500</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">750</text>
+<path d="M54,112.800H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.1064 -316.461538462 112.8)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,-335 90,-335 100,665 110,-335 135,-335"/>
+</g>
+</g></svg>
+<figcaption>Iron butterfly 90/100/110 (Cr=6.65)</figcaption>
+</figure>
+<h3 id="put-broken-wing-butterfly-skip-strike-butterfly">Put broken-wing butterfly (skip-strike
+butterfly)</h3>
+<p><strong class="cue">Position</strong> Buy one upper put at <span class="math inline">K_1</span>
+(<span class="math inline">n_1 = +1</span>), sell two body puts at <span class="math inline">K_2
+&lt; K_1</span> (<span class="math inline">n_2 = -2</span>), and buy one lower wing put at <span
+class="math inline">K_3 &lt; K_2</span> (<span class="math inline">n_3 = +1</span>) where the lower
+wing is <em>wider</em> than the upper wing: <span class="math inline">w_{\rm lo} = K_2 - K_3 &gt;
+w_{\rm hi} = K_1 - K_2</span>. Executable option cashflow is <span class="math inline">B = 2
+P_b(K_2) - P_a(K_1) - P_a(K_3)</span>. Skipping a strike on the lower wing reduces debit relative to
+a symmetric butterfly and can often turn entry into a <em>net credit</em> (<span class="math
+inline">B &gt; 0</span>), though unequal wings do not guarantee a credit—always verify the sign of
+<span class="math inline">B</span> at executable quotes.</p>
+<p><strong class="cue">Payoff, extrema, and breakeven</strong> At expiration, <span class="math
+display">\Pi_{\rm BWB}(S_T) = 100(K_1 - S_T)^+ - 200(K_2 - S_T)^+ + 100(K_3 - S_T)^+ + 100 B.</span>
+For <span class="math inline">S_T \ge K_1</span>, all puts expire worthless and <span class="math
+inline">\Pi(S_T) = 100 B</span> (zero upside risk if <span class="math inline">B \ge 0</span>, or a
+capped upside loss of <span class="math inline">-100 D</span> if entered for a debit <span
+class="math inline">D = -B &gt; 0</span>). At the body strike <span class="math inline">S_T =
+K_2</span>, the upper put reaches full value while the short puts expire worthless, giving maximum
+profit <span class="math inline">\Pi_{\max} = 100(w_{\rm hi} + B)</span>. For <span class="math
+inline">S_T \le K_3</span>, the wider lower wing creates a capped maximum loss of <span class="math
+inline">\Pi_{\min} = -100(w_{\rm lo} - w_{\rm hi} - B)</span>. Breakevens partition cleanly by <span
+class="math inline">B</span>: for <span class="math inline">B &gt; w_{\rm lo} - w_{\rm hi}</span>
+the package profits everywhere (no root); for <span class="math inline">B = w_{\rm lo} - w_{\rm
+hi}</span> the entire lower plateau <span class="math inline">[0, K_3]</span> breaks even; for <span
+class="math inline">0 &lt; B &lt; w_{\rm lo} - w_{\rm hi}</span> there is one isolated downside
+breakeven at <span class="math inline">S_{\rm BE} = K_2 - w_{\rm hi} - B</span>; for <span
+class="math inline">B = 0</span> the entire upper ray <span class="math inline">[K_1, \infty)</span>
+breaks even alongside <span class="math inline">K_2 - w_{\rm hi}</span>; for a debit <span
+class="math inline">0 &lt; D = -B &lt; w_{\rm hi}</span> there are two breakevens at <span
+class="math inline">K_2 - w_{\rm hi} + D</span> and <span class="math inline">K_1 - D</span>; for
+<span class="math inline">D = w_{\rm hi}</span> only the body <span class="math inline">K_2</span>
+breaks even; and for <span class="math inline">D &gt; w_{\rm hi}</span> there is no breakeven (loss
+everywhere).</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> A credit put
+broken-wing butterfly combines a mildly bullish/neutral income view with a high pinning payoff
+around <span class="math inline">K_2</span> and no risk on upside rallies, concentrating defined
+risk below <span class="math inline">S_{\rm BE}</span>. Expected profit is <span class="math
+display">\mathbb{E}[\Pi_{\rm BWB}] = 100\big(V_p(K_1) - 2 V_p(K_2) + V_p(K_3)\big) + 100 B.</span>
+Empirically, deploy in elevated IV regimes with a mild upward or flat bias when you want positive
+theta without upside call-breach risk. Execute via a single three-strike (four contract) MLEG credit
+limit order at 20–45 DTE, ensuring <span class="math inline">B &gt; 0</span> (or near zero) after
+spreads, and close early if spot approaches <span class="math inline">K_2</span> with 25–50% of
+potential peak value captured.</p>
+<p><strong class="cue">Vol-aware note</strong> Short net vega and positive theta at entry benefit
+from a parallel IV decline, but non-parallel skew shifts require checking each strike’s signed vega.
+For the worked 105/100/90 put BWB below, holding the two short 100 puts at 42.0% while flattening
+both long wings to 42.0% (<span class="math inline">-3.0</span> pts on the 90 put, <span class="math
+inline">+1.5</span> pts on the 105 put) produces a first-order vega loss of <span class="math
+inline">7.76(-3.0) + 10.71(+1.5) \approx -\$7.20</span> per package—flattening downside skew does
+<em>not</em> automatically help. Because four option contracts are traded, bid/ask friction is
+critical: always inspect executable <span class="math inline">B</span> versus midpoint <span
+class="math inline">B</span> before entering.</p>
+<p><strong class="cue">Chain checklist</strong> Verify four-contract MLEG net credit <span
+class="math inline">B &gt; 0</span>, check displayed bid size <span class="math inline">Q_b(K_2) \ge
+2\times</span> package count on the doubled short strike, verify worst-case downside loss <span
+class="math inline">100(w_{\rm lo} - w_{\rm hi} - B)</span>, and avoid holding into final-week pin
+risk at <span class="math inline">K_2</span>.</p>
+<p><strong class="cue">Worked example</strong> Buy one 30-day 105 put (<span class="math inline">P_a
+= 7.71</span>), sell two 100 puts (<span class="math inline">P_b = 4.74</span> each), and buy one 90
+put (<span class="math inline">P_a = 1.49</span>) from Table <a
+href="chain.html#tab:chain30">1.2</a> (<span class="math inline">w_{\rm hi} = 5, w_{\rm lo} =
+10</span>). Executable cashflow is <span class="math inline">B = 2(4.74) - 7.71 - 1.49 =
++\$0.28</span> (a <span class="math inline">+\$28</span> credit) versus <span class="math
+inline">+\$0.51</span> at mid—notice how crossing four spreads consumes <span class="math
+inline">\$23.00</span> (nearly half of the midpoint credit!), making limit-order execution
+essential. Above <span class="math inline">105</span>, profit is guaranteed at <span class="math
+inline">+\$28</span>; peak profit at <span class="math inline">S_T = 100</span> is <span class="math
+inline">100(5 + 0.28) = +\$528</span>; maximum loss for <span class="math inline">S_T \le 90</span>
+is <span class="math inline">-100(10 - 5 - 0.28) = -\$472</span>; sole executable breakeven is <span
+class="math inline">\$94.72</span>. Entry Greeks are <span class="math inline">\Delta = +12.2</span>
+sh, <span class="math inline">\Gamma = -1.30</span> sh/$, <span class="math inline">\Theta_{\rm day}
+= +\$2.94</span>/day, and <span class="math inline">\nu_{\rm pt} = -\$4.36</span>/pt. Under <span
+class="math inline">(\mu = 0.01, s = 0.08)</span>, <span class="math inline">V_p(105) = 5.4475,
+V_p(100) = 2.5911, V_p(90) = 0.2331</span>, yielding <span class="math inline">\mathbb{E}[\Pi_{\rm
+BWB}] = 100(5.4475 - 5.1822 + 0.2331 + 0.28) = +\$77.84</span> at natural prices (<span class="math
+inline">\$100.84</span> at mid).</p>
+<figure class="book-figure" id="payoff-mixed-7">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-mixed-7-title payoff-mixed-7-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-mixed-7-title">Put broken-wing butterfly 105/100/90 (B=+0.28)</title>
+<desc id="payoff-mixed-7-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (70, -472), (90, -472), (100, 528), (105, 28), (135,
+28).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−500</text>
+<path d="M54,139.400H398" stroke="#dce5e8"/>
+<text x="46" y="143.4" text-anchor="end" font-size="13">−250</text>
+<path d="M54,112.800H398" stroke="#dce5e8"/>
+<text x="46" y="116.8" text-anchor="end" font-size="13">0</text>
+<path d="M54,86.200H398" stroke="#dce5e8"/>
+<text x="46" y="90.2" text-anchor="end" font-size="13">250</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">500</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">750</text>
+<path d="M54,112.800H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.1064 -316.461538462 112.8)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,-472 90,-472 100,528 105,28 135,28"/>
+</g>
+</g></svg>
+<figcaption>Put broken-wing butterfly 105/100/90 (B=+0.28)</figcaption>
+</figure>
+<nav class="page-turns" aria-label="Chapter navigation"><a
+href="microstructure.html"><small>Previous</small>Microstructure (frictions)</a>
+<a href="selection.html"><small>Next</small>Strategy selection framework</a>
+</nav>
+<div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.01 MB</a>
+</div>
+</article>
+</div>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="wordmark" href="../index.html"><img alt="" height="52" src="../assets/gauss-mark.png"
+width="52"/>
+<span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<p>Research. Validate. Execute.</p>
+<nav aria-label="Footer">
+<a href="../book.html">Book</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">
+Documentation</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+</nav>
+</div>
+<div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+<p>For research and education. Trading involves risk.
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the
+disclaimer.</a>
+</p>
+</div>
+</footer>
+</body>
+</html>

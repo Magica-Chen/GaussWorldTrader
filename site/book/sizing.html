@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183448">
+<title>Position sizing and portfolio risk · Option Strategies from the Chain</title>
+<meta name="description" content="Position sizing and portfolio risk. Executable prices, volatility
+and risk. A practical guide by Zexun Chen.">
+<link rel="icon" href="../assets/gauss-mark.png" type="image/png">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../menu.js"></script>
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../book.js"></script>
+</head>
+<body class="book-reader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap nav-row">
+<a aria-label="Gauss World Trader home" class="wordmark" href="../index.html"><img alt=""
+height="52" src="../assets/gauss-mark.png" width="52"/><span><b>Gauss</b><small>WORLD
+TRADER</small></span></a>
+<button aria-controls="navigation" aria-expanded="false" class="menu-button">Menu</button>
+<nav aria-label="Main navigation" id="navigation">
+<a href="../index.html#workspace">Workspace</a>
+<a href="../index.html#workflow">Workflow</a>
+<a href="../index.html#strategies">Strategies</a>
+<a aria-current="location" href="../book.html">Book</a>
+<a class="repo-link" href="https://github.com/Magica-Chen/GaussWorldTrader">View on GitHub <span
+aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="reader-grid wrap">
+<aside class="reader-rail"><details class="reader-contents" open>
+<summary>Contents</summary>
+<nav aria-label="Book contents">
+<a class="contents-home" href="../book.html#contents">Full table of contents</a>
+<p>In this chapter</p>
+<ul class="section-links">
+<li><a href="#defined-risk-versus-undefined-risk">Defined risk versus undefined risk</a>
+</li>
+<li><a href="#fractional-kelly-sizing-for-asymmetric-payoffs">Fractional Kelly sizing for asymmetric
+payoffs</a>
+</li>
+<li><a href="#portfolio-greeks-limits-and-beta-weighted-delta">Portfolio Greeks limits and
+beta-weighted delta</a>
+</li>
+<li><a href="#correlation-and-diversification-traps">Correlation and diversification traps</a>
+</li>
+</ul>
+<p>From analysis to orders</p>
+<ul class="chapter-links">
+<li><a href="selection.html"><span>15</span>Strategy selection framework</a>
+</li>
+<li><a href="execution.html"><span>16</span>Execution from quote to fill</a>
+</li>
+<li><a href="sizing.html" aria-current="page"><span>17</span>Position sizing and portfolio risk</a>
+</li>
+<li><a href="lifecycle.html"><span>18</span>Lifecycle management, rolling, and assignment</a>
+</li>
+<li><a href="workflow.html"><span>19</span>Using live chain data in practice</a>
+</li>
+</ul>
+</nav></details></aside>
+<article class="chapter-text">
+<div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
+Chain</a>
+<a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
+PDF · 1.01 MB</a>
+</div>
+<p class="chapter-label">Chapter 17 <span> / </span> From analysis to orders</p>
+<h1 id="ch:sizing">Position sizing and portfolio risk</h1>
+<p>Edge determines <em>whether</em> a trade is worth taking; position sizing determines <em>whether
+your account survives</em> long enough to realize that edge. Options amplify sizing mistakes because
+payoffs are nonlinear, asymmetric, and correlated during market stress. A position that risks 1% of
+equity in a calm week can morph into a 15% drawdown during a single gap down if it carries undefined
+tail risk or stacks correlated short-put deltas across five technology stocks. This chapter develops
+practical sizing rules for both defined-risk and undefined-risk packages, fractional Kelly scaling,
+and portfolio-level Greek and stress limits <span class="cite">[<a
+href="bibliography.html#ref-positional">8</a>, <a
+href="bibliography.html#ref-sinclair">9</a>]</span>.</p>
+<h2 id="defined-risk-versus-undefined-risk">Defined risk versus undefined risk</h2>
+<p>Every option package belongs to one of two risk classes, and each demands its own
+capital-budgeting anchor:</p>
+<ul>
+<li>
+<p><strong>Defined-risk packages</strong> (long calls/puts, verticals, iron condors, iron
+butterflies, broken-wing butterflies, calendars, collars) have a mathematically capped worst-case
+dollar loss <span class="math inline">|\Pi_{\min}|</span> known at entry. Position size can be
+anchored directly to a fixed maximum-loss fraction <span class="math inline">f_{\rm loss}</span> of
+account equity <span class="math inline">E</span> (commonly <span class="math inline">1\%</span> to
+<span class="math inline">3\%</span> per trade): <span class="math display">N_{\rm maxloss} =
+\left\lfloor \frac{f_{\rm loss}\,E}{|\Pi_{\min}|} \right\rfloor.</span> On a <span class="math
+inline">\$50{,}000</span> account with <span class="math inline">f_{\rm loss} = 2\%</span> (<span
+class="math inline">\$1{,}000</span> risk budget), our 30-day 100/110 bull call spread (<span
+class="math inline">|\Pi_{\min}| = \$364</span>) sizes to <span class="math inline">\lfloor 1{,}000
+/ 364 \rfloor = 2</span> spreads (<span class="math inline">\$728</span> max loss), while our
+80/90/110/120 iron condor (<span class="math inline">|\Pi_{\min}| = \$798</span>) sizes to <span
+class="math inline">1</span> contract.</p>
+</li>
+<li>
+<p><strong>Undefined-risk packages</strong> (short straddles, short strangles, naked calls, short
+stock + long put) have infinite upside loss and/or equity-notional downside loss down to <span
+class="math inline">S_T = 0</span>. Broker initial margin is <em>never</em> a safe risk measure:
+standard Reg-T margin typically represents roughly 15–20% of underlying notional, yet margin
+requirements expand violently during volatility spikes right when unrealized losses peak.</p>
+</li>
+</ul>
+<p>For undefined-risk structures, replace <span class="math inline">|\Pi_{\min}|</span> with
+<em>stressed tail loss</em> measured by either a historical/parametric scenario shock (for example,
+<span class="math inline">\pm 20\%</span> spot combined with <span class="math inline">+15</span> IV
+points) or Conditional Value-at-Risk <span class="math inline">\mathrm{CVaR}_{0.95}</span> computed
+under a <em>stressed</em> volatility regime. Table <a href="#tab:strangle-stress">17.1</a> shows why
+using calm-regime CVaR alone is dangerous on our 30-day 90/110 short strangle (<span class="math
+inline">\mathrm{Cr} = \$259</span>).</p>
+<div aria-labelledby="tab:strangle-stress-caption" class="table-scroll" id="tab:strangle-stress"
+role="region" tabindex="0">
+<table>
+<caption id="tab:strangle-stress-caption">Table 17.1. Exact tail-loss escalation for one 30-day
+90/110 short strangle (<span class="math inline">\mathrm{Cr}=\$259</span>, <span class="math
+inline">\mu=0</span>) from Table <a href="chain.html#tab:chain30">1.2</a>. Sizing off calm
+volatility alone doubles leverage right before a regime shift.</caption>
+<thead>
+<tr>
+<th scope="col">Horizon regime (<span class="math inline">s</span>, ann. vol)</th>
+<th class="num" scope="col"><span class="math inline">\mathrm{VaR}_{0.95}</span> ($)</th>
+<th class="num" scope="col"><span class="math inline">\mathrm{CVaR}_{0.95}</span> ($)</th>
+<th class="num" scope="col"><span class="math inline">|\mathrm{CVaR}_{0.95}| / \mathrm{Cr}</span>
+</th>
+<th class="num" scope="col">Max lots (<span class="math inline">L_{\max}{=}\$2{,}500</span>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Calm (<span class="math inline">s=0.09</span>, 31.4% ann.)</td>
+<td class="num"><span class="math inline">-513.44</span>
+</td>
+<td class="num"><span class="math inline">-892.87</span>
+</td>
+<td class="num"><span class="math inline">3.45\times</span>
+</td>
+<td class="num">2</td>
+</tr>
+<tr>
+<td>Elevated (<span class="math inline">s=0.12</span>, 41.9% ann.)</td>
+<td class="num"><span class="math inline">-1{,}113.85</span>
+</td>
+<td class="num"><span class="math inline">-1{,}659.44</span>
+</td>
+<td class="num"><span class="math inline">6.41\times</span>
+</td>
+<td class="num">1</td>
+</tr>
+<tr>
+<td>Stressed (<span class="math inline">s=0.15</span>, 52.3% ann.)</td>
+<td class="num"><span class="math inline">-1{,}723.91</span>
+</td>
+<td class="num"><span class="math inline">-2{,}467.63</span>
+</td>
+<td class="num"><span class="math inline">9.53\times</span>
+</td>
+<td class="num">1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Look at the fourth column of Table <a href="#tab:strangle-stress">17.1</a>: when horizon
+volatility moves from calm (<span class="math inline">31.4\%</span>) to stressed (<span class="math
+inline">52.3\%</span>), expected shortfall in the worst 5% tail jumps nearly threefold to <span
+class="math inline">-\$2{,}468</span>—almost ten times the <span class="math inline">\$259</span>
+credit collected! Always size undefined-risk short options using the <em>stressed</em> column, and
+keep ample unencumbered cash (commonly 40–60% of total buying power) in reserve to absorb margin
+expansion without forced liquidation.</p>
+<h2 id="fractional-kelly-sizing-for-asymmetric-payoffs">Fractional Kelly sizing for asymmetric
+payoffs</h2>
+<p>The Kelly criterion maximizes the long-run expected logarithmic growth rate of wealth <span
+class="math inline">\mathbb{E}[\log(1 + f R)]</span>, where <span class="math inline">f \in [0,
+1)</span> is the fraction of equity allocated to a trade’s worst-case unit loss (<span class="math
+inline">L = |\Pi_{\min}|</span>) and <span class="math inline">R = \Pi / L \in [-1,
+\Pi_{\max}/L]</span> is the random return per dollar risked. For a continuous payoff distribution,
+exact Kelly solves <span class="math display">f^* = \arg\max_{f \in [0, 1)} \mathbb{E}\big[\log(1 +
+f R)\big],</span> whose interior optimum satisfies the first-order condition <span class="math
+inline">\mathbb{E}[R / (1 + f^* R)] = 0</span>. A second-order Taylor expansion in <span class="math
+inline">f R</span> yields the quadratic approximation <span class="math inline">f^* \approx
+\mathbb{E}[R] / \mathbb{E}[R^2]</span>; replacing the second moment <span class="math
+inline">\mathbb{E}[R^2] = \mathrm{Var}(R) + \mathbb{E}[R]^2</span> with <span class="math
+inline">\mathrm{Var}(R)</span> produces the familiar mean-to-variance heuristic <span class="math
+inline">f^* \approx \mathbb{E}[R] / \mathrm{Var}(R)</span> whenever <span class="math
+inline">\mathbb{E}[R]^2</span> is small relative to <span class="math
+inline">\mathrm{Var}(R)</span>.</p>
+<p><strong class="cue">Worked Kelly calculation</strong> Take our GP-selected 30-day 100/110 bull
+call spread (<span class="math inline">L = \$364</span>, max gain <span class="math
+inline">\$636</span>, <span class="math inline">\mathbb{E}[\Pi] = +\$100.37</span>) under <span
+class="math inline">(\mu = 0.04, s = 0.09)</span>. The per-dollar-risked return has mean <span
+class="math inline">\mathbb{E}[R] = 100.37 / 364 = 0.2757</span>, standard deviation <span
+class="math inline">\mathrm{sd}(R) = 1.1672</span> (<span class="math inline">\mathrm{Var}(R) =
+1.3624</span>), and second moment <span class="math inline">\mathbb{E}[R^2] = 1.4385</span>
+(computed from full-precision moments, <span class="math inline">1.43847\dots</span>). Exact
+numerical maximization over the lognormal distribution yields <span class="math inline">f^* =
+21.86\%</span> (compared with the quadratic approximation <span class="math
+inline">\mathbb{E}[R]/\mathbb{E}[R^2] = 19.17\%</span> and the mean/variance heuristic <span
+class="math inline">\mathbb{E}[R]/\mathrm{Var}(R) = 20.24\%</span>).</p>
+<p>Never trade full Kelly in live options markets. Because your physical parameters <span
+class="math inline">(\mu, s)</span> carry substantial estimation error—and because full Kelly
+suffers brutal interim drawdowns even when parameters are exact—practitioners scale down to
+<em>quarter-Kelly</em> (<span class="math inline">f = 0.25 f^*</span>) or <em>tenth-Kelly</em>, and
+take the minimum against a hard max-loss ceiling: <span class="math display">f_{\rm trade} =
+\min\!\big(0.25\,f^*,\; f_{\rm cap}\big).</span> Here quarter-Kelly is <span class="math
+inline">0.25 \times 21.86\% = 5.47\%</span> of equity; capping single-position defined risk at <span
+class="math inline">f_{\rm cap} = 2\%</span> (or <span class="math inline">3\%</span> on
+high-conviction trades) caps the <span class="math inline">\$50{,}000</span> account at 2–4 spreads
+rather than risking a catastrophic 22% bet on one 30-day forecast.</p>
+<h2 id="portfolio-greeks-limits-and-beta-weighted-delta">Portfolio Greeks limits and beta-weighted
+delta</h2>
+<p>Position-level risk controls fail when ten separate positions all lose on the exact same macro
+shock. Aggregate risk across the entire book every day on a common scale:</p>
+<ol>
+<li>
+<p><strong>Beta-weighted delta (<span class="math inline">\Delta_{\rm SPY}</span>):</strong> summing
+raw share delta across a <span class="math inline">\$400</span> software stock and a <span
+class="math inline">\$30</span> bank stock mixes unlike dollars and unlike market sensitivities.
+Convert every underlying <span class="math inline">k</span>’s dollar delta into equivalent shares of
+a benchmark index ETF (such as SPY at spot <span class="math inline">S_{\rm SPY}</span>) using its
+historical beta <span class="math inline">\beta_k</span>: <span class="math display">\Delta_{\rm
+SPY} = \sum_k \frac{\beta_k\,\Delta_k\,S_k}{S_{\rm SPY}}.</span> Set an explicit directional band
+(for instance, <span class="math inline">|\Delta_{\rm SPY} \cdot S_{\rm SPY}| \le
+30</span>–<span class="math inline">50\%</span> of account equity for a balanced book).</p>
+</li>
+<li>
+<p><strong>Weighted portfolio vega and theta:</strong> summing time-weighted vega (scaling each
+expiry by <span class="math inline">\sqrt{30/\mathrm{DTE}}</span>) provides a first-order
+sensitivity cap under one tenor-shock convention (for example, keeping <span class="math
+inline">|\nu_{\rm port,w}| \times 10 \le 3\%</span> of equity). Remember that it is a local linear
+limit, not a guaranteed drawdown bound: for a parallel 10-point IV shock across all expiries, the
+linear estimate is <span class="math inline">10 \times \sum_i \nu_i</span> without tenor weights,
+and true scenario drawdown requires full repricing of every leg at shocked spots and IVs. Watch net
+portfolio theta relative to equity (commonly <span class="math inline">0.1\%</span>–<span
+class="math inline">0.3\%</span>/day for conservative income books; higher ratios signal heavy short
+gamma).</p>
+</li>
+<li>
+<p><strong>Joint spot–vol stress grid:</strong> reprice the entire portfolio across a <span
+class="math inline">6 \times 3</span> matrix of simultaneous index shocks (<span class="math
+inline">\{-20\%, -15\%, -10\%, 0\%, +10\%, +20\%\}</span> scaled by each stock’s beta) and IV shocks
+(<span class="math inline">\{-5, 0, +15\}</span> vol points). Because market crashes drive
+correlations toward 1 and lift implied volatility across every equity simultaneously, the <span
+class="math inline">(-15\%, +15\text{ IV})</span> and <span class="math inline">(-20\%, +15\text{
+IV})</span> cells are the most honest numbers on your risk sheet.</p>
+</li>
+</ol>
+<h2 id="correlation-and-diversification-traps">Correlation and diversification traps</h2>
+<p>Selling cash-secured puts on five semiconductor stocks is one concentrated sector bet wearing
+five tickers, and pairing long stock (which has zero gamma) with short index puts concentrates
+directional downside exposure in the exact same left tail while the short puts add negative
+convexity there. Enforce three portfolio concentration caps:</p>
+<ul>
+<li>
+<p>Cap any single underlying’s total defined loss or stressed CVaR at <span class="math
+inline">2</span>–<span class="math inline">5\%</span> of equity across all strategies combined.</p>
+</li>
+<li>
+<p>Cap any single GICS sector’s aggregate stressed loss at <span class="math inline">10</span>–<span
+class="math inline">15\%</span> of equity.</p>
+</li>
+<li>
+<p>Keep aggregate capital-at-risk (defined max losses plus stressed undefined-risk tail losses)
+below a strict survival ceiling under a correlation-one crash.</p>
+</li>
+</ul>
+<nav class="page-turns" aria-label="Chapter navigation"><a
+href="execution.html"><small>Previous</small>Execution from quote to fill</a>
+<a href="lifecycle.html"><small>Next</small>Lifecycle management, rolling, and assignment</a>
+</nav>
+<div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.01 MB</a>
+</div>
+</article>
+</div>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="wordmark" href="../index.html"><img alt="" height="52" src="../assets/gauss-mark.png"
+width="52"/>
+<span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<p>Research. Validate. Execute.</p>
+<nav aria-label="Footer">
+<a href="../book.html">Book</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">
+Documentation</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+</nav>
+</div>
+<div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+<p>For research and education. Trading involves risk.
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the
+disclaimer.</a>
+</p>
+</div>
+</footer>
+</body>
+</html>

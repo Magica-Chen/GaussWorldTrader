@@ -15,6 +15,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="assets/gauss-mark.png">
   <link rel="stylesheet" href="styles.css">
+  <script src="menu.js" defer></script>
   <script src="strategies.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -26,6 +27,7 @@
     <button class="menu-button" aria-expanded="false" aria-controls="navigation">Menu</button>
     <nav id="navigation" aria-label="Main navigation">
       <a href="#workspace">Workspace</a><a href="#workflow">Workflow</a><a href="#strategies">Strategies</a>
+      <a href="book.html">Book</a>
       <a href="https://github.com/Magica-Chen/GaussWorldTrader" class="repo-link">View on GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </div>
@@ -66,8 +68,31 @@
   <noscript><p>Enable JavaScript to filter the library, or <a href="https://github.com/Magica-Chen/GaussWorldTrader#strategies-analysis-and-backtesting">browse the strategy examples in the README</a>.</p></noscript>
   <p class="library-note">Options strategies use the CLI and gated session workflow. The interactive trading menu supports underlying options research. The multi-agent analyst committee is separate from the four session roles.</p>
 </section>
+<section class="book-feature" id="book" aria-labelledby="book-title">
+  <div class="wrap section book-feature-grid">
+    <div>
+      <p class="eyebrow">04 / THE BOOK</p>
+      <h2 id="book-title">Option Strategies<br>from the Chain</h2>
+      <p class="book-feature-byline">Zexun Chen · 2026</p>
+      <p class="book-feature-intro">Follow a trade from its first quote to its final cashflow.
+        Two sample option chains carry through the payoff charts, worked trades, and
+        chapters on execution, sizing, and assignment.</p>
+      <div class="actions">
+        <a class="button primary" href="book.html">Read online</a>
+        <a class="text-link" href="book/option-strategies-practical-guide.pdf" download>
+          Download PDF <span>· 1.01 MB</span></a>
+      </div>
+    </div>
+    <img src="book/cover.jpg" width="880" height="1086" loading="lazy"
+         alt="An options trader’s desk with an option chain and payoff charts on the monitors.">
+  </div>
+</section>
 <section class="start-section" id="start"><div class="wrap section">
-  <div class="section-heading"><div><p class="eyebrow">04 / GET STARTED</p><h2>Your next session<br>starts here.</h2></div><p>Install the toolkit, add your provider credentials, and choose a workflow. Start with the offline preview to explore without keys.</p></div>
+  <div class="section-heading">
+    <div><p class="eyebrow">05 / GET STARTED</p><h2>Your next session<br>starts here.</h2></div>
+    <p>Install the toolkit, add your provider credentials, and choose a workflow.
+      Start with the offline preview to explore without keys.</p>
+  </div>
   <div class="start-grid"><div class="install"><h3>01 &nbsp; Set up the workspace</h3><div class="code-head"><span>TERMINAL / PYTHON 3.12+</span><button class="copy" data-copy="install-code">Copy commands</button></div><pre><code id="install-code">git clone https://github.com/Magica-Chen/GaussWorldTrader.git
 cd GaussWorldTrader
 python -m venv .venv
@@ -79,6 +104,24 @@ cp .env.example .env</code></pre><p>Edit your local <code>.env</code> for connec
   <a class="text-link" href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/README.md">Full setup and documentation <span aria-hidden="true">↗</span></a>
 </div></section>
 </main>
-<footer class="wrap"><div class="footer-top"><a class="wordmark" href="#"><img src="assets/gauss-mark.png" alt="" width="52" height="52"><span><b>Gauss</b><small>WORLD TRADER</small></span></a><p>Research. Validate. Execute.</p><nav aria-label="Footer"><a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a><a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">Documentation</a><a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a></nav></div><div class="footer-bottom"><span>© 2026 Zexun Chen</span><p>For research and education. Trading involves risk. <a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the disclaimer.</a></p></div></footer>
+<footer class="wrap">
+  <div class="footer-top">
+    <a class="wordmark" href="#"><img src="assets/gauss-mark.png" alt="" width="52" height="52">
+      <span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+    <p>Research. Validate. Execute.</p>
+    <nav aria-label="Footer">
+      <a href="book.html">Book</a>
+      <a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+      <a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md"
+         >Documentation</a>
+      <a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+    </nav>
+  </div>
+  <div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+    <p>For research and education. Trading involves risk.
+      <a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md"
+         >Read the disclaimer.</a></p>
+  </div>
+</footer>
 </body>
 </html>

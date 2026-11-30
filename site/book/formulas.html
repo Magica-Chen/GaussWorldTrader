@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183448">
+<title>Reference formulas · Option Strategies from the Chain</title>
+<meta name="description" content="Reference formulas. Executable prices, volatility and risk. A
+practical guide by Zexun Chen.">
+<link rel="icon" href="../assets/gauss-mark.png" type="image/png">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../menu.js"></script>
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../book.js"></script>
+</head>
+<body class="book-reader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap nav-row">
+<a aria-label="Gauss World Trader home" class="wordmark" href="../index.html"><img alt=""
+height="52" src="../assets/gauss-mark.png" width="52"/><span><b>Gauss</b><small>WORLD
+TRADER</small></span></a>
+<button aria-controls="navigation" aria-expanded="false" class="menu-button">Menu</button>
+<nav aria-label="Main navigation" id="navigation">
+<a href="../index.html#workspace">Workspace</a>
+<a href="../index.html#workflow">Workflow</a>
+<a href="../index.html#strategies">Strategies</a>
+<a aria-current="location" href="../book.html">Book</a>
+<a class="repo-link" href="https://github.com/Magica-Chen/GaussWorldTrader">View on GitHub <span
+aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="reader-grid wrap">
+<aside class="reader-rail"><details class="reader-contents" open>
+<summary>Contents</summary>
+<nav aria-label="Book contents">
+<a class="contents-home" href="../book.html#contents">Full table of contents</a>
+<p>In this chapter</p>
+<ul class="section-links">
+<li><a href="#blackscholesmerton-pricing-and-parity">Black–Scholes–Merton pricing and parity</a>
+</li>
+<li><a href="#blackscholesmerton-greeks-per-share-and-desk-units">Black–Scholes–Merton Greeks (per
+share and desk units)</a>
+</li>
+<li><a href="#volatility-surface-and-event-variance-formulas">Volatility surface and event variance
+formulas</a>
+</li>
+<li><a href="#executable-cashflows-microstructure-and-physical-expectations">Executable cashflows,
+microstructure, and physical expectations</a>
+</li>
+<li><a href="#sizing-and-portfolio-aggregation-formulas">Sizing and portfolio aggregation
+formulas</a>
+</li>
+</ul>
+<p>Appendices</p>
+<ul class="chapter-links">
+<li><a href="formulas.html" aria-current="page"><span>A</span>Reference formulas</a>
+</li>
+<li><a href="glossary.html"><span>B</span>Glossary</a>
+</li>
+<li><a href="bibliography.html"><span></span>Bibliography</a>
+</li>
+</ul>
+</nav></details></aside>
+<article class="chapter-text">
+<div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
+Chain</a>
+<a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
+PDF · 1.01 MB</a>
+</div>
+<p class="chapter-label">Appendix A <span> / </span> Appendices</p>
+<h1 id="app:formulas">Reference formulas</h1>
+<p>This appendix collects the pricing, Greek, volatility-surface, forecast-expectation, and risk
+equations used throughout the text in one self-contained reference. Unless noted otherwise, <span
+class="math inline">S_0</span> is current spot, <span class="math inline">K</span> is strike, <span
+class="math inline">T &gt; 0</span> is time to expiration in years (ACT/365), <span class="math
+inline">r</span> is the continuously compounded risk-free rate, <span class="math inline">q</span>
+is the continuous dividend yield, <span class="math inline">\sigma</span> is annualized implied
+volatility, <span class="math inline">M=100</span> is the contract multiplier, <span class="math
+inline">\Phi(\cdot)</span> is the standard normal cumulative distribution function, and <span
+class="math inline">\phi(z) = (2\pi)^{-1/2}e^{-z^2/2}</span> is the standard normal density.</p>
+<h2 id="blackscholesmerton-pricing-and-parity">Black–Scholes–Merton pricing and parity</h2>
+<p>Define <span class="math display">d_1 = \frac{\ln(S_0/K) + (r - q +
+\tfrac{1}{2}\sigma^2)T}{\sigma\sqrt{T}},
+\qquad
+d_2 = d_1 - \sigma\sqrt{T}.</span> European call and put prices per share are <span class="math
+display">\begin{aligned}
+C^{\rm BS}(S_0, K, T, \sigma) &amp;= S_0 e^{-qT}\Phi(d_1) - K e^{-rT}\Phi(d_2), \\
+P^{\rm BS}(S_0, K, T, \sigma) &amp;= K e^{-rT}\Phi(-d_2) - S_0 e^{-qT}\Phi(-d_1).
+\end{aligned}</span>
+</p>
+<p><strong class="cue">Put–call parity (European)</strong> For matching strike <span class="math
+inline">K</span> and maturity <span class="math inline">T</span>: <span class="math display">C^{\rm
+BS} - P^{\rm BS} = S_0 e^{-qT} - K e^{-rT}.</span> On an executable live chain with quotes <span
+class="math inline">(C_b, C_a, P_b, P_a)</span>, stock quote <span class="math inline">(S_b,
+S_a)</span>, and zero carry (<span class="math inline">r=q=0</span>), European no-arbitrage requires
+<span class="math inline">C_b - P_a \le S_a - K</span> and <span class="math inline">C_a - P_b \ge
+S_b - K</span> (reducing to <span class="math inline">C_b - P_a \le S_0 - K \le C_a - P_b</span> for
+frictionless shares at <span class="math inline">S_0</span>).</p>
+<p><strong class="cue">No-arbitrage price bounds</strong> <span class="math display">\max\!\big(S_0
+e^{-qT} - K e^{-rT},\, 0\big) \le C \le S_0 e^{-qT}, \qquad
+\max\!\big(K e^{-rT} - S_0 e^{-qT},\, 0\big) \le P \le K e^{-rT}.</span>
+</p>
+<h2 id="blackscholesmerton-greeks-per-share-and-desk-units">Black–Scholes–Merton Greeks (per share
+and desk units)</h2>
+<p>Table <a href="#tab:app-greeks">A.1</a> gives exact analytical per-share derivatives together
+with the conversion factor to this book’s per-contract desk units (<span class="math
+inline">M=100</span>).</p>
+<div aria-labelledby="tab:app-greeks-caption" class="table-scroll" id="tab:app-greeks" role="region"
+tabindex="0">
+<table>
+<caption id="tab:app-greeks-caption">Table A.1. Analytical Black–Scholes–Merton Greeks and
+conversion to standardized desk units.</caption>
+<thead>
+<tr>
+<th scope="col">Greek</th>
+<th scope="col">Per-share analytical formula</th>
+<th scope="col">Per-contract desk unit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Call <span class="math inline">\Delta_c</span>
+</td>
+<td><span class="math inline">e^{-qT}\Phi(d_1)</span>
+</td>
+<td><span class="math inline">M \Delta_c</span> (shares)</td>
+</tr>
+<tr>
+<td>Put <span class="math inline">\Delta_p</span>
+</td>
+<td><span class="math inline">e^{-qT}\big(\Phi(d_1) - 1\big) = -e^{-qT}\Phi(-d_1)</span>
+</td>
+<td><span class="math inline">M \Delta_p</span> (shares)</td>
+</tr>
+<tr>
+<td>Gamma <span class="math inline">\Gamma</span>
+</td>
+<td><span class="math inline">\dfrac{e^{-qT}\phi(d_1)}{S_0\sigma\sqrt{T}}</span>
+</td>
+<td><span class="math inline">M \Gamma</span> (shares per $1)</td>
+</tr>
+<tr>
+<td>Vega <span class="math inline">\nu</span>
+</td>
+<td><span class="math inline">S_0 e^{-qT}\phi(d_1)\sqrt{T}</span> (per 1.00 vol)</td>
+<td><span class="math inline">M\nu / 100</span> ($ per +1 IV pt)</td>
+</tr>
+<tr>
+<td>Call <span class="math inline">\Theta_c</span> (ann.)</td>
+<td><span class="math inline">-\dfrac{S_0 e^{-qT}\phi(d_1)\sigma}{2\sqrt{T}} - r K e^{-rT}\Phi(d_2)
++ q S_0 e^{-qT}\Phi(d_1)</span>
+</td>
+<td><span class="math inline">M \Theta_c / 365</span> ($/cal. day)</td>
+</tr>
+<tr>
+<td>Put <span class="math inline">\Theta_p</span> (ann.)</td>
+<td><span class="math inline">-\dfrac{S_0 e^{-qT}\phi(d_1)\sigma}{2\sqrt{T}} + r K e^{-rT}\Phi(-d_2)
+- q S_0 e^{-qT}\Phi(-d_1)</span>
+</td>
+<td><span class="math inline">M \Theta_p / 365</span> ($/cal. day)</td>
+</tr>
+<tr>
+<td>Call <span class="math inline">\rho_c</span> / Put <span class="math inline">\rho_p</span>
+</td>
+<td><span class="math inline">K T e^{-rT}\Phi(d_2)</span> / <span class="math inline">-K T
+e^{-rT}\Phi(-d_2)</span>
+</td>
+<td><span class="math inline">M\rho / 100</span> ($ per +1% rate)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong class="cue">Second-order local PnL</strong> For signed position Greeks <span class="math
+inline">(\Delta_{\rm pos}, \Gamma_{\rm pos}, \Theta_{\rm day}, \nu_{\rm pt})</span>: <span
+class="math display">\Delta P \approx \Delta_{\rm pos}\,\Delta S
++ \tfrac{1}{2}\Gamma_{\rm pos}(\Delta S)^2
++ \Theta_{\rm day}\,\Delta t_{\rm days}
++ \nu_{\rm pt}\,\Delta\sigma_{\rm pts}.</span>
+</p>
+<p><strong class="cue">Zero-carry gamma–theta identity</strong> At <span class="math
+inline">r=q=0</span> with strike- and tenor-specific IVs <span class="math inline">\sigma_i</span>
+and per-share leg gammas <span class="math inline">\Gamma_i</span>, <span class="math
+inline">\Theta_{\rm day} = -M S_0^2 \sum_i n_i \Gamma_i \sigma_i^2 / (2 \times 365)</span>. When all
+legs share one implied volatility <span class="math inline">\sigma</span>, this simplifies to <span
+class="math inline">\Theta_{\rm day} = -\tfrac{1}{2}\Gamma_{\rm pos} S_0^2 \sigma^2 / 365</span>,
+giving a local second-order one-calendar-day delta-hedged breakeven threshold <span class="math
+inline">|\Delta S| \approx S_0 \sigma / \sqrt{365}</span> (or roughly <span class="math inline">S_0
+\sigma / \sqrt{252} \approx
+S_0 \sigma / 15.87</span> per trading day).</p>
+<h2 id="volatility-surface-and-event-variance-formulas">Volatility surface and event variance
+formulas</h2>
+<p><span class="math display">\begin{aligned}
+\text{IV Rank (IVR)} &amp;= 100 \cdot \frac{v_t - v_{\min}}{v_{\max} - v_{\min}}, \\
+\text{IV Percentile (IVP)} &amp;= \frac{100}{L}\sum_{j=1}^{L} \mathbf{1}\{v_{t-j} &lt; v_t\}, \\
+\text{Total variance} &amp;= w(T) = T\sigma^2(T), \\
+\text{Forward variance } (T_1 &lt; T_2) &amp;= \sigma_{\rm fwd}^2(T_1, T_2)
+= \frac{T_2\sigma_2^2 - T_1\sigma_1^2}{T_2 - T_1}, \\
+\text{Implied single-event jump} &amp;= \sigma_{\rm jump}
+= \sqrt{T_1\big(\sigma_1^2 - \sigma_{\rm fwd}^2\big)}, \\
+\text{25-delta risk reversal} &amp;= \mathrm{RR}_{25}
+= \sigma(\Delta_c = +0.25) - \sigma(\Delta_p = -0.25), \\
+\text{25-delta butterfly} &amp;= \mathrm{BF}_{25}
+= \tfrac{1}{2}\big[\sigma(+0.25) + \sigma(-0.25)\big] - \sigma_{\rm ATM}, \\
+\text{Close-to-close realized vol} &amp;= \hat{\sigma}_{\rm RV}
+= \sqrt{\frac{252}{N}\sum_{k=1}^{N} \big(\ln(S_k / S_{k-1})\big)^2}.
+\end{aligned}</span>
+</p>
+<h2 id="executable-cashflows-microstructure-and-physical-expectations">Executable cashflows,
+microstructure, and physical expectations</h2>
+<p><strong class="cue">Single-expiry ledger</strong> With signed stock lots <span class="math
+inline">h</span>, signed option contracts <span class="math inline">n_i</span>, executable leg price
+<span class="math inline">e_i = a_i</span> (<span class="math inline">n_i&gt;0</span>) or <span
+class="math inline">b_i</span> (<span class="math inline">n_i&lt;0</span>), and <span class="math
+inline">B = -\sum_i n_i e_i</span>: <span class="math display">\Pi(S_T) = M\left[h(S_T - S_0) +
+\sum_i n_i g_i(S_T) + B\right].</span>
+</p>
+<p><strong class="cue">Microstructure benchmarks</strong> For bid <span class="math
+inline">b</span>, ask <span class="math inline">a</span>, sizes <span class="math inline">(Q_b,
+Q_a)</span>, arrival mid <span class="math inline">m_0 = (a+b)/2</span>, trade sign <span
+class="math inline">d \in \{+1, -1\}</span>, and fill price <span class="math inline">p_{\rm
+fill}</span>: <span class="math display">m_{\mu} = \frac{a Q_b + b Q_a}{Q_b + Q_a}, \qquad
+\text{Rel.\ spread} = \frac{a - b}{m_0}, \qquad
+\text{Eff.\ spread} = 2 d (p_{\rm fill} - m_0).</span>
+</p>
+<p><strong class="cue">Physical lognormal expectations</strong> Under <span class="math inline">X =
+\ln(S_T / S_0) \sim \mathcal{N}(\mu, s^2)</span>: <span class="math display">F = \mathbb{E}[S_T] =
+S_0 e^{\mu + s^2/2}, \qquad
+u = \frac{\ln(S_0/K) + \mu}{s},</span> <span class="math display">V_c(K) = \mathbb{E}\big[(S_T -
+K)^+\big] = F\,\Phi(u+s) - K\,\Phi(u),</span> <span class="math display">V_p(K) = \mathbb{E}\big[(K
+- S_T)^+\big] = K\,\Phi(-u) - F\,\Phi(-u-s),</span> <span class="math display">p_{\uparrow} =
+\mathbb{P}(S_T &gt; S_0) = \Phi(\mu / s), \qquad
+q_p = S_0 \exp\big(\mu + s\,\Phi^{-1}(p)\big).</span> For a mixture of <span class="math
+inline">R</span> lognormal regimes with weights <span class="math inline">w_r \ge 0</span> (<span
+class="math inline">\sum_r w_r = 1</span>), <span class="math inline">V_c^{\rm mix}(K) =
+\sum_{r=1}^R w_r V_c^{(r)}(K)</span> and <span class="math inline">V_p^{\rm mix}(K) = \sum_{r=1}^R
+w_r V_p^{(r)}(K)</span>.</p>
+<h2 id="sizing-and-portfolio-aggregation-formulas">Sizing and portfolio aggregation formulas</h2>
+<p><span class="math display">\begin{aligned}
+\text{Defined-risk size} &amp;= N_{\rm maxloss}
+= \left\lfloor \frac{f_{\rm loss}\,E}{|\Pi_{\min}|} \right\rfloor, \\
+\text{CVaR / ES} &amp;= \mathrm{CVaR}_\alpha(\Pi)
+= \frac{1}{1-\alpha}\int_0^{1-\alpha} F_{\Pi}^{-1}(u)\,du, \\
+\text{CVaR tail size} &amp;= N_{\rm cvar}
+= \left\lfloor \frac{L_{\max}}{|\mathrm{CVaR}_\alpha(\Pi)|} \right\rfloor
+\quad (\text{when }\mathrm{CVaR}_\alpha(\Pi) &lt; 0), \\
+\text{Kelly optimum} &amp;: f^* = \arg\max_{f \in [0, 1)} \mathbb{E}\!\big[\log(1 + f R)\big],
+\qquad
+R = \frac{\Pi}{|\Pi_{\min}|}, \\
+\text{Interior FOC} &amp;: \mathbb{E}\!\left[\frac{R}{1 + f^* R}\right] = 0
+\quad (\text{for } f^* \in (0, 1);\; f^* = 0 \text{ when } \mathbb{E}[R] \le 0), \\
+\text{Kelly approximations} &amp;: f^* \approx \frac{\mathbb{E}[R]}{\mathbb{E}[R^2]}
+\;\Big(\approx \frac{\mathbb{E}[R]}{\mathrm{Var}(R)}
+\text{ when } \mathbb{E}[R]^2 \ll \mathrm{Var}(R)\Big), \\
+\text{Beta-weighted delta} &amp;= \Delta_{\rm SPY}
+= \sum_k \frac{\beta_k\,\Delta_k\,S_k}{S_{\rm SPY}}.
+\end{aligned}</span>
+</p>
+<nav class="page-turns" aria-label="Chapter navigation"><a
+href="workflow.html"><small>Previous</small>Using live chain data in practice</a>
+<a href="glossary.html"><small>Next</small>Glossary</a>
+</nav>
+<div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.01 MB</a>
+</div>
+</article>
+</div>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="wordmark" href="../index.html"><img alt="" height="52" src="../assets/gauss-mark.png"
+width="52"/>
+<span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<p>Research. Validate. Execute.</p>
+<nav aria-label="Footer">
+<a href="../book.html">Book</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">
+Documentation</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+</nav>
+</div>
+<div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+<p>For research and education. Trading involves risk.
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the
+disclaimer.</a>
+</p>
+</div>
+</footer>
+</body>
+</html>

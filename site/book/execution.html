@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183448">
+<title>Execution from quote to fill · Option Strategies from the Chain</title>
+<meta name="description" content="Execution from quote to fill. Executable prices, volatility and
+risk. A practical guide by Zexun Chen.">
+<link rel="icon" href="../assets/gauss-mark.png" type="image/png">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../menu.js"></script>
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../book.js"></script>
+</head>
+<body class="book-reader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap nav-row">
+<a aria-label="Gauss World Trader home" class="wordmark" href="../index.html"><img alt=""
+height="52" src="../assets/gauss-mark.png" width="52"/><span><b>Gauss</b><small>WORLD
+TRADER</small></span></a>
+<button aria-controls="navigation" aria-expanded="false" class="menu-button">Menu</button>
+<nav aria-label="Main navigation" id="navigation">
+<a href="../index.html#workspace">Workspace</a>
+<a href="../index.html#workflow">Workflow</a>
+<a href="../index.html#strategies">Strategies</a>
+<a aria-current="location" href="../book.html">Book</a>
+<a class="repo-link" href="https://github.com/Magica-Chen/GaussWorldTrader">View on GitHub <span
+aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="reader-grid wrap">
+<aside class="reader-rail"><details class="reader-contents" open>
+<summary>Contents</summary>
+<nav aria-label="Book contents">
+<a class="contents-home" href="../book.html#contents">Full table of contents</a>
+<p>In this chapter</p>
+<ul class="section-links">
+<li><a href="#order-types-and-walking-a-limit-order">Order types and walking a limit order</a>
+</li>
+<li><a href="#multi-leg-mleg-complex-orders-versus-legging-in">Multi-leg (MLEG) complex orders
+versus legging in</a>
+</li>
+<li><a href="#slippage-budgeting-and-execution-telemetry">Slippage budgeting and execution
+telemetry</a>
+</li>
+<li><a href="#when-not-to-trade-hard-execution-kill-switches">When not to trade: hard execution kill
+switches</a>
+</li>
+</ul>
+<p>From analysis to orders</p>
+<ul class="chapter-links">
+<li><a href="selection.html"><span>15</span>Strategy selection framework</a>
+</li>
+<li><a href="execution.html" aria-current="page"><span>16</span>Execution from quote to fill</a>
+</li>
+<li><a href="sizing.html"><span>17</span>Position sizing and portfolio risk</a>
+</li>
+<li><a href="lifecycle.html"><span>18</span>Lifecycle management, rolling, and assignment</a>
+</li>
+<li><a href="workflow.html"><span>19</span>Using live chain data in practice</a>
+</li>
+</ul>
+</nav></details></aside>
+<article class="chapter-text">
+<div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
+Chain</a>
+<a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
+PDF · 1.01 MB</a>
+</div>
+<p class="chapter-label">Chapter 16 <span> / </span> From analysis to orders</p>
+<h1 id="ch:exec">Execution from quote to fill</h1>
+<p>A strategy that looks compelling in a backtest or spreadsheet can still underperform in
+production if orders are routed carelessly. Unlike liquid large-cap stocks with one-cent spreads and
+deep order books, US equity options span hundreds of thousands of series maintained primarily by
+automated market makers who continuously re-quote off the underlying stock price. Crossing the
+spread blindly surrenders unnecessary edge; chasing a moving underlying with unpriced market orders
+invites catastrophic fills. This chapter covers practical limit-order tactics, multi-leg complex
+order books, slippage budgeting, and explicit no-trade thresholds <span class="cite">[<a
+href="bibliography.html#ref-complex">2</a>]</span>.</p>
+<h2 id="order-types-and-walking-a-limit-order">Order types and walking a limit order</h2>
+<p>Never submit a naked market order on an option contract. Even on a seemingly liquid stock, a
+brief quote fade or wide penny-program step can fill a market order twenty or fifty cents away from
+fair value. Use <em>limit orders</em> exclusively, anchored to live NBBO quotes and bounded strictly
+by your reservation price from Chapter <a href="cashflows.html#ch:cash">2</a>.</p>
+<p>For a single-leg or multi-leg entry, follow a disciplined <em>midpoint-walk protocol</em>:</p>
+<ol>
+<li>
+<p><strong>Record arrival benchmarks:</strong> snapshot the underlying quote, every leg’s bid/ask
+and size, the arithmetic package midpoint <span class="math inline">m_0</span>, the natural price
+<span class="math inline">e_0</span>, and your hard walk-away reservation price <span class="math
+inline">p_{\rm res}</span>.</p>
+</li>
+<li>
+<p><strong>Start at or inside midpoint:</strong> place your initial limit at <span class="math
+inline">m_0</span> (or slightly more favorable on wide, balanced books, such as one tick inside mid;
+when microprice <span class="math inline">m_\mu</span> leans strongly against you, starting right at
+<span class="math inline">m_0</span> saves wasted repricings).</p>
+</li>
+<li>
+<p><strong>Wait a fixed cadence:</strong> give market makers 15–45 seconds to evaluate
+price-improvement auctions or match your resting limit against their internal inventory.</p>
+</li>
+<li>
+<p><strong>Step incrementally toward natural:</strong> if unfilled and the underlying has not
+invalidated your thesis, cancel/replace one tick (or 10–20% of the half-spread) closer to the
+natural price, repeating in 2–4 controlled steps.</p>
+</li>
+<li>
+<p><strong>Enforce the hard cap:</strong> never step past <span class="math inline">\min(e_0, p_{\rm
+res})</span> for a buy or <span class="math inline">\max(e_0, p_{\rm res})</span> for a sell. If
+spot moves rapidly while you walk, recompute theoretical fair value from the <em>new</em> spot
+before conceding another tick—never chase a stale reservation price.</p>
+</li>
+</ol>
+<p>Consider our 30-day 100/110 bull call spread (<span class="math inline">m_0 = \$3.52</span>,
+natural <span class="math inline">e_0 = \$3.64</span>). Starting a buy limit order at <span
+class="math inline">\$3.52</span>, stepping up to <span class="math inline">\$3.55</span>, and then
+raising the limit to <span class="math inline">\$3.57</span> to fill at <span class="math
+inline">\$3.57</span> saves <span class="math inline">\$0.07</span> per share (<span class="math
+inline">\$7</span> per spread, capturing <span class="math inline">58.33\%</span> of the <span
+class="math inline">\$12</span> natural-to-mid spread drag, or <span class="math
+inline">1.92\%</span> of the <span class="math inline">\$3.64</span> natural price). Assuming the
+same fill improvement across fifty five-lot trades per year (250 spreads), that execution discipline
+alone adds <span class="math inline">\$1{,}750</span> directly to realized equity without taking a
+penny of extra risk.</p>
+<h2 id="multi-leg-mleg-complex-orders-versus-legging-in">Multi-leg (MLEG) complex orders versus
+legging in</h2>
+<p>Whenever a strategy contains two or more option legs (verticals, straddles, calendars, iron
+condors, butterflies), submit all legs atomically as a single <em>multi-leg (MLEG) net-price limit
+order</em> routed to an exchange complex order book (COB) <span class="cite">[<a
+href="bibliography.html#ref-complex">2</a>]</span>.</p>
+<p>Complex order books provide three decisive advantages over submitting legs one by one
+(<em>legging in</em>):</p>
+<ol>
+<li>
+<p><strong>Elimination of leg risk:</strong> an MLEG order executes either all legs simultaneously
+at your net debit/credit limit (or better), or none at all. Legging into a bull call spread by
+buying the 100 call first leaves you exposed to naked directional movement if spot drops $1.50
+before you can sell the 110 call.</p>
+</li>
+<li>
+<p><strong>Improved net pricing:</strong> market makers compete in complex auctions to trade the
+<em>net Greeks</em> of a package. Because a vertical spread or iron condor has far smaller net delta
+and vega than its individual legs, market makers bear less hedging inventory risk and routinely fill
+MLEG orders much closer to midpoint than the sum of individual natural quotes. Allowed complex
+net-price increments still depend on venue and product class (for example, Cboe specifies penny
+increments for most equity complex orders with product-specific exceptions <span class="cite">[<a
+href="bibliography.html#ref-complex">2</a>]</span>), so never assume you can enter or execute at
+sub-penny increments.</p>
+</li>
+<li>
+<p><strong>Margin efficiency:</strong> brokers recognize defined-risk spreads immediately on atomic
+MLEG fills, whereas legging in requires sufficient buying power to hold the naked first leg alone
+(and can trigger rejections on short spreads).</p>
+</li>
+</ol>
+<p>When is legging ever justified? Almost never on entry, and only in two narrow exit scenarios: (a)
+closing a worthless $0.01–$0.05 protective wing separately is unnecessary if you simply close the
+threatened short leg first (never leave a naked short leg open while closing its long hedge!), or
+(b) exiting a four-leg iron condor when one side has already decayed to near zero and two-leg
+closing orders on the active spread draw better liquidity than a four-leg COB quote. Even then,
+always close short legs <em>before</em> or <em>together with</em> long protective legs.</p>
+<h2 id="slippage-budgeting-and-execution-telemetry">Slippage budgeting and execution telemetry</h2>
+<p>Every strategy should carry an explicit <em>slippage budget</em> before you write a line of
+automation or place a live order. Break expected total implementation cost per round trip into three
+lines: <span class="math display">\text{Total friction} = \text{Entry slip.\ vs mid} + \text{Exit
+slip.\ vs mid}
++ \text{Commissions \&amp; fees}.</span> Notice that if you hold a winning short spread to
+expiration and both legs expire worthless, exit slippage is zero; if you close early at 50% profit
+(as Chapter <a href="lifecycle.html#ch:life">18</a> recommends for risk control), you pay an exit
+spread as well. A conservative planning budget assumes you pay 50–75% of the quoted half-spread on
+entry on liquid 2-leg MLEG orders, 75–100% on 4-leg structures with wide wings, and a comparable
+fraction on exit.</p>
+<p>Log four fields on every fill to build an empirical slippage model of your own broker and
+routing: arrival mid <span class="math inline">m_0</span>, arrival natural <span class="math
+inline">e_0</span>, actual fill price <span class="math inline">p_{\rm fill}</span>, and quote age
+at submission. Using a consistent signed net-price convention (positive for net debit, negative for
+net credit; or positive for both buys and sells when <span class="math inline">e_0</span> is the
+executable side), compute the signed <em>price-improvement capture rate</em> whenever <span
+class="math inline">e_0 \neq m_0</span>: <span class="math display">\text{Capture} = \frac{e_0 -
+p_{\rm fill}}{e_0 - m_0}.</span> A fill at natural scores <span class="math inline">0\%</span>, a
+fill at arrival mid scores <span class="math inline">100\%</span>, and a fill <em>worse</em> than
+arrival natural scores negatively—for example, buying at <span class="math inline">\$3.70</span>
+against a <span class="math inline">\$3.64</span> natural and <span class="math
+inline">\$3.52</span> mid scores <span class="math inline">(3.64 - 3.70)/(3.64 - 3.52) =
+-50\%</span>, properly penalizing adverse slippage rather than masking it with absolute values. If
+your live capture rate averages 45% on two-leg verticals and 20% on four-leg condors, plug those
+exact empirical fractions—not wishful midpoint fills—into your pre-trade edge filter and
+backtester.</p>
+<h2 id="when-not-to-trade-hard-execution-kill-switches">When not to trade: hard execution kill
+switches</h2>
+<p>The cheapest bad fill is the order you refuse to send. Enforce five automated pre-trade blocks
+before any order reaches a broker API:</p>
+<div aria-labelledby="tab:no-trade-caption" class="table-scroll" id="tab:no-trade" role="region"
+tabindex="0">
+<table>
+<caption id="tab:no-trade-caption">Table 16.1. Pre-trade execution kill switches. Treat every block
+as non-negotiable for systematic pipelines.</caption>
+<thead>
+<tr>
+<th scope="col">Condition</th>
+<th scope="col">Baseline threshold</th>
+<th scope="col">Rationale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Feed entitlement</td>
+<td>Non-OPRA / delayed / indicative</td>
+<td>Delayed or synthesized quotes cannot price live orders safely (Chapter <a
+href="chain.html#ch:chain">1</a>).</td>
+</tr>
+<tr>
+<td>Quote staleness</td>
+<td>Age <span class="math inline">&gt; 2\text{--}5\text{ s}</span> or spot moved</td>
+<td>Stale leg quotes produce phantom spread prices and immediate adverse selection.</td>
+</tr>
+<tr>
+<td>Relative spread</td>
+<td><span class="math inline">(a-b)/m &gt; 10\%</span> (or <span class="math inline">&gt;5\%</span>
+ATM)</td>
+<td>Wide relative spreads tax both entry and emergency exit disproportionately.</td>
+</tr>
+<tr>
+<td>Zero bid / thin size</td>
+<td><span class="math inline">b = 0</span> or <span class="math inline">Q_{\rm side} &lt; N_{\rm
+req}</span>
+</td>
+<td>Cannot exit cleanly; partial fills or walking deeper into thin books explode slippage.</td>
+</tr>
+<tr>
+<td>Session microstructure</td>
+<td>First 10–15 min after open</td>
+<td>Market-maker spreads are widest at 09:30–09:45 ET while opening imbalances clear; avoid routine
+entries during the open and final five minutes before close.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Finally, watch for <em>silent order-type mismatches</em> in broker APIs. Some retail brokers
+route multi-leg orders only during regular trading hours (09:30–16:00 ET), reject Good-Til-Canceled
+(GTC) flags on complex orders, or enforce nickel increments on net spread prices even when
+individual legs trade in pennies. Always verify your broker’s MLEG rules in paper trading before
+enabling live execution.</p>
+<nav class="page-turns" aria-label="Chapter navigation"><a
+href="selection.html"><small>Previous</small>Strategy selection framework</a>
+<a href="sizing.html"><small>Next</small>Position sizing and portfolio risk</a>
+</nav>
+<div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.01 MB</a>
+</div>
+</article>
+</div>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="wordmark" href="../index.html"><img alt="" height="52" src="../assets/gauss-mark.png"
+width="52"/>
+<span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<p>Research. Validate. Execute.</p>
+<nav aria-label="Footer">
+<a href="../book.html">Book</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">
+Documentation</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+</nav>
+</div>
+<div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+<p>For research and education. Trading involves risk.
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the
+disclaimer.</a>
+</p>
+</div>
+</footer>
+</body>
+</html>

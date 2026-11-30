@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183448">
+<title>Microstructure (frictions) · Option Strategies from the Chain</title>
+<meta name="description" content="Microstructure (frictions). Executable prices, volatility and
+risk. A practical guide by Zexun Chen.">
+<link rel="icon" href="../assets/gauss-mark.png" type="image/png">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../menu.js"></script>
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../book.js"></script>
+</head>
+<body class="book-reader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap nav-row">
+<a aria-label="Gauss World Trader home" class="wordmark" href="../index.html"><img alt=""
+height="52" src="../assets/gauss-mark.png" width="52"/><span><b>Gauss</b><small>WORLD
+TRADER</small></span></a>
+<button aria-controls="navigation" aria-expanded="false" class="menu-button">Menu</button>
+<nav aria-label="Main navigation" id="navigation">
+<a href="../index.html#workspace">Workspace</a>
+<a href="../index.html#workflow">Workflow</a>
+<a href="../index.html#strategies">Strategies</a>
+<a aria-current="location" href="../book.html">Book</a>
+<a class="repo-link" href="https://github.com/Magica-Chen/GaussWorldTrader">View on GitHub <span
+aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="reader-grid wrap">
+<aside class="reader-rail"><details class="reader-contents" open>
+<summary>Contents</summary>
+<nav aria-label="Book contents">
+<a class="contents-home" href="../book.html#contents">Full table of contents</a>
+<p>In this chapter</p>
+<ul class="section-links">
+<li><a href="#edge-filtered-long-call-liquidity-aware-entry">Edge-filtered long call
+(liquidity-aware entry)</a>
+</li>
+<li><a href="#general-microstructure-execution-rules">General microstructure execution rules</a>
+</li>
+</ul>
+<p>Strategies by axis</p>
+<ul class="chapter-links">
+<li><a href="direction.html"><span>5</span>Direction (mean return)</a>
+</li>
+<li><a href="volatility.html"><span>6</span>Volatility (variance)</a>
+</li>
+<li><a href="decay.html"><span>7</span>Time decay (theta)</a>
+</li>
+<li><a href="skew.html"><span>8</span>Skew (asymmetry)</a>
+</li>
+<li><a href="events.html"><span>9</span>Events (discrete shocks)</a>
+</li>
+<li><a href="convexity.html"><span>10</span>Convexity (tail risk)</a>
+</li>
+<li><a href="relative.html"><span>11</span>Relative value (mispricing)</a>
+</li>
+<li><a href="regime.html"><span>12</span>Regime (state changes)</a>
+</li>
+<li><a href="microstructure.html" aria-current="page"><span>13</span>Microstructure (frictions)</a>
+</li>
+<li><a href="mixed.html"><span>14</span>Mixed strategies (multiple axes)</a>
+</li>
+</ul>
+</nav></details></aside>
+<article class="chapter-text">
+<div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
+Chain</a>
+<a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
+PDF · 1.01 MB</a>
+</div>
+<p class="chapter-label">Chapter 13 <span> / </span> Strategies by axis</p>
+<h1 id="ch:microstructure">Microstructure (frictions)</h1>
+<p><strong class="cue">Axis focus</strong> Microstructure strategies trade execution quality and
+transaction-cost discipline. Even an accurate return or volatility forecast loses money when wide
+bid/ask spreads, shallow displayed size, early-assignment costs, or bad routing consume the forecast
+edge. On an option chain, liquidity varies dramatically across adjacent strikes and expirations:
+crossing the spread on one strike may cost 1.8% of premium while crossing the spread two strikes
+higher costs 67%. This chapter formalizes the <em>edge-filtered, liquidity-aware entry</em> pattern
+using the edge-filtered long call as its canonical example, then extends the same microstructure
+screen to multi-leg packages.</p>
+<h2 id="edge-filtered-long-call-liquidity-aware-entry">Edge-filtered long call (liquidity-aware
+entry)</h2>
+<p><strong class="cue">Position</strong> Buy one call at strike <span class="math inline">K</span>
+(<span class="math inline">h=0, n_c=+1</span>), paying executable ask <span class="math
+inline">C_a(K, T)</span> (<span class="math inline">B = -C_a</span>), <em>strictly conditional</em>
+on passing both a liquidity filter and a bid/ask edge filter: <span class="math display"
+id="eq:edge-filter">\frac{C_a(K, T) - C_b(K, T)}{C_m(K, T)} \le s_{\max},
+\qquad C_b(K, T) &gt; 0,
+\qquad V_c(K) - C_a(K, T) \ge e_{\min},\tag{13.1}</span> where <span class="math
+inline">s_{\max}</span> is the maximum tolerated relative spread (commonly 5–10%) and <span
+class="math inline">e_{\min} &gt; 0</span> is the minimum net edge per share after fees, expected
+exit friction, and forecast estimation reserve. If <a href="#eq:edge-filter">(13.1)</a> fails, no
+order is sent.</p>
+<p><strong class="cue">Payoff, extrema, and breakeven</strong> Cross-link: conditional on entry, the
+terminal payoff is identical to the long call in Chapter <a
+href="direction.html#ch:direction">5</a>: <span class="math display">\Pi_{\rm EFLC}(S_T) = 100(S_T -
+K)^+ - 100 C_a(K, T),</span> with maximum loss <span class="math inline">\Pi_{\min} = -100
+C_a</span> for <span class="math inline">S_T \le K</span>, unlimited upside profit as <span
+class="math inline">S_T \to \infty</span>, and executable breakeven <span class="math inline">S_{\rm
+BE} = K + C_a</span>. The edge here is not a novel terminal kink—it is the selective refusal to pay
+hidden spread taxes.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> Use an
+edge-filtered entry whenever you possess a genuine directional or volatility edge and want to
+guarantee that microstructure friction remains a small fraction of expected profit. Conditional on
+passing <a href="#eq:edge-filter">(13.1)</a>, expected profit is <span class="math
+display">\mathbb{E}[\Pi_{\rm EFLC}] = 100\,V_c(K) - 100\,C_a(K, T) \ge 100\,e_{\min}.</span>
+Equivalently, evaluate the <em>friction-to-edge ratio</em> <span class="math inline">\rho_{\rm fric}
+= \frac{1}{2}(C_a - C_b) / [V_c(K) - C_m(K)]</span> (or full round-trip spread <span class="math
+inline">(C_a - C_b)</span> divided by midpoint edge): if crossing the spread once absorbs more than
+25–35% of midpoint edge, the trade is a microstructure coin flip rather than a scalable strategy.
+Empirically, require relative spread below 5–10%, non-zero bid, sufficient displayed ask size (<span
+class="math inline">Q_a \ge</span> target contracts), and active volume/OI. Execute with limit
+orders pegged to midpoint (or microprice minus one tick), stepping cautiously toward the offer only
+while remaining strictly below the reservation price <span class="math inline">V_c(K) -
+e_{\min}</span>; prefer 20–45 DTE and avoid strikes with zero bids.</p>
+<p><strong class="cue">Vol-aware note</strong> Recall Table <a
+href="surface.html#tab:iv-bands">3.1</a> from Chapter <a href="surface.html#ch:surface">3</a>:
+because vega shrinks rapidly in the wings, the same ten- or twelve-cent dollar spread creates a
+massive IV penalty on far-OTM calls. Measured against the inverted quoted midpoints (40.52% at <span
+class="math inline">K=105</span> and 36.18% at <span class="math inline">K=120</span>), crossing
+from mid to ask costs only <span class="math inline">0.47</span> volatility points at <span
+class="math inline">K=105</span> (to 40.99%) versus <span class="math inline">2.07</span> volatility
+points at <span class="math inline">K=120</span> (to 38.24%; or <span class="math
+inline">0.49</span> vs <span class="math inline">2.24</span> points relative to the unrounded model
+IVs). Liquidity-aware strike selection therefore prevents you from accidentally buying expensive
+volatility in cheap-looking lottery strikes.</p>
+<p><strong class="cue">Chain checklist</strong> Check live OPRA quote age, bid <span class="math
+inline">C_b &gt; 0</span>, relative spread <span class="math inline">(C_a - C_b)/C_m</span>,
+displayed ask size <span class="math inline">Q_a</span> and bid size <span class="math
+inline">Q_b</span> (compute microprice <span class="math inline">m_\mu</span>), prior OI and session
+volume, tick increment (penny versus nickel/dime class), and executable reservation price <span
+class="math inline">V_c(K) - e_{\min}</span>.</p>
+<p><strong class="cue">Worked example: comparing two strikes under one forecast</strong> Suppose
+your 30-day physical forecast is <span class="math inline">(\mu = 0.06, s = 0.12)</span> (<span
+class="math inline">F = 106.9509</span>), with liquidity cap <span class="math inline">s_{\max} =
+10\%</span> and minimum net edge <span class="math inline">e_{\min} = \$0.25</span> per share.
+Compare four candidate call strikes from Table <a href="chain.html#tab:chain30">1.2</a> in Table <a
+href="#tab:micro-compare">13.1</a>.</p>
+<div aria-labelledby="tab:micro-compare-caption" class="table-scroll" id="tab:micro-compare"
+role="region" tabindex="0">
+<table>
+<caption id="tab:micro-compare-caption">Table 13.1. Microstructure screening across four 30-day call
+strikes from Table <a href="chain.html#tab:chain30">1.2</a> under forecast <span class="math
+inline">(\mu=0.06, s=0.12)</span> with <span class="math inline">s_{\max}=10\%</span> and <span
+class="math inline">e_{\min}=0.25</span>. Notice that the 120 call fails the spread-ratio gate
+despite positive theoretical edge, because closing it early faces a 67% round-trip liquidity
+tax.</caption>
+<thead>
+<tr>
+<th class="num" scope="col"><span class="math inline">K</span>
+</th>
+<th class="num" scope="col"><span class="math inline">C_b / C_a</span>
+</th>
+<th class="num" scope="col">Spr./mid</th>
+<th class="num" scope="col"><span class="math inline">V_c(K)</span>
+</th>
+<th class="num" scope="col">Mid edge</th>
+<th class="num" scope="col">Ask edge</th>
+<th class="num" scope="col">Drag/edge</th>
+<th scope="col">Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="num">100</td>
+<td class="num">4.74 / 4.86</td>
+<td class="num">2.50%</td>
+<td class="num">9.182</td>
+<td class="num"><span class="math inline">+4.382</span>
+</td>
+<td class="num"><span class="math inline">+4.322</span>
+</td>
+<td class="num">1.37%</td>
+<td>Pass (highest $ edge)</td>
+</tr>
+<tr>
+<td class="num">105</td>
+<td class="num">2.61 / 2.71</td>
+<td class="num">3.76%</td>
+<td class="num">6.105</td>
+<td class="num"><span class="math inline">+3.445</span>
+</td>
+<td class="num"><span class="math inline">+3.395</span>
+</td>
+<td class="num">1.45%</td>
+<td>Pass (selected OTM)</td>
+</tr>
+<tr>
+<td class="num">110</td>
+<td class="num">1.22 / 1.34</td>
+<td class="num">9.38%</td>
+<td class="num">3.807</td>
+<td class="num"><span class="math inline">+2.527</span>
+</td>
+<td class="num"><span class="math inline">+2.467</span>
+</td>
+<td class="num">2.37%</td>
+<td>Pass (borderline spr.)</td>
+</tr>
+<tr>
+<td class="num">120</td>
+<td class="num">0.12 / 0.24</td>
+<td class="num">66.67%</td>
+<td class="num">1.222</td>
+<td class="num"><span class="math inline">+1.042</span>
+</td>
+<td class="num"><span class="math inline">+0.982</span>
+</td>
+<td class="num">5.76%</td>
+<td><strong>Reject</strong> (<span class="math inline">&gt;10\%</span> spr.)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Selecting the 30-day 105 call (<span class="math inline">C_a = 2.71</span>, mid <span class="math
+inline">2.66</span>, relative spread <span class="math inline">3.76\%</span>) gives maximum loss
+<span class="math inline">-\$271</span>, unlimited upside, executable breakeven <span class="math
+inline">\$107.71</span>, entry Greeks <span class="math inline">\Delta = +35.9</span> sh, <span
+class="math inline">\Gamma = +3.22</span> sh/$, <span class="math inline">\Theta_{\rm day} =
+-\$7.23</span>/day, <span class="math inline">\nu_{\rm pt} = +\$10.71</span>/pt, and net executable
+expected profit <span class="math inline">\mathbb{E}[\Pi] = 100(6.1053 - 2.71) =
++\$339.53</span>—with one-way spread drag (<span class="math inline">\$5.00</span>) consuming just
+<span class="math inline">1.45\%</span> of midpoint edge.</p>
+<figure class="book-figure" id="payoff-microstructure-1">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-microstructure-1-title payoff-microstructure-1-desc"
+xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-microstructure-1-title">Edge-filtered long 105 call (call ask=2.71, spread
+3.76%)</title>
+<desc id="payoff-microstructure-1-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis:
+Profit / loss (USD). Plotted (spot, P/L) pairs: (70, -271), (105, -271), (135, 2729).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−500</text>
+<path d="M54,147.000H398" stroke="#dce5e8"/>
+<text x="46" y="151" text-anchor="end" font-size="13">0</text>
+<path d="M54,128.000H398" stroke="#dce5e8"/>
+<text x="46" y="132" text-anchor="end" font-size="13">500</text>
+<path d="M54,109.000H398" stroke="#dce5e8"/>
+<text x="46" y="113" text-anchor="end" font-size="13">1,000</text>
+<path d="M54,90.000H398" stroke="#dce5e8"/>
+<text x="46" y="94" text-anchor="end" font-size="13">1,500</text>
+<path d="M54,71.000H398" stroke="#dce5e8"/>
+<text x="46" y="75" text-anchor="end" font-size="13">2,000</text>
+<path d="M54,52.000H398" stroke="#dce5e8"/>
+<text x="46" y="56" text-anchor="end" font-size="13">2,500</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">3,000</text>
+<path d="M54,147.000H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.038 -316.461538462 147)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,-271 105,-271 135,2729"/>
+</g>
+</g></svg>
+<figcaption>Edge-filtered long 105 call (call ask=2.71, spread 3.76%)</figcaption>
+</figure>
+<h2 id="general-microstructure-execution-rules">General microstructure execution rules</h2>
+<p>Every structure in Part II inherits five universal microstructure safeguards (expanded
+operationally in Chapter <a href="execution.html#ch:exec">16</a>):</p>
+<ol>
+<li>
+<p><strong>Bid/ask-aware edge gating:</strong> always require expected terminal value to beat
+executable prices (or a conservatively modeled limit fill) by at least <span class="math
+inline">e_{\min}</span> after commissions and planned exit costs.</p>
+</li>
+<li>
+<p><strong>Multi-leg friction accounting:</strong> sum the half-spreads of <em>all</em> legs. A
+four-leg iron condor or broken-wing butterfly pays four bid/ask crossings on entry and up to four
+more on early exit; never add illiquid 5-delta protective wings solely to make a risk graph look
+tidy without pricing their drag.</p>
+</li>
+<li>
+<p><strong>Reject zero-bid and stale strikes:</strong> zero-bid contracts cannot be exited cleanly
+and signal absent market-maker support; stale timestamps risk adverse selection against faster
+liquidity providers.</p>
+</li>
+<li>
+<p><strong>Carry, dividend, and borrow accounting:</strong> for short options, check ex-dividend
+assignment thresholds; for short stock legs, convert the annualized borrow rate to dollars over the
+borrowing horizon before subtracting it from <span class="math inline">\mathbb{E}[\Pi]</span> (for
+example, <span class="math inline">\$10{,}000</span> borrowed at 10% annualized for 30 days on an
+ACT/365 basis costs <span class="math inline">\$82.19</span>, subject to the broker’s actual
+balance, day count, and fee schedule).</p>
+</li>
+<li>
+<p><strong>Predefine exit discipline:</strong> pair profit targets and stop rules on short premium
+with time-based exits on long premium so decaying options do not bleed through the final two weeks
+of accelerating theta.</p>
+</li>
+</ol>
+<nav class="page-turns" aria-label="Chapter navigation"><a
+href="regime.html"><small>Previous</small>Regime (state changes)</a>
+<a href="mixed.html"><small>Next</small>Mixed strategies (multiple axes)</a>
+</nav>
+<div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.01 MB</a>
+</div>
+</article>
+</div>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="wordmark" href="../index.html"><img alt="" height="52" src="../assets/gauss-mark.png"
+width="52"/>
+<span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<p>Research. Validate. Execute.</p>
+<nav aria-label="Footer">
+<a href="../book.html">Book</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">
+Documentation</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+</nav>
+</div>
+<div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+<p>For research and education. Trading involves risk.
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the
+disclaimer.</a>
+</p>
+</div>
+</footer>
+</body>
+</html>

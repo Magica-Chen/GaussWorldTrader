@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183448">
+<title>Regime (state changes) · Option Strategies from the Chain</title>
+<meta name="description" content="Regime (state changes). Executable prices, volatility and risk. A
+practical guide by Zexun Chen.">
+<link rel="icon" href="../assets/gauss-mark.png" type="image/png">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../menu.js"></script>
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../book.js"></script>
+</head>
+<body class="book-reader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap nav-row">
+<a aria-label="Gauss World Trader home" class="wordmark" href="../index.html"><img alt=""
+height="52" src="../assets/gauss-mark.png" width="52"/><span><b>Gauss</b><small>WORLD
+TRADER</small></span></a>
+<button aria-controls="navigation" aria-expanded="false" class="menu-button">Menu</button>
+<nav aria-label="Main navigation" id="navigation">
+<a href="../index.html#workspace">Workspace</a>
+<a href="../index.html#workflow">Workflow</a>
+<a href="../index.html#strategies">Strategies</a>
+<a aria-current="location" href="../book.html">Book</a>
+<a class="repo-link" href="https://github.com/Magica-Chen/GaussWorldTrader">View on GitHub <span
+aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="reader-grid wrap">
+<aside class="reader-rail"><details class="reader-contents" open>
+<summary>Contents</summary>
+<nav aria-label="Book contents">
+<a class="contents-home" href="../book.html#contents">Full table of contents</a>
+<p>In this chapter</p>
+<ul class="section-links">
+<li><a href="#gp-regime-edge-filter-tail-risk-sizing">GP regime + edge filter + tail-risk sizing</a>
+</li>
+</ul>
+<p>Strategies by axis</p>
+<ul class="chapter-links">
+<li><a href="direction.html"><span>5</span>Direction (mean return)</a>
+</li>
+<li><a href="volatility.html"><span>6</span>Volatility (variance)</a>
+</li>
+<li><a href="decay.html"><span>7</span>Time decay (theta)</a>
+</li>
+<li><a href="skew.html"><span>8</span>Skew (asymmetry)</a>
+</li>
+<li><a href="events.html"><span>9</span>Events (discrete shocks)</a>
+</li>
+<li><a href="convexity.html"><span>10</span>Convexity (tail risk)</a>
+</li>
+<li><a href="relative.html"><span>11</span>Relative value (mispricing)</a>
+</li>
+<li><a href="regime.html" aria-current="page"><span>12</span>Regime (state changes)</a>
+</li>
+<li><a href="microstructure.html"><span>13</span>Microstructure (frictions)</a>
+</li>
+<li><a href="mixed.html"><span>14</span>Mixed strategies (multiple axes)</a>
+</li>
+</ul>
+</nav></details></aside>
+<article class="chapter-text">
+<div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
+Chain</a>
+<a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
+PDF · 1.01 MB</a>
+</div>
+<p class="chapter-label">Chapter 12 <span> / </span> Strategies by axis</p>
+<h1 id="ch:regime">Regime (state changes)</h1>
+<p><strong class="cue">Axis focus</strong> Financial markets do not stay in one volatility or drift
+state: calm trending regimes give way abruptly to range-bound consolidation or high-variance crash
+regimes. A static strategy—such as blindly selling strangles every month or buying calls every
+week—inevitably bleeds when the market shifts into an incompatible regime. Regime trading adapts the
+<em>choice of option structure</em>, the <em>strike selection</em>, and the <em>position size</em>
+directly to a predictive return distribution updated at each decision point. Following our seed
+framework, this chapter presents an end-to-end Gaussian Process (GP) regime pipeline that couples
+predictive quantiles with a bid/ask edge filter and conditional value-at-risk (CVaR) tail
+sizing.</p>
+<h2 id="gp-regime-edge-filter-tail-risk-sizing">GP regime + edge filter + tail-risk sizing</h2>
+<p><strong class="cue">Position (dynamic rule)</strong> At decision time <span class="math
+inline">t</span>, choose a target horizon <span class="math inline">T</span> (weekly 5–10 DTE or
+monthly 20–45 DTE), infer the predictive log-return distribution <span class="math display">X_{t,T}
+= \log(S_T / S_t) \sim \mathcal{N}(\mu_t, s_t^2), \qquad S_T = S_t e^{X_{t,T}},</span> from a
+Gaussian Process (or comparable probabilistic state-space model) conditioned on recent returns,
+realized volatility, and surface features, and map the predicted regime to signed stock lots <span
+class="math inline">h</span> and option legs <span class="math inline">\{n_i\}</span> priced
+strictly at live bid/ask quotes.</p>
+<p><strong class="cue">Payoff, extrema, and tail-risk constraint</strong> For whatever candidate
+package <span class="math inline">(h, \{n_i\})</span> the regime mapper selects, terminal PnL obeys
+the universal single-expiry ledger <a href="cashflows.html#eq:pnl">(2.1)</a>: <span class="math
+display">\Pi(S_T) = M\left[h(S_T - S_0) + \sum_i n_i g_i(S_T) + B\right].</span> Instead of relying
+solely on maximum loss (which can be infinite for short strangles) or variance (which treats upside
+gains identically to downside losses), position sizing enforces an explicit tail-risk budget using
+Conditional Value-at-Risk (Expected Shortfall) at confidence level <span class="math
+inline">\alpha</span> (typically <span class="math inline">\alpha = 0.95</span> or <span class="math
+inline">0.99</span>). Writing <span class="math inline">p = 1 - \alpha</span> and <span class="math
+inline">F_{\Pi}^{-1}(u)</span> for the quantile function of <span class="math inline">\Pi</span>,
+<span class="math display" id="eq:cvar-constraint">\mathrm{CVaR}_\alpha(N_{\rm pkg}\,\Pi)
+= N_{\rm pkg}\,\frac{1}{p}\int_0^{p} F_{\Pi}^{-1}(u)\,du
+\ge -L_{\max},\tag{12.1}</span> where <span class="math inline">L_{\max} &gt; 0</span> is the
+maximum allowable expected shortfall in the worst <span class="math inline">p = 1-\alpha</span>
+fraction of outcomes (for instance, 2–3% of account equity per position). Unlike the naive
+conditional average <span class="math inline">\mathbb{E}[\Pi \mid \Pi \le
+\mathrm{VaR}_\alpha(\Pi)]</span>, which overweights a point mass at the VaR cutoff (for example, a
+payoff with 4% probability at <span class="math inline">-\$100</span> and 96% at <span class="math
+inline">\$0</span> has true worst-5% ES of <span class="math inline">-\$80</span>, whereas averaging
+over all <span class="math inline">\Pi \le 0</span> gives <span class="math inline">-\$4</span>),
+the quantile integral <a href="#eq:cvar-constraint">(12.1)</a> splits any boundary atom cleanly so
+exactly probability mass <span class="math inline">p</span> enters the tail. Whenever <span
+class="math inline">\mathrm{CVaR}_\alpha(\Pi) &lt; 0</span>, this constraint yields the integer
+contract ceiling <span class="math inline">N_{\rm pkg} = \lfloor L_{\max} /
+|\mathrm{CVaR}_\alpha(\Pi)| \rfloor</span>.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> A GP
+predictive distribution provides two complementary summary statistics at every step:</p>
+<ol>
+<li>
+<p><strong>Directional conviction:</strong> the probability of finishing above spot, <span
+class="math display">p_{\uparrow} = \mathbb{P}(S_T &gt; S_t) = \Phi(\mu_t / s_t).</span>
+</p>
+</li>
+<li>
+<p><strong>Dispersion width:</strong> predictive quantiles <span class="math inline">q_p = S_t
+\exp(\mu_t + s_t z_p)</span> (where <span class="math inline">z_p = \Phi^{-1}(p)</span>) and the
+10%–90% log-interval width <span class="math display">W = \log(q_{0.90} / q_{0.10}) = 2
+z_{0.90}\,s_t \approx 2.563\,s_t.</span>
+</p>
+</li>
+</ol>
+<p>Table <a href="#tab:gp-regime-map">12.1</a> maps the pair <span class="math
+inline">(p_{\uparrow}, W)</span> together with the chain’s IV percentile to a concrete candidate
+structure. Once a structure is nominated, it must pass the <em>bid/ask edge filter</em>: expected
+profit computed under the GP distribution via <a href="cashflows.html#eq:ev">(2.4)</a>–<a
+href="cashflows.html#eq:lognormal-V">(2.5)</a> must exceed a minimum reserve <span class="math
+inline">e_{\min}</span> after executable spreads and fees. For a long call, <span class="math
+inline">V_c^{\rm GP}(K) - C_a(K, T) \ge e_{\min}</span>; for a bull call spread, <span class="math
+inline">[V_c^{\rm GP}(K_1) - V_c^{\rm GP}(K_2)] - [C_a(K_1) - C_b(K_2)]
+\ge e_{\min}</span>. If no candidate passes both the regime screen and the edge filter, hold cash—no
+trade is a valid regime decision.</p>
+<div aria-labelledby="tab:gp-regime-map-caption" class="table-scroll" id="tab:gp-regime-map"
+role="region" tabindex="0">
+<table>
+<caption id="tab:gp-regime-map-caption">Table 12.1. Mapping GP predictive direction (<span
+class="math inline">p_{\uparrow}</span>), dispersion width (<span class="math inline">W</span>), and
+chain IV percentile to candidate structures and quantile-anchored strikes.</caption>
+<thead>
+<tr>
+<th scope="col">Direction <span class="math inline">|p_{\uparrow} - 0.5|</span>
+</th>
+<th scope="col">Width <span class="math inline">W</span> vs implied</th>
+<th scope="col">IV regime</th>
+<th scope="col">Nominated structure &amp; strike mapping</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strong (<span class="math inline">p_{\uparrow} \ge 0.60</span>)</td>
+<td>Small / Mod. (<span class="math inline">W \le W_{\rm imp}</span>)</td>
+<td>Low–High</td>
+<td>Bull put spread (high IV) or bull call spread (<span class="math inline">K_1 \approx S_0, K_2
+\approx q_{0.80}</span>–<span class="math inline">q_{0.90}</span>) for lower debit/max loss.</td>
+</tr>
+<tr>
+<td>Strong (<span class="math inline">p_{\uparrow} \ge 0.60</span>)</td>
+<td>Large (<span class="math inline">W &gt; W_{\rm imp}</span>)</td>
+<td>Low</td>
+<td>Long call near <span class="math inline">S_0</span> or call backspread (uncapped right
+tail).</td>
+</tr>
+<tr>
+<td>Strong (<span class="math inline">p_{\uparrow} \le 0.40</span>)</td>
+<td>Moderate / Large</td>
+<td>Low–Mid</td>
+<td>Bear put spread (<span class="math inline">K_1 \approx S_0</span>, <span class="math inline">K_2
+\approx q_{0.10}</span>–<span class="math inline">q_{0.20}</span>) or long put.</td>
+</tr>
+<tr>
+<td>Neutral (<span class="math inline">|p_{\uparrow}-0.5| &lt; 0.10</span>)</td>
+<td>Small (<span class="math inline">W &lt; W_{\rm imp}</span>)</td>
+<td>High (<span class="math inline">\mathrm{IVP}&gt;60</span>)</td>
+<td>Short strangle or iron condor: short strikes near <span class="math inline">q_{0.10},
+q_{0.90}</span>.</td>
+</tr>
+<tr>
+<td>Neutral (<span class="math inline">|p_{\uparrow}-0.5| &lt; 0.10</span>)</td>
+<td>Large (<span class="math inline">W &gt; W_{\rm imp}</span>)</td>
+<td>Low (<span class="math inline">\mathrm{IVP}&lt;40</span>)</td>
+<td>Long straddle (<span class="math inline">K \approx S_0</span>) or long strangle.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Empirically, require <span class="math inline">|p_{\uparrow} - 0.5| \ge 0.10</span> before taking
+a directional bet, and match volatility-driven structures to the gap between predicted width <span
+class="math inline">W</span> and implied width <span class="math inline">W_{\rm imp} =
+2.563\,\sigma_{\rm ATM}\sqrt{T}</span> (sell neutral short-vol premium only when <span class="math
+inline">W &lt; W_{\rm imp}</span> and IVP is high; buy uncapped long convexity such as straddles,
+strangles, outright calls, or backspreads only when <span class="math inline">W &gt; W_{\rm
+imp}</span> and IVP is low). Directional vertical spreads are an explicit exception: when strong
+directional conviction (<span class="math inline">p_{\uparrow} \ge 0.60</span>) meets narrow width
+(<span class="math inline">W \le W_{\rm imp}</span>), Table <a href="#tab:gp-regime-map">12.1</a>
+and the worked example below allow a defined-risk bull call spread (despite its modest positive
+entry gamma) whenever executable EV and lower debit/max loss favor it over a bull put spread. For
+execution, round quantile targets (<span class="math inline">q_{0.10}</span>–<span class="math
+inline">q_{0.20}</span> and <span class="math inline">q_{0.80}</span>–<span class="math
+inline">q_{0.90}</span>) to the nearest liquid listed strikes, screen out wide spreads or zero bids,
+and submit an MLEG limit order near mid.</p>
+<p><strong class="cue">Vol-aware note</strong> A GP regime model naturally separates <em>epistemic
+uncertainty</em> (how confident the model is about the current state, inflating <span class="math
+inline">s_t</span> when market inputs move far from recent training observations) from <em>aleatoric
+volatility</em>. Whenever the GP widens <span class="math inline">s_t</span> during a structural
+break, the regime mapper automatically backs off short premium and pivots to defined-risk or convex
+structures—exactly when naive static short-vol rules blow up.</p>
+<p><strong class="cue">Chain checklist</strong> Verify synchronized spot and chain timestamps, check
+implied width <span class="math inline">W_{\rm imp} = 2.563\,\sigma_{\rm ATM}\sqrt{T}</span> against
+GP width <span class="math inline">W</span>, confirm that listed strikes nearest to <span
+class="math inline">(q_{0.10}, q_{0.50}, q_{0.90})</span> pass spread and OI screens, verify
+executable <span class="math inline">\mathbb{E}[\Pi] \ge 100 e_{\min}</span>, and compute stressed
+<span class="math inline">\mathrm{CVaR}_{0.95}</span> under both the base GP <span class="math
+inline">s_t</span> and a <span class="math inline">1.5\times</span> volatility shock.</p>
+<p><strong class="cue">Worked example</strong> Suppose at <span class="math inline">S_0 = 100</span>
+our GP model outputs a 30-day predictive distribution with <span class="math inline">\mu_t =
+0.04</span> and <span class="math inline">s_t = 0.09</span> (annualized forecast vol <span
+class="math inline">\approx
+31.4\%</span>, well below the chain’s 42.0% ATM IV). Compute the regime indicators: <span
+class="math display">\begin{aligned}
+p_{\uparrow} &amp;= \Phi(0.04 / 0.09) = \Phi(0.4444) = 0.6716, \\
+q_{0.10} &amp;= 100 e^{0.04 - 1.2816(0.09)} = 92.74, \qquad
+q_{0.50} = 100 e^{0.04} = 104.08, \\
+q_{0.90} &amp;= 100 e^{0.04 + 1.2816(0.09)} = 116.81,
+\end{aligned}</span> with log-width <span class="math inline">W = \log(116.81 / 92.74) =
+0.2307</span>, strictly smaller than the chain’s implied width <span class="math inline">W_{\rm imp}
+= 2.563(0.42)\sqrt{30/365} = 0.3086</span>. Because <span class="math inline">p_{\uparrow} =
+0.672 &gt; 0.60</span> and the forecast distribution is narrow relative to implied dispersion, we
+evaluate the 30-day 100/110 bull call spread from Table <a href="chain.html#tab:chain30">1.2</a> to
+cap debit outlay and maximum loss: buy the 100 call (<span class="math inline">C_a = 4.86</span>)
+and sell the 110 call (<span class="math inline">C_b = 1.22</span>) for executable debit <span
+class="math inline">D = \$3.64</span> (<span class="math inline">\$364</span>; mid <span class="math
+inline">\$3.52</span>, spread drag <span class="math inline">\$12.00</span>).</p>
+<p>Now run the bid/ask edge filter via <a href="cashflows.html#eq:lognormal-V">(2.5)</a>: <span
+class="math inline">F = 104.5035</span>, <span class="math inline">V_c^{\rm GP}(100) =
+6.3525</span>, and <span class="math inline">V_c^{\rm GP}(110) = 1.7087</span>. Notice the
+leg-by-leg trade-off under this strongly bullish forecast: the long 100 call carries standalone EV
+<span class="math inline">100(6.3525 - 4.86) = +\$149.25</span>, while selling the 110 call at <span
+class="math inline">\$1.22</span> gives up <span class="math inline">100(1.22 - 1.7087) =
+-\$48.87</span> of right-tail EV. Capping upside does <em>not</em> earn extra expected profit
+here—instead, it trims debit and worst-case loss by 25% (from <span class="math inline">\$486</span>
+to <span class="math inline">\$364</span>) and cuts net vega by more than 70% (from <span
+class="math inline">+\$11.42</span>/pt to <span class="math inline">+\$3.09</span>/pt), leaving net
+expected profit <span class="math display">\mathbb{E}[\Pi] = 100(6.3525 - 1.7087 - 3.64) =
++\$100.37\text{ per spread}</span> (an edge of <span class="math inline">\$1.00</span> per share,
+passing an error reserve of <span class="math inline">e_{\min} = \$0.25</span>/share). Maximum
+profit is <span class="math inline">+\$636</span> above <span class="math inline">110</span>,
+maximum loss is <span class="math inline">-\$364</span> below <span class="math inline">100</span>,
+and executable breakeven is <span class="math inline">\$103.64</span> (win probability <span
+class="math inline">\mathbb{P}(S_T &gt; 103.64) = 51.9\%</span>). Entry Greeks are <span class="math
+inline">\Delta = +31.1</span> sh, <span class="math inline">\Gamma = +0.71</span> sh/$, <span
+class="math inline">\Theta_{\rm day} = -\$2.58</span>/day, and <span class="math inline">\nu_{\rm
+pt} = +\$3.09</span>/pt. Finally, apply CVaR sizing: because <span class="math
+inline">\mathbb{P}(S_T \le 100) = 1 - p_{\uparrow} = 32.8\% &gt; 5\%</span>, the entire worst 5%
+tail realizes maximum loss, so <span class="math inline">\mathrm{VaR}_{0.95} = \mathrm{CVaR}_{0.95}
+= -\$364.00</span>. On a <span class="math inline">\$50{,}000</span> account with a 2% tail budget
+(<span class="math inline">L_{\max} = \$1{,}000</span>), equation <a
+href="#eq:cvar-constraint">(12.1)</a> sizes the trade to <span class="math inline">\lfloor 1{,}000 /
+364 \rfloor = 2</span> spreads (risking <span class="math inline">\$728</span>).</p>
+<figure class="book-figure" id="payoff-regime-1">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-regime-1-title payoff-regime-1-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-regime-1-title">GP-selected 100/110 bull call spread (D=3.64)</title>
+<desc id="payoff-regime-1-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (70, -364), (100, -364), (110, 636), (135, 636).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−500</text>
+<path d="M54,139.400H398" stroke="#dce5e8"/>
+<text x="46" y="143.4" text-anchor="end" font-size="13">−250</text>
+<path d="M54,112.800H398" stroke="#dce5e8"/>
+<text x="46" y="116.8" text-anchor="end" font-size="13">0</text>
+<path d="M54,86.200H398" stroke="#dce5e8"/>
+<text x="46" y="90.2" text-anchor="end" font-size="13">250</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">500</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">750</text>
+<path d="M54,112.800H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.1064 -316.461538462 112.8)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,-364 100,-364 110,636 135,636"/>
+</g>
+</g></svg>
+<figcaption>GP-selected 100/110 bull call spread (D=3.64)</figcaption>
+</figure>
+<nav class="page-turns" aria-label="Chapter navigation"><a
+href="relative.html"><small>Previous</small>Relative value (mispricing)</a>
+<a href="microstructure.html"><small>Next</small>Microstructure (frictions)</a>
+</nav>
+<div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.01 MB</a>
+</div>
+</article>
+</div>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="wordmark" href="../index.html"><img alt="" height="52" src="../assets/gauss-mark.png"
+width="52"/>
+<span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<p>Research. Validate. Execute.</p>
+<nav aria-label="Footer">
+<a href="../book.html">Book</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">
+Documentation</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+</nav>
+</div>
+<div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+<p>For research and education. Trading involves risk.
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the
+disclaimer.</a>
+</p>
+</div>
+</footer>
+</body>
+</html>

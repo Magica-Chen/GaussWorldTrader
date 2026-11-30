@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183448">
+<title>Relative value (mispricing) · Option Strategies from the Chain</title>
+<meta name="description" content="Relative value (mispricing). Executable prices, volatility and
+risk. A practical guide by Zexun Chen.">
+<link rel="icon" href="../assets/gauss-mark.png" type="image/png">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../menu.js"></script>
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../book.js"></script>
+</head>
+<body class="book-reader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap nav-row">
+<a aria-label="Gauss World Trader home" class="wordmark" href="../index.html"><img alt=""
+height="52" src="../assets/gauss-mark.png" width="52"/><span><b>Gauss</b><small>WORLD
+TRADER</small></span></a>
+<button aria-controls="navigation" aria-expanded="false" class="menu-button">Menu</button>
+<nav aria-label="Main navigation" id="navigation">
+<a href="../index.html#workspace">Workspace</a>
+<a href="../index.html#workflow">Workflow</a>
+<a href="../index.html#strategies">Strategies</a>
+<a aria-current="location" href="../book.html">Book</a>
+<a class="repo-link" href="https://github.com/Magica-Chen/GaussWorldTrader">View on GitHub <span
+aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="reader-grid wrap">
+<aside class="reader-rail"><details class="reader-contents" open>
+<summary>Contents</summary>
+<nav aria-label="Book contents">
+<a class="contents-home" href="../book.html#contents">Full table of contents</a>
+<p>In this chapter</p>
+<ul class="section-links">
+<li><a href="#call-calendar-spread-horizontal-spread">Call calendar spread (horizontal spread)</a>
+</li>
+<li><a href="#call-diagonal-spread-poor-mans-covered-call">Call diagonal spread (poor man’s covered
+call)</a>
+</li>
+</ul>
+<p>Strategies by axis</p>
+<ul class="chapter-links">
+<li><a href="direction.html"><span>5</span>Direction (mean return)</a>
+</li>
+<li><a href="volatility.html"><span>6</span>Volatility (variance)</a>
+</li>
+<li><a href="decay.html"><span>7</span>Time decay (theta)</a>
+</li>
+<li><a href="skew.html"><span>8</span>Skew (asymmetry)</a>
+</li>
+<li><a href="events.html"><span>9</span>Events (discrete shocks)</a>
+</li>
+<li><a href="convexity.html"><span>10</span>Convexity (tail risk)</a>
+</li>
+<li><a href="relative.html" aria-current="page"><span>11</span>Relative value (mispricing)</a>
+</li>
+<li><a href="regime.html"><span>12</span>Regime (state changes)</a>
+</li>
+<li><a href="microstructure.html"><span>13</span>Microstructure (frictions)</a>
+</li>
+<li><a href="mixed.html"><span>14</span>Mixed strategies (multiple axes)</a>
+</li>
+</ul>
+</nav></details></aside>
+<article class="chapter-text">
+<div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
+Chain</a>
+<a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
+PDF · 1.01 MB</a>
+</div>
+<p class="chapter-label">Chapter 11 <span> / </span> Strategies by axis</p>
+<h1 id="ch:relative">Relative value (mispricing)</h1>
+<p><strong class="cue">Axis focus</strong> Relative-value option strategies trade the price
+relationship between two related contracts across expiration dates (term structure) or across both
+strike and expiration (diagonal surface). Because the two legs expire on different dates (<span
+class="math inline">T_1 &lt; T_2</span>), there is no single expiry payoff line: when the front
+option expires at <span class="math inline">T_1</span>, the back option remains alive with remaining
+tenor <span class="math inline">\tau = T_2 - T_1</span> and must be marked using a volatility
+assumption <span class="math inline">\sigma_{\rm mark}</span>. You profit when front-month time
+decay outpaces back-month decay, when front-to-back term structure normalizes, or when back-month
+implied volatility rises. This chapter covers the horizontal call calendar spread and the bullish
+call diagonal spread using both slices of our illustrative chain (Tables <a
+href="chain.html#tab:chain30">1.2</a> and <a href="chain.html#tab:chain60">1.3</a>).</p>
+<div aria-labelledby="tab:rv-summary-caption" class="table-scroll" id="tab:rv-summary" role="region"
+tabindex="0">
+<table>
+<caption id="tab:rv-summary-caption">Table 11.1. Cross-expiry relative-value structures priced from
+Tables <a href="chain.html#tab:chain30">1.2</a> and <a href="chain.html#tab:chain60">1.3</a> (<span
+class="math inline">S_0=100</span>). *Marked at front expiry <span class="math inline">T_1</span>
+(<span class="math inline">\tau = 30/365</span>) at <span class="math inline">\sigma_{\rm mark} =
+33.53\%</span> (the rounded ATM forward-volatility benchmark).</caption>
+<thead>
+<tr>
+<th scope="col">Strategy</th>
+<th scope="col">Position</th>
+<th scope="col">Net debit</th>
+<th class="num" scope="col">Est. max at <span class="math inline">T_1</span>*</th>
+<th class="num" scope="col">Max loss</th>
+<th scope="col">Est. BE(s) at <span class="math inline">T_1</span>*</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Call calendar</td>
+<td>Short 30d <span class="math inline">100C</span> + long 60d <span class="math inline">100C</span>
+</td>
+<td><span class="math inline">D=1.46</span>
+</td>
+<td class="num"><span class="math inline">+\$237.35</span>
+</td>
+<td class="num"><span class="math inline">-\$146</span>
+</td>
+<td>93.99 / 106.78</td>
+</tr>
+<tr>
+<td>Call diagonal</td>
+<td>Short 30d <span class="math inline">105C</span> + long 60d <span class="math inline">100C</span>
+</td>
+<td><span class="math inline">D=3.59</span>
+</td>
+<td class="num"><span class="math inline">+\$333.43</span>
+</td>
+<td class="num"><span class="math inline">-\$359</span>
+</td>
+<td>99.52 (upside floor <span class="math inline">+\$141</span>)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="call-calendar-spread-horizontal-spread">Call calendar spread (horizontal spread)</h2>
+<p><strong class="cue">Position</strong> Sell one near-term call at strike <span class="math
+inline">K</span> expiring at <span class="math inline">T_1</span> (<span class="math inline">n_1 =
+-1</span>) and buy one longer-term call at the <em>same</em> strike <span class="math
+inline">K</span> expiring at <span class="math inline">T_2 &gt; T_1</span> (<span class="math
+inline">n_2 = +1</span>). Executable net debit per share is <span class="math inline">D = C_a(K,
+T_2) - C_b(K, T_1)</span> (<span class="math inline">B = -D</span>).</p>
+<p><strong class="cue">Mark-to-market payoff at <span class="math inline">T_1</span>, extrema, and
+breakevens</strong> At the front expiration <span class="math inline">T_1</span>, the short call
+settles for intrinsic value <span class="math inline">(S_{T_1} - K)^+</span> while the long call
+retains <span class="math inline">\tau = T_2 - T_1</span> years of life. Marking the surviving back
+call at Black–Scholes value <span class="math inline">C^{\rm BS}(S_{T_1}, K, \tau, \sigma_{\rm
+mark})</span> gives the horizon PnL curve <span class="math display" id="eq:calendar-pnl">\Pi_{\rm
+Cal}(S_{T_1}; \sigma_{\rm mark}) = 100\,C^{\rm BS}(S_{T_1}, K, \tau, \sigma_{\rm mark})
+- 100(S_{T_1} - K)^+ - 100 D.\tag{11.1}</span> Notice two structural consequences of <a
+href="#eq:calendar-pnl">(11.1)</a>:</p>
+<ul>
+<li>
+<p><strong>Maximum profit</strong> occurs right at the strike <span class="math inline">S_{T_1} =
+K</span>, where the short call expires worthless and the long call retains peak extrinsic value:
+<span class="math inline">\Pi_{\max}(\sigma_{\rm mark}) = 100\,C^{\rm BS}(K, K, \tau, \sigma_{\rm
+mark}) - 100 D</span>. Unlike single-expiry structures, this maximum is <em>not fixed at
+entry</em>—it rises if back-month IV rises and shrinks if back-month IV collapses.</p>
+</li>
+<li>
+<p><strong>Maximum loss</strong> is strictly bounded at <span class="math inline">-100 D</span> if
+<span class="math inline">S_{T_1}</span> moves far below <span class="math inline">K</span> (both
+calls approach zero) or far above <span class="math inline">K</span> (both calls approach intrinsic
+value, collapsing the calendar value toward zero at zero carry).</p>
+</li>
+<li>
+<p><strong>Breakevens</strong> are the numerical roots of <span class="math inline">\Pi_{\rm
+Cal}(S_{T_1}; \sigma_{\rm mark}) = 0</span>. There are two breakevens only when the surviving ATM
+call exceeds the entry debit (<span class="math inline">C^{\rm BS}(K, K, \tau, \sigma_{\rm mark})
+&gt; D</span>); they widen when <span class="math inline">\sigma_{\rm mark}</span> rises and tighten
+as it falls. For our <span class="math inline">\$1.46</span> debit and 30-day remaining tenor, the
+surviving ATM call equals <span class="math inline">\$1.46</span> at <span class="math
+inline">\sigma_{\rm mark} \approx 12.766\%</span> (one single breakeven at <span class="math
+inline">S_{T_1} = 100</span>); below <span class="math inline">12.766\%</span> there are no
+breakevens at all, so a sufficiently severe IV crush turns every horizon outcome into a loss.</p>
+</li>
+</ul>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> A call
+calendar exploits both faster front-month theta decay (near the strike, <span class="math
+inline">|\Theta| \propto 1/\sqrt{T}</span>) and term-structure mispricing (selling rich front IV
+while buying cheaper back IV). Under a joint forecast of <span class="math inline">(S_{T_1},
+\sigma_{\rm mark})</span>, expected PnL is <span class="math display">\mathbb{E}[\Pi_{\rm Cal}] =
+100\,\mathbb{E}\Big[C^{\rm BS}(S_{T_1}, K, \tau, \sigma_{\rm mark})\Big]
+- 100\,V_c^{(T_1)}(K) - 100 D.</span> Empirically, deploy calendars when you expect spot to pin near
+<span class="math inline">K</span> (move within roughly <span class="math inline">\pm 3</span>–<span
+class="math inline">5\%</span>) and front-month realized volatility to come in below front implied
+volatility, or when front IV sits in backwardation above back IV (provided the back month will not
+suffer an even larger post-event IV crush). Execute by selling 7–30 DTE and buying 30–60 DTE at the
+ATM or slightly OTM strike via an MLEG calendar limit order, and close or roll before the front leg
+enters final-day pin risk.</p>
+<p><strong class="cue">Vol-aware note</strong> A calendar is <em>short front vega, long back
+vega</em>, yielding positive net parallel vega (<span class="math inline">\nu_{\rm pt} &gt;
+0</span>). However, remember our warning in Chapter <a href="greeks.html#ch:greeks">4</a>: front IV
+moves faster than back IV. A calendar placed ahead of earnings can <em>lose</em> on post-earnings IV
+crush if back-month IV drops below the implied forward benchmark <span class="math
+inline">\sigma_{\rm fwd}</span>. Use <span class="math inline">\sigma_{\rm fwd}</span> from <a
+href="surface.html#eq:fwd-var">(3.5)</a> as one natural conditional stress mark alongside a
+constant-IV mark (such as today’s 38% back IV), rather than treating any single <span class="math
+inline">\sigma_{\rm mark}</span> as a compulsory forecast across all spots; an unconditional
+physical EV requires a joint forecast of <span class="math inline">(S_{T_1}, \sigma_{\rm
+mark})</span>.</p>
+<p><strong class="cue">Chain checklist</strong> Compute implied forward volatility <span class="math
+inline">\sigma_{\rm fwd}</span> between <span class="math inline">T_1</span> and <span class="math
+inline">T_2</span>; verify both front and back bid/ask widths and timestamps; check whether an
+earnings date falls between today and <span class="math inline">T_1</span> (causes simultaneous IV
+crush in both slices) or between <span class="math inline">T_1</span> and <span class="math
+inline">T_2</span> (inflates back IV and helps the long leg); verify ex-dividend dates (short front
+ITM calls can be assigned early, leaving you short stock against the back call).</p>
+<p><strong class="cue">Worked example</strong> Sell the 30-day 100 call from Table <a
+href="chain.html#tab:chain30">1.2</a> (<span class="math inline">C_b = 4.74</span>, 42.00% model IV,
+executing at 41.47% bid IV) and buy the 60-day 100 call from Table <a
+href="chain.html#tab:chain60">1.3</a> (<span class="math inline">C_a = 6.20</span>, 38.00% model IV,
+executing at 38.37% ask IV). Executable net debit is <span class="math inline">D = 6.20 - 4.74 =
+\$1.46</span> (<span class="math inline">\$146</span> per package; mid <span class="math
+inline">\$1.34</span>, two-leg spread drag <span class="math inline">\$12.00</span> or <span
+class="math inline">8.22\%</span> of debit). Maximum loss is <span class="math
+inline">-\$146</span>. Entry Greeks are <span class="math inline">\Delta = +0.7</span> sh, <span
+class="math inline">\Gamma = -0.73</span> sh/$, <span class="math inline">\Theta_{\rm day} =
++\$2.88</span>/day, and <span class="math inline">\nu_{\rm pt} = +\$4.71</span>/pt. Now mark the
+surviving 30-day call at <span class="math inline">T_1</span> using the rounded forward-volatility
+benchmark <span class="math inline">\sigma_{\rm mark} = 0.3353</span> from <a
+href="surface.html#eq:fwd-var">(3.5)</a>: at <span class="math inline">S_{T_1} = 100</span>, <span
+class="math inline">C^{\rm BS}(100, 100, 30/365, 0.3353) = \$3.8335</span>, yielding peak profit
+<span class="math inline">+\$237.35</span> and breakevens at <span class="math
+inline">\$93.99</span> and <span class="math inline">\$106.78</span> (using the unrounded forward IV
+<span class="math inline">0.335261\dots</span> shifts the peak by five cents to <span class="math
+inline">+\$237.30</span> with the same rounded roots). If back-month IV instead holds steady at
+<span class="math inline">38.00\%</span>, peak profit expands to <span class="math
+inline">+\$288.40</span> and breakevens widen to <span class="math inline">\$92.51</span> and <span
+class="math inline">\$108.64</span>.</p>
+<figure class="book-figure" id="payoff-relative-1">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-relative-1-title payoff-relative-1-desc"
+xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-relative-1-title">100 call calendar (D=1.46, mark IV=33.53%)</title>
+<desc id="payoff-relative-1-desc">Horizontal axis: Spot at front expiry Sₜ₁ (USD). Vertical axis:
+Profit / loss (USD). Plotted (spot, P/L) pairs: (70, -145.98), (75, -145.67), (80, -143.05), (85,
+-129.43), (90, -82.98), (92, -47.81), (93.9914, 0), (96, 63.02), (98, 141.86), (100, 237.35),
+(102, 149.36), (104, 77.08), (106.7844, 0), (110, -60.70), (115, -112.50), (120, -134.27), (125,
+-142.31), (130, -144.95), (135, -145.72).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−200</text>
+<path d="M54,139.400H398" stroke="#dce5e8"/>
+<text x="46" y="143.4" text-anchor="end" font-size="13">−100</text>
+<path d="M54,112.800H398" stroke="#dce5e8"/>
+<text x="46" y="116.8" text-anchor="end" font-size="13">0</text>
+<path d="M54,86.200H398" stroke="#dce5e8"/>
+<text x="46" y="90.2" text-anchor="end" font-size="13">100</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">200</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">300</text>
+<path d="M54,112.800H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Spot at front expiry Sₜ₁ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.266 -316.461538462 112.8)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,-145.98 75,-145.67 80,-143.05 85,-129.43 90,-82.98 92,-47.81 93.9914,0 96,63.02
+98,141.86 100,237.35 102,149.36 104,77.08 106.7844,0 110,-60.70 115,-112.50 120,-134.27
+125,-142.31 130,-144.95 135,-145.72"/>
+</g>
+</g></svg>
+<figcaption>100 call calendar (D=1.46, mark IV=33.53%)</figcaption>
+</figure>
+<h2 id="call-diagonal-spread-poor-mans-covered-call">Call diagonal spread (poor man’s covered
+call)</h2>
+<p><strong class="cue">Position</strong> Sell one near-term OTM call at <span class="math
+inline">K_1 &gt; S_0</span> expiring at <span class="math inline">T_1</span> (<span class="math
+inline">n_1 = -1</span>) and buy one longer-term ATM or ITM call at <span class="math inline">K_2
+&lt; K_1</span> expiring at <span class="math inline">T_2 &gt; T_1</span> (<span class="math
+inline">n_2 = +1</span>). Executable net debit is <span class="math inline">D = C_a(K_2, T_2) -
+C_b(K_1, T_1)</span> (<span class="math inline">B = -D</span>).</p>
+<p><strong class="cue">Mark-to-market payoff at <span class="math inline">T_1</span>, extrema, and
+breakevens</strong> At <span class="math inline">T_1</span>, marking the surviving back call at
+<span class="math inline">\sigma_{\rm mark}</span> gives <span class="math display"
+id="eq:diagonal-pnl">\Pi_{\rm Diag}(S_{T_1}; \sigma_{\rm mark}) = 100\,C^{\rm BS}(S_{T_1}, K_2,
+\tau, \sigma_{\rm mark})
+- 100(S_{T_1} - K_1)^+ - 100 D.\tag{11.2}</span> Maximum profit occurs at the short strike <span
+class="math inline">S_{T_1} = K_1</span>, where the short call expires worthless and the long call
+is in the money plus time value: <span class="math inline">\Pi_{\max} = 100\,C^{\rm BS}(K_1, K_2,
+\tau, \sigma_{\rm mark}) - 100 D</span>. Maximum loss is bounded at <span class="math inline">-100
+D</span> on a deep sell-off (<span class="math inline">S_{T_1} \ll K_2</span>). On a runaway upside
+rally (<span class="math inline">S_{T_1} \to \infty</span>), the diagonal converges to the strike
+width minus debit: <span class="math display">\lim_{S_{T_1}\to\infty} \Pi_{\rm Diag}(S_{T_1}) =
+100(K_1 - K_2 - D).</span> This creates a crucial structural design rule: <em>keep the net debit
+strictly below the strike width (<span class="math inline">D &lt; K_1 - K_2</span>)</em> whenever
+possible. Doing so guarantees that a sudden upside breakout remains profitable rather than turning
+into a surprise upside loss!</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> A call
+diagonal blends a bullish directional stance with positive theta and positive vega, requiring far
+less capital than a 100-share covered call while capping downside loss at the net debit. Expected
+profit at <span class="math inline">T_1</span> is <span class="math display">\mathbb{E}[\Pi_{\rm
+Diag}] = 100\,\mathbb{E}\Big[C^{\rm BS}(S_{T_1}, K_2, \tau, \sigma_{\rm mark})\Big]
+- 100\,V_c^{(T_1)}(K_1) - 100 D.</span> Empirically, deploy diagonals when mildly bullish (expecting
+spot to drift toward <span class="math inline">K_1</span> over <span class="math inline">T_1</span>)
+and front-month IV is elevated relative to back-month IV. Execute by buying a 60–90 DTE ATM or
+0.65–0.80 delta ITM call and selling a 20–35 DTE OTM call (<span class="math inline">\Delta
+\approx 0.25</span>–<span class="math inline">0.40</span>) via an MLEG diagonal limit order,
+verifying <span class="math inline">D &lt; K_1 - K_2</span>.</p>
+<p><strong class="cue">Vol-aware note</strong> Like a calendar, a diagonal is long back vega and
+short front vega, benefiting from backwardation normalizing or back-month IV rising. Because the
+back strike <span class="math inline">K_2</span> sits lower than <span class="math
+inline">K_1</span>, downside equity skew also means you buy a higher-strike-skew point on the back
+curve while selling a lower-strike-skew point on the front curve—check both legs’ executable IVs
+explicitly.</p>
+<p><strong class="cue">Chain checklist</strong> Check the structural safety inequality <span
+class="math inline">D &lt; K_1 - K_2</span> at executable prices; compute <span class="math
+inline">\sigma_{\rm fwd}</span> on the back strike; check bid/ask spreads on both expiries; check
+ex-dividend dates before <span class="math inline">T_1</span> (short 105 call assignment risk); and
+verify MLEG diagonal order support.</p>
+<p><strong class="cue">Worked example</strong> Sell the 30-day 105 call from Table <a
+href="chain.html#tab:chain30">1.2</a> (<span class="math inline">C_b = 2.61</span>, 40.50% model IV,
+executing at 40.06% bid IV) and buy the 60-day 100 call from Table <a
+href="chain.html#tab:chain60">1.3</a> (<span class="math inline">C_a = 6.20</span>, 38.00% model IV,
+executing at 38.37% ask IV). Executable net debit is <span class="math inline">D = 6.20 - 2.61 =
+\$3.59</span> (<span class="math inline">\$359</span>; mid <span class="math inline">\$3.48</span>,
+spread drag <span class="math inline">\$11.00</span>). Crucially, <span class="math inline">D = 3.59
+&lt; K_1 - K_2 = 5.00</span>, so an upside blowout asymptotes to a guaranteed profit of <span
+class="math inline">100(5.00 - 3.59) = +\$141.00</span>! Maximum loss on a crash is <span
+class="math inline">-\$359</span>. Entry Greeks are <span class="math inline">\Delta = +17.2</span>
+sh, <span class="math inline">\Gamma = -0.64</span> sh/$, <span class="math inline">\Theta_{\rm day}
+= +\$2.12</span>/day, and <span class="math inline">\nu_{\rm pt} = +\$5.42</span>/pt. Marking the
+surviving 30-day 100 call at <span class="math inline">T_1</span> at <span class="math
+inline">\sigma_{\rm mark} = 0.3353</span> yields peak profit <span class="math
+inline">+\$333.43</span> at <span class="math inline">S_{T_1} = 105</span> and a single downside
+breakeven at <span class="math inline">\$99.52</span> (the unrounded forward IV <span class="math
+inline">0.335261\dots</span> gives peak <span class="math inline">+\$333.39</span> and the same
+<span class="math inline">\$99.52</span> root). At constant 38.00% IV, peak profit rises to <span
+class="math inline">+\$380.13</span> and breakeven improves to <span class="math
+inline">\$98.47</span>.</p>
+<figure class="book-figure" id="payoff-relative-2">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-relative-2-title payoff-relative-2-desc"
+xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-relative-2-title">100/105 call diagonal (D=3.59, mark IV=33.53%)</title>
+<desc id="payoff-relative-2-desc">Horizontal axis: Spot at front expiry Sₜ₁ (USD). Vertical axis:
+Profit / loss (USD). Plotted (spot, P/L) pairs: (70, -358.98), (75, -358.67), (80, -356.05), (85,
+-342.43), (90, -295.98), (95, -183.31), (97.5, -92.40), (99.5219, 0), (101.5, 106.84), (103,
+198.33), (105, 333.43), (107.5, 271.12), (110, 226.30), (115, 174.50), (120, 152.73), (125,
+144.69), (130, 142.05), (135, 141.28).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−400</text>
+<path d="M54,132.750H398" stroke="#dce5e8"/>
+<text x="46" y="136.75" text-anchor="end" font-size="13">−200</text>
+<path d="M54,99.500H398" stroke="#dce5e8"/>
+<text x="46" y="103.5" text-anchor="end" font-size="13">0</text>
+<path d="M54,66.250H398" stroke="#dce5e8"/>
+<text x="46" y="70.25" text-anchor="end" font-size="13">200</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">400</text>
+<path d="M54,99.500H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Spot at front expiry Sₜ₁ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.16625 -316.461538462 99.5)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,-358.98 75,-358.67 80,-356.05 85,-342.43 90,-295.98 95,-183.31 97.5,-92.40 99.5219,0
+101.5,106.84 103,198.33 105,333.43 107.5,271.12 110,226.30 115,174.50 120,152.73 125,144.69
+130,142.05 135,141.28"/>
+</g>
+</g></svg>
+<figcaption>100/105 call diagonal (D=3.59, mark IV=33.53%)</figcaption>
+</figure>
+<nav class="page-turns" aria-label="Chapter navigation"><a
+href="convexity.html"><small>Previous</small>Convexity (tail risk)</a>
+<a href="regime.html"><small>Next</small>Regime (state changes)</a>
+</nav>
+<div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.01 MB</a>
+</div>
+</article>
+</div>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="wordmark" href="../index.html"><img alt="" height="52" src="../assets/gauss-mark.png"
+width="52"/>
+<span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<p>Research. Validate. Execute.</p>
+<nav aria-label="Footer">
+<a href="../book.html">Book</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">
+Documentation</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+</nav>
+</div>
+<div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+<p>For research and education. Trading involves risk.
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the
+disclaimer.</a>
+</p>
+</div>
+</footer>
+</body>
+</html>

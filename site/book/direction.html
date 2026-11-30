@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183448">
+<title>Direction (mean return) · Option Strategies from the Chain</title>
+<meta name="description" content="Direction (mean return). Executable prices, volatility and risk. A
+practical guide by Zexun Chen.">
+<link rel="icon" href="../assets/gauss-mark.png" type="image/png">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../menu.js"></script>
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../book.js"></script>
+</head>
+<body class="book-reader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap nav-row">
+<a aria-label="Gauss World Trader home" class="wordmark" href="../index.html"><img alt=""
+height="52" src="../assets/gauss-mark.png" width="52"/><span><b>Gauss</b><small>WORLD
+TRADER</small></span></a>
+<button aria-controls="navigation" aria-expanded="false" class="menu-button">Menu</button>
+<nav aria-label="Main navigation" id="navigation">
+<a href="../index.html#workspace">Workspace</a>
+<a href="../index.html#workflow">Workflow</a>
+<a href="../index.html#strategies">Strategies</a>
+<a aria-current="location" href="../book.html">Book</a>
+<a class="repo-link" href="https://github.com/Magica-Chen/GaussWorldTrader">View on GitHub <span
+aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="reader-grid wrap">
+<aside class="reader-rail"><details class="reader-contents" open>
+<summary>Contents</summary>
+<nav aria-label="Book contents">
+<a class="contents-home" href="../book.html#contents">Full table of contents</a>
+<p>In this chapter</p>
+<ul class="section-links">
+<li><a href="#long-call">Long call</a>
+</li>
+<li><a href="#long-put">Long put</a>
+</li>
+<li><a href="#stock-plus-long-call">Stock plus long call</a>
+</li>
+<li><a href="#protective-call-short-stock-plus-long-call">Protective call (short stock plus long
+call)</a>
+</li>
+</ul>
+<p>Strategies by axis</p>
+<ul class="chapter-links">
+<li><a href="direction.html" aria-current="page"><span>5</span>Direction (mean return)</a>
+</li>
+<li><a href="volatility.html"><span>6</span>Volatility (variance)</a>
+</li>
+<li><a href="decay.html"><span>7</span>Time decay (theta)</a>
+</li>
+<li><a href="skew.html"><span>8</span>Skew (asymmetry)</a>
+</li>
+<li><a href="events.html"><span>9</span>Events (discrete shocks)</a>
+</li>
+<li><a href="convexity.html"><span>10</span>Convexity (tail risk)</a>
+</li>
+<li><a href="relative.html"><span>11</span>Relative value (mispricing)</a>
+</li>
+<li><a href="regime.html"><span>12</span>Regime (state changes)</a>
+</li>
+<li><a href="microstructure.html"><span>13</span>Microstructure (frictions)</a>
+</li>
+<li><a href="mixed.html"><span>14</span>Mixed strategies (multiple axes)</a>
+</li>
+</ul>
+</nav></details></aside>
+<article class="chapter-text">
+<div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
+Chain</a>
+<a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
+PDF · 1.01 MB</a>
+</div>
+<p class="chapter-label">Chapter 5 <span> / </span> Strategies by axis</p>
+<h1 id="ch:direction">Direction (mean return)</h1>
+<p><strong class="cue">Axis focus</strong> Directional strategies trade the first moment of the
+return distribution: the drift of the underlying price over the option horizon. When the stock moves
+in your forecast direction fast enough to overcome paid premium and time decay, positive or negative
+delta exposure generates profit; when the stock stalls or reverses, premium decays against you. This
+chapter covers single-leg directional options (long call and long put) and stock-plus-call overlays
+(stock plus long call and protective call). Defined-risk vertical spreads appear in Chapter <a
+href="mixed.html#ch:mixed">14</a>, and put-based equity hedges appear in Chapters <a
+href="skew.html#ch:skew">8</a> and <a href="convexity.html#ch:convexity">10</a>.</p>
+<div aria-labelledby="tab:dir-summary-caption" class="table-scroll" id="tab:dir-summary"
+role="region" tabindex="0">
+<table>
+<caption id="tab:dir-summary-caption">Table 5.1. Directional strategies priced from the 30-day
+illustrative chain (Table <a href="chain.html#tab:chain30">1.2</a>, <span class="math
+inline">S_0=100</span>). All maxima and minima respect <span class="math inline">S_T \ge
+0</span>.</caption>
+<thead>
+<tr>
+<th scope="col">Strategy</th>
+<th scope="col">Position</th>
+<th scope="col">Max profit</th>
+<th scope="col">Max loss</th>
+<th class="num" scope="col">Example</th>
+<th class="num" scope="col">Exec. BE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Long call</td>
+<td>Buy 1 call <span class="math inline">K</span>
+</td>
+<td>Unlimited</td>
+<td><span class="math inline">-100 C_a</span>
+</td>
+<td class="num"><span class="math inline">K=105, C_a=2.71</span>
+</td>
+<td class="num">107.71</td>
+</tr>
+<tr>
+<td>Long put</td>
+<td>Buy 1 put <span class="math inline">K</span>
+</td>
+<td><span class="math inline">100(K-P_a)</span>
+</td>
+<td><span class="math inline">-100 P_a</span>
+</td>
+<td class="num"><span class="math inline">K=95, P_a=2.80</span>
+</td>
+<td class="num">92.20</td>
+</tr>
+<tr>
+<td>Stock + long call</td>
+<td>Long stock + buy call <span class="math inline">K</span>
+</td>
+<td>Unlimited</td>
+<td><span class="math inline">-100(S_0+C_a)</span>
+</td>
+<td class="num"><span class="math inline">K=110, C_a=1.34</span>
+</td>
+<td class="num">101.34</td>
+</tr>
+<tr>
+<td>Protective call</td>
+<td>Short stock + buy call <span class="math inline">K</span>
+</td>
+<td><span class="math inline">100(S_0-C_a)</span>
+</td>
+<td><span class="math inline">100(S_0-K-C_a)</span>
+</td>
+<td class="num"><span class="math inline">K=110, C_a=1.34</span>
+</td>
+<td class="num">98.66</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="long-call">Long call</h2>
+<p><strong class="cue">Position</strong> Buy one call at strike <span class="math inline">K</span>
+(<span class="math inline">h=0, n_c=+1</span>), crossing the ask to pay <span class="math inline">B
+= -C_a(K, T)</span>, or a debit of <span class="math inline">100 C_a</span> dollars per
+contract.</p>
+<p><strong class="cue">Payoff, extrema, and breakeven</strong> At expiration, <span class="math
+display">\Pi_{\rm LC}(S_T) = 100(S_T - K)^+ - 100 C_a(K, T).</span> Maximum loss is strictly bounded
+at <span class="math inline">\Pi_{\min} = -100 C_a</span> for all <span class="math inline">S_T \le
+K</span>. Maximum profit is unlimited as <span class="math inline">S_T \to \infty</span> (terminal
+slope <span class="math inline">+100</span> dollars per dollar of spot). The sole executable
+breakeven sits above the strike at <span class="math inline">S_{\rm BE} = K + C_a</span>.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> A long call
+expresses a strong bullish view with defined downside risk and positive convexity. Under your
+physical forecast, expected profit is <span class="math display">\mathbb{E}[\Pi_{\rm LC}] =
+100\,V_c(K) - 100\,C_a(K, T),</span> yielding theoretical edge whenever <span class="math
+inline">V_c(K) &gt; C_a(K, T)</span> plus fees and error reserve. Notice that the call must not
+merely finish in the money; the forecast right-tail expectation above <span class="math
+inline">K</span> must exceed the ask price. Empirically, favor long calls when you forecast an
+upside move of at least 10–15% (or a bullish catalyst) while IV percentile sits below roughly 30–40.
+For execution, select <span class="math inline">K \approx 1.00 S_0</span> to <span class="math
+inline">1.05 S_0</span> (<span class="math inline">\Delta \in [0.40, 0.60]</span>) with 30–60 DTE so
+time decay remains manageable, work limit orders near midpoint, and avoid strikes with wide relative
+spreads.</p>
+<p><strong class="cue">Vol-aware note</strong> Long calls carry positive vega and negative theta.
+They perform best in low-IV regimes or steep downside skew where upside calls trade at discounted
+implied volatility relative to ATM. Buying calls at elevated IV percentile exposes the trade to
+volatility compression that can offset a moderate rally in spot.</p>
+<p><strong class="cue">Chain checklist</strong> Verify real-time OPRA quote timestamp, ask size
+<span class="math inline">Q_a \ge</span> target contracts, relative spread <span class="math
+inline">(C_a - C_b)/C_m \le 10\%</span> (prefer <span class="math inline">\le 5\%</span>), positive
+bid, prior OI <span class="math inline">\ge 100</span>, ex-dividend date (large dividends depress
+call value), and whether an upcoming earnings announcement inflates front IV.</p>
+<p><strong class="cue">Worked example</strong> Buy one 30-day 105 call from Table <a
+href="chain.html#tab:chain30">1.2</a> at <span class="math inline">C_a = 2.71</span> (mid <span
+class="math inline">2.66</span>, one-way spread drag <span class="math inline">\$5.00</span>,
+relative spread <span class="math inline">3.76\%</span>). Maximum loss is <span class="math
+inline">-\$271</span> at <span class="math inline">S_T \le 105</span>, maximum profit is unlimited,
+and executable breakeven is <span class="math inline">\$107.71</span> (versus <span class="math
+inline">\$107.66</span> at mid). Entry Greeks from Table <a href="greeks.html#tab:greeks30">4.1</a>
+are <span class="math inline">\Delta = +35.9</span> sh, <span class="math inline">\Gamma =
++3.22</span> sh/$, <span class="math inline">\Theta_{\rm day} = -\$7.23</span>/day, and <span
+class="math inline">\nu_{\rm pt} = +\$10.71</span>/pt. Under a bullish 30-day forecast <span
+class="math inline">(\mu = 0.06, s = 0.12)</span>, equation <a
+href="cashflows.html#eq:lognormal-V">(2.5)</a> gives <span class="math inline">F = 106.95</span> and
+<span class="math inline">V_c(105) = 6.1053</span>, so <span class="math inline">\mathbb{E}[\Pi_{\rm
+LC}] = 100(6.1053 - 2.71) = +\$339.53</span> at the ask (<span class="math inline">\$344.53</span>
+at mid).</p>
+<figure class="book-figure" id="payoff-direction-1">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-direction-1-title payoff-direction-1-desc"
+xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-direction-1-title">Long 105 call (call ask=2.71)</title>
+<desc id="payoff-direction-1-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit
+/ loss (USD). Plotted (spot, P/L) pairs: (70, -271), (105, -271), (135, 2729).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−500</text>
+<path d="M54,147.000H398" stroke="#dce5e8"/>
+<text x="46" y="151" text-anchor="end" font-size="13">0</text>
+<path d="M54,128.000H398" stroke="#dce5e8"/>
+<text x="46" y="132" text-anchor="end" font-size="13">500</text>
+<path d="M54,109.000H398" stroke="#dce5e8"/>
+<text x="46" y="113" text-anchor="end" font-size="13">1,000</text>
+<path d="M54,90.000H398" stroke="#dce5e8"/>
+<text x="46" y="94" text-anchor="end" font-size="13">1,500</text>
+<path d="M54,71.000H398" stroke="#dce5e8"/>
+<text x="46" y="75" text-anchor="end" font-size="13">2,000</text>
+<path d="M54,52.000H398" stroke="#dce5e8"/>
+<text x="46" y="56" text-anchor="end" font-size="13">2,500</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">3,000</text>
+<path d="M54,147.000H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.038 -316.461538462 147)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,-271 105,-271 135,2729"/>
+</g>
+</g></svg>
+<figcaption>Long 105 call (call ask=2.71)</figcaption>
+</figure>
+<h2 id="long-put">Long put</h2>
+<p><strong class="cue">Position</strong> Buy one put at strike <span class="math inline">K</span>
+(<span class="math inline">h=0, n_p=+1</span>), paying <span class="math inline">B = -P_a(K,
+T)</span> (<span class="math inline">100 P_a</span> dollars per contract).</p>
+<p><strong class="cue">Payoff, extrema, and breakeven</strong> At expiration, <span class="math
+display">\Pi_{\rm LP}(S_T) = 100(K - S_T)^+ - 100 P_a(K, T).</span> Maximum loss is <span
+class="math inline">\Pi_{\min} = -100 P_a</span> for all <span class="math inline">S_T \ge K</span>.
+Because the stock price cannot fall below zero, maximum profit occurs at <span class="math
+inline">S_T = 0</span> and is strictly bounded at <span class="math inline">\Pi_{\max} = 100(K -
+P_a)</span>. The executable breakeven is <span class="math inline">S_{\rm BE} = K - P_a</span>.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> A long put
+expresses a bearish directional view without short-stock borrow costs or short-squeeze exposure.
+Expected profit is <span class="math display">\mathbb{E}[\Pi_{\rm LP}] = 100\,V_p(K) - 100\,P_a(K,
+T),</span> requiring <span class="math inline">V_p(K) &gt; P_a(K, T)</span> after frictions.
+Empirically, look for an expected downside move of at least 10–15% or a bearish catalyst with IV
+percentile below 30–40. Execute near <span class="math inline">K \approx 0.90 S_0</span> to <span
+class="math inline">1.00 S_0</span> (<span class="math inline">|\Delta| \in [0.40, 0.60]</span>)
+with 30–60 DTE, working limit orders inside the spread.</p>
+<p><strong class="cue">Vol-aware note</strong> Equity downside skew makes OTM puts systematically
+more expensive in IV terms than equidistant calls: in Table <a
+href="chain.html#tab:chain30">1.2</a>, the 95 put carries 43.50% IV versus 40.50% on the 105 call.
+On the other hand, sharp sell-offs typically lift implied volatility, giving long puts a favorable
+spot–volatility correlation (positive vega tailwind when spot falls). When skew is already steep and
+IV percentile is elevated, switching to a bear put spread (Chapter <a
+href="mixed.html#ch:mixed">14</a>) helps offset the high put IV.</p>
+<p><strong class="cue">Chain checklist</strong> Check live OPRA quote age, ask size <span
+class="math inline">Q_a</span>, relative spread <span class="math inline">(P_a - P_b)/P_m \le
+10\%</span>, put IV against ATM IV (skew steepness), prior OI and session volume, and whether an
+upcoming dividend is already priced into the put.</p>
+<p><strong class="cue">Worked example</strong> Buy one 30-day 95 put from Table <a
+href="chain.html#tab:chain30">1.2</a> at <span class="math inline">P_a = 2.80</span> (mid <span
+class="math inline">2.75</span>, spread drag <span class="math inline">\$5.00</span>, relative
+spread <span class="math inline">3.64\%</span>). Maximum loss is <span class="math
+inline">-\$280</span> for <span class="math inline">S_T \ge 95</span>, maximum profit is <span
+class="math inline">100(95 - 2.80) = +\$9{,}220</span> at <span class="math inline">S_T = 0</span>,
+and executable breakeven is <span class="math inline">\$92.20</span>. Entry Greeks are <span
+class="math inline">\Delta = -31.8</span> sh, <span class="math inline">\Gamma = +2.86</span> sh/$,
+<span class="math inline">\Theta_{\rm day} = -\$7.41</span>/day, and <span class="math
+inline">\nu_{\rm pt} = +\$10.22</span>/pt. Under a bearish forecast <span class="math inline">(\mu =
+-0.06, s = 0.12)</span>, <span class="math inline">F = 94.86</span> and <span class="math
+inline">V_p(95) = 4.6137</span>, yielding <span class="math inline">\mathbb{E}[\Pi_{\rm LP}] =
+100(4.6137 - 2.80) = +\$181.37</span> at the ask (<span class="math inline">\$186.37</span> at
+mid).</p>
+<figure class="book-figure" id="payoff-direction-2">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-direction-2-title payoff-direction-2-desc"
+xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-direction-2-title">Long 95 put (put ask=2.80)</title>
+<desc id="payoff-direction-2-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit
+/ loss (USD). Plotted (spot, P/L) pairs: (70, 2220), (95, -280), (135, -280).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−500</text>
+<path d="M54,143.833H398" stroke="#dce5e8"/>
+<text x="46" y="147.833" text-anchor="end" font-size="13">0</text>
+<path d="M54,121.667H398" stroke="#dce5e8"/>
+<text x="46" y="125.667" text-anchor="end" font-size="13">500</text>
+<path d="M54,99.500H398" stroke="#dce5e8"/>
+<text x="46" y="103.5" text-anchor="end" font-size="13">1,000</text>
+<path d="M54,77.333H398" stroke="#dce5e8"/>
+<text x="46" y="81.3333" text-anchor="end" font-size="13">1,500</text>
+<path d="M54,55.167H398" stroke="#dce5e8"/>
+<text x="46" y="59.1667" text-anchor="end" font-size="13">2,000</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">2,500</text>
+<path d="M54,143.833H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.0443333333333 -316.461538462 143.833333333)"
+fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,2220 95,-280 135,-280"/>
+</g>
+</g></svg>
+<figcaption>Long 95 put (put ask=2.80)</figcaption>
+</figure>
+<h2 id="stock-plus-long-call">Stock plus long call</h2>
+<p><strong class="cue">Position</strong> Buy 100 shares at <span class="math inline">S_0</span>
+(<span class="math inline">h = +1</span>) and buy one OTM call at strike <span class="math inline">K
+&gt; S_0</span> (<span class="math inline">n_c = +1</span>), paying <span class="math inline">B =
+-C_a(K, T)</span> in option premium on top of the stock outlay.</p>
+<p><strong class="cue">Payoff, extrema, and breakeven</strong> At expiration, <span class="math
+display">\Pi_{\rm S+LC}(S_T) = 100(S_T - S_0) + 100(S_T - K)^+ - 100 C_a(K, T).</span> Below <span
+class="math inline">K</span>, the call expires worthless and the payoff rises with slope <span
+class="math inline">+100</span> shares; above <span class="math inline">K</span>, slope doubles to
+<span class="math inline">+200</span> shares, adding leveraged right-tail acceleration. Maximum
+profit is unlimited as <span class="math inline">S_T \to \infty</span>. Maximum loss occurs at <span
+class="math inline">S_T = 0</span>, equal to <span class="math inline">\Pi_{\min} = -100(S_0 +
+C_a)</span>. Assuming <span class="math inline">S_0 + C_a &lt; K</span>, the sole executable
+breakeven lies on the lower segment at <span class="math inline">S_{\rm BE} = S_0 + C_a</span>.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> This overlay
+suits high-conviction bullish investors who already want full equity exposure and wish to add upside
+convexity above a breakout strike. Expected profit is <span class="math display">\mathbb{E}[\Pi_{\rm
+S+LC}] = 100(F - S_0) + 100\,V_c(K) - 100\,C_a(K, T).</span> Notice that the stock leg and call leg
+can be evaluated separately: the call overlay adds expected value over stock alone only when <span
+class="math inline">V_c(K) &gt; C_a(K, T)</span>. Empirically, reserve this overlay for expected
+rallies of 10–20% or more when IV is not extreme. Execute by buying <span class="math inline">K
+\approx 1.10 S_0</span> to <span class="math inline">1.20 S_0</span> (<span class="math
+inline">\Delta \in [0.25, 0.40]</span>) at 30–60 DTE, keeping the call debit small relative to
+equity notional (for instance, 1–2% of <span class="math inline">S_0</span>).</p>
+<p><strong class="cue">Vol-aware note</strong> Equity downside skew works in this trade’s favor: OTM
+upside calls frequently sit at the lowest implied volatility on the entire smile (39.00% at <span
+class="math inline">K=110</span> versus 42.00% ATM in Table <a
+href="chain.html#tab:chain30">1.2</a>). Avoid adding the overlay when upside call skew has inverted
+during a momentum squeeze.</p>
+<p><strong class="cue">Chain checklist</strong> Check stock bid/ask liquidity, OTM call relative
+spread (the 110 call sits at 9.38% of mid, near the 10% screen limit), call IV versus ATM IV, ask
+size <span class="math inline">Q_a</span>, and cash financing cost on the stock purchase.</p>
+<p><strong class="cue">Worked example</strong> Buy 100 shares at <span class="math inline">S_0 =
+100</span> and buy one 30-day 110 call at <span class="math inline">C_a = 1.34</span> (mid <span
+class="math inline">1.28</span>, spread drag <span class="math inline">\$6.00</span>). Maximum loss
+at <span class="math inline">S_T = 0</span> is <span class="math inline">-\$10{,}134</span>; maximum
+profit is unlimited; at the kink <span class="math inline">S_T = 110</span>, profit is <span
+class="math inline">+\$866</span>; executable breakeven is <span class="math
+inline">\$101.34</span>. Entry Greeks are <span class="math inline">\Delta = +121.3</span> sh, <span
+class="math inline">\Gamma = +2.60</span> sh/$, <span class="math inline">\Theta_{\rm day} =
+-\$5.41</span>/day, and <span class="math inline">\nu_{\rm pt} = +\$8.33</span>/pt. Under <span
+class="math inline">(\mu = 0.06, s = 0.12)</span>, <span class="math inline">F = 106.95</span> and
+<span class="math inline">V_c(110) = 3.8070</span>, giving <span class="math
+inline">\mathbb{E}[\Pi_{\rm S+LC}] = 100(6.9509 + 3.8070 - 1.34) = +\$941.79</span> (of which <span
+class="math inline">+\$246.70</span> comes strictly from the call leg).</p>
+<figure class="book-figure" id="payoff-direction-3">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-direction-3-title payoff-direction-3-desc"
+xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-direction-3-title">Stock + long 110 call (call ask=1.34)</title>
+<desc id="payoff-direction-3-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit
+/ loss (USD). Plotted (spot, P/L) pairs: (70, -3134), (110, 866), (135, 5866).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−4,000</text>
+<path d="M54,139.400H398" stroke="#dce5e8"/>
+<text x="46" y="143.4" text-anchor="end" font-size="13">−2,000</text>
+<path d="M54,112.800H398" stroke="#dce5e8"/>
+<text x="46" y="116.8" text-anchor="end" font-size="13">0</text>
+<path d="M54,86.200H398" stroke="#dce5e8"/>
+<text x="46" y="90.2" text-anchor="end" font-size="13">2,000</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">4,000</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">6,000</text>
+<path d="M54,112.800H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.0133 -316.461538462 112.8)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,-3134 110,866 135,5866"/>
+</g>
+</g></svg>
+<figcaption>Stock + long 110 call (call ask=1.34)</figcaption>
+</figure>
+<h2 id="protective-call-short-stock-plus-long-call">Protective call (short stock plus long
+call)</h2>
+<p><strong class="cue">Position</strong> Short 100 shares at <span class="math inline">S_0</span>
+(<span class="math inline">h = -1</span>) and buy one call at strike <span class="math inline">K \ge
+S_0</span> (<span class="math inline">n_c = +1</span>), paying <span class="math inline">B = -C_a(K,
+T)</span>.</p>
+<p><strong class="cue">Payoff, extrema, and breakeven</strong> At expiration, <span class="math
+display">\Pi_{\rm PC}(S_T) = -100(S_T - S_0) + 100(S_T - K)^+ - 100 C_a(K, T).</span> For <span
+class="math inline">S_T \ge K</span>, the long call cancels the short stock’s upside losses
+dollar-for-dollar, creating a hard loss floor at <span class="math inline">\Pi_{\min} = 100(S_0 - K
+- C_a)</span>. On the downside, profit increases linearly down to <span class="math inline">S_T =
+0</span>, where <span class="math inline">\Pi_{\max} = 100(S_0 - C_a)</span>. Provided <span
+class="math inline">S_0 - C_a &lt; K</span>, the executable breakeven sits at <span class="math
+inline">S_{\rm BE} = S_0 - C_a</span>.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> A protective
+call is the exact bearish mirror of a protective put: it captures short-equity drift while capping
+unlimited short-squeeze risk. Expected profit is <span class="math display">\mathbb{E}[\Pi_{\rm PC}]
+= -100(F - S_0) + 100\,V_c(K) - 100\,C_a(K, T)</span> (before short-stock borrow fees and rebate
+interest). By put–call parity, short stock plus a long call at <span class="math inline">K</span>
+has the same payoff shape as a long put at <span class="math inline">K</span>; compare their all-in
+costs including stock borrow before choosing between them. Empirically, use a protective call when
+forecasting a 5–15% decline in a name vulnerable to violent upside spikes. Buy <span class="math
+inline">K \approx 1.05 S_0</span> to <span class="math inline">1.15 S_0</span> (<span class="math
+inline">\Delta \in [0.20, 0.35]</span>) with 20–45 DTE, and always verify locate availability and
+daily borrow fee before shorting shares.</p>
+<p><strong class="cue">Vol-aware note</strong> Normal equity downside skew makes OTM upside calls
+cheaper in IV terms than puts, which can make short stock plus a cheap OTM call attractive in
+easy-to-borrow names. In hard-to-borrow squeeze candidates, however, call skew often flips upward
+and high borrow fees are already embedded in put–call parity.</p>
+<p><strong class="cue">Chain checklist</strong> Check short-stock locate and borrow rate (annualized
+fee), ex-dividend date (holding a short stock position going into the ex-dividend date obligates you
+to pay the cash dividend in lieu), call spread <span class="math inline">(C_a - C_b)/C_m</span>, ask
+size <span class="math inline">Q_a</span>, and parity comparison against simply buying the <span
+class="math inline">K</span>-strike put outright.</p>
+<p><strong class="cue">Worked example</strong> Short 100 shares at <span class="math inline">S_0 =
+100</span> and buy one 30-day 110 call at <span class="math inline">C_a = 1.34</span> (mid <span
+class="math inline">1.28</span>, spread drag <span class="math inline">\$6.00</span>). Maximum loss
+is capped at <span class="math inline">100(100 - 110 - 1.34) = -\$1{,}134</span> for all <span
+class="math inline">S_T \ge 110</span>; maximum profit at <span class="math inline">S_T = 0</span>
+is <span class="math inline">+\$9{,}866</span>; executable breakeven is <span class="math
+inline">\$98.66</span>. Entry Greeks are <span class="math inline">\Delta = -78.7</span> sh, <span
+class="math inline">\Gamma = +2.60</span> sh/$, <span class="math inline">\Theta_{\rm day} =
+-\$5.41</span>/day, and <span class="math inline">\nu_{\rm pt} = +\$8.33</span>/pt. Under <span
+class="math inline">(\mu = -0.06, s = 0.12)</span>, <span class="math inline">F = 94.86</span> and
+<span class="math inline">V_c(110) = 0.6400</span>, yielding <span class="math
+inline">\mathbb{E}[\Pi_{\rm PC}] = 100(5.1430 + 0.6400 - 1.34) = +\$444.30</span> before borrow
+cost.</p>
+<figure class="book-figure" id="payoff-direction-4">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-direction-4-title payoff-direction-4-desc"
+xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-direction-4-title">Protective call: short stock + long 110 call (call
+ask=1.34)</title>
+<desc id="payoff-direction-4-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit
+/ loss (USD). Plotted (spot, P/L) pairs: (70, 2866), (110, -1134), (135, -1134).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−2,000</text>
+<path d="M54,139.400H398" stroke="#dce5e8"/>
+<text x="46" y="143.4" text-anchor="end" font-size="13">−1,000</text>
+<path d="M54,112.800H398" stroke="#dce5e8"/>
+<text x="46" y="116.8" text-anchor="end" font-size="13">0</text>
+<path d="M54,86.200H398" stroke="#dce5e8"/>
+<text x="46" y="90.2" text-anchor="end" font-size="13">1,000</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">2,000</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">3,000</text>
+<path d="M54,112.800H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.0266 -316.461538462 112.8)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,2866 110,-1134 135,-1134"/>
+</g>
+</g></svg>
+<figcaption>Protective call: short stock + long 110 call (call ask=1.34)</figcaption>
+</figure>
+<nav class="page-turns" aria-label="Chapter navigation"><a
+href="greeks.html"><small>Previous</small>Greeks as decisions</a>
+<a href="volatility.html"><small>Next</small>Volatility (variance)</a>
+</nav>
+<div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.01 MB</a>
+</div>
+</article>
+</div>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="wordmark" href="../index.html"><img alt="" height="52" src="../assets/gauss-mark.png"
+width="52"/>
+<span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<p>Research. Validate. Execute.</p>
+<nav aria-label="Footer">
+<a href="../book.html">Book</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">
+Documentation</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+</nav>
+</div>
+<div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+<p>For research and education. Trading involves risk.
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the
+disclaimer.</a>
+</p>
+</div>
+</footer>
+</body>
+</html>

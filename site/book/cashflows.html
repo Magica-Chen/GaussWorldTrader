@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183448">
+<title>Executable prices and forecast cashflows · Option Strategies from the Chain</title>
+<meta name="description" content="Executable prices and forecast cashflows. Executable prices,
+volatility and risk. A practical guide by Zexun Chen.">
+<link rel="icon" href="../assets/gauss-mark.png" type="image/png">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../menu.js"></script>
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../book.js"></script>
+</head>
+<body class="book-reader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap nav-row">
+<a aria-label="Gauss World Trader home" class="wordmark" href="../index.html"><img alt=""
+height="52" src="../assets/gauss-mark.png" width="52"/><span><b>Gauss</b><small>WORLD
+TRADER</small></span></a>
+<button aria-controls="navigation" aria-expanded="false" class="menu-button">Menu</button>
+<nav aria-label="Main navigation" id="navigation">
+<a href="../index.html#workspace">Workspace</a>
+<a href="../index.html#workflow">Workflow</a>
+<a href="../index.html#strategies">Strategies</a>
+<a aria-current="location" href="../book.html">Book</a>
+<a class="repo-link" href="https://github.com/Magica-Chen/GaussWorldTrader">View on GitHub <span
+aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="reader-grid wrap">
+<aside class="reader-rail"><details class="reader-contents" open>
+<summary>Contents</summary>
+<nav aria-label="Book contents">
+<a class="contents-home" href="../book.html#contents">Full table of contents</a>
+<p>In this chapter</p>
+<ul class="section-links">
+<li><a href="#executable-cashflows-and-the-expiry-ledger">Executable cashflows and the expiry
+ledger</a>
+</li>
+<li><a href="#midpoint-microprice-and-effective-spread">Midpoint, microprice, and effective
+spread</a>
+</li>
+<li><a href="#expected-payoff-under-a-forecast-distribution">Expected payoff under a forecast
+distribution</a>
+</li>
+<li><a href="#exact-breakevens-and-extreme-payoffs">Exact breakevens and extreme payoffs</a>
+</li>
+</ul>
+<p>Market mechanics from the chain</p>
+<ul class="chapter-links">
+<li><a href="chain.html"><span>1</span>Reading the option chain</a>
+</li>
+<li><a href="cashflows.html" aria-current="page"><span>2</span>Executable prices and forecast
+cashflows</a>
+</li>
+<li><a href="surface.html"><span>3</span>Reading volatility across strikes and dates</a>
+</li>
+<li><a href="greeks.html"><span>4</span>Greeks as decisions</a>
+</li>
+</ul>
+</nav></details></aside>
+<article class="chapter-text">
+<div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
+Chain</a>
+<a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
+PDF · 1.01 MB</a>
+</div>
+<p class="chapter-label">Chapter 2 <span> / </span> Market mechanics from the chain</p>
+<h1 id="ch:cash">Executable prices and forecast cashflows</h1>
+<p>Most textbook option formulas assume a single frictionless price for every contract. On a live
+chain, every contract has two prices—the bid and the ask—and the gap between them often equals a
+large fraction of the strategy’s expected return. This chapter establishes the exact cashflow
+accounting, liquidity cost metrics, and forecast valuation equations used throughout the book.</p>
+<h2 id="executable-cashflows-and-the-expiry-ledger">Executable cashflows and the expiry ledger</h2>
+<p>When you demand immediate liquidity, you buy at the offer (<span class="math inline">a</span>)
+and sell at the bid (<span class="math inline">b</span>). Working a limit order inside the spread
+can improve your fill, as Chapter <a href="execution.html#ch:exec">16</a> explains, yet you should
+always evaluate a candidate trade at its <em>natural</em> (executable) prices first. A strategy that
+produces positive expected value only at midpoint has no margin of safety if the market moves while
+your limit order rests.</p>
+<p>For a single-expiry package holding <span class="math inline">h</span> signed stock lots of <span
+class="math inline">M=100</span> shares each and <span class="math inline">n_i</span> signed
+contracts on option leg <span class="math inline">i</span> (positive for long, negative for short),
+define the executable leg price <span class="math display">e_i = \begin{cases}
+a_i &amp; \text{if } n_i &gt; 0 \text{ (buying leg } i\text{)},\\
+b_i &amp; \text{if } n_i &lt; 0 \text{ (selling leg } i\text{)}.
+\end{cases}</span> The signed option cash received at entry per share is <span class="math
+display">B = -\sum_i n_i e_i.</span> When <span class="math inline">B &lt; 0</span>, the option legs
+require a net debit <span class="math inline">D = -B &gt; 0</span>; when <span class="math inline">B
+&gt; 0</span>, they bring in a net credit <span class="math inline">\mathrm{Cr} = B &gt; 0</span>.
+Writing <span class="math inline">g_i(S_T)</span> for leg <span class="math inline">i</span>’s
+terminal intrinsic value per share—either <span class="math inline">c_K(S_T) = (S_T - K)^+ =
+\max(S_T - K, 0)</span> for a call or <span class="math inline">p_K(S_T) = (K - S_T)^+ = \max(K -
+S_T, 0)</span> for a put—the total dollar profit or loss at expiration is <span class="math display"
+id="eq:pnl">\Pi(S_T) = M \left[ h(S_T - S_0) + \sum_i n_i g_i(S_T) + B \right].\tag{2.1}</span>
+</p>
+<p>In an actual brokerage account, five additional ledger lines enter realized PnL: cash financing
+or margin interest, stock dividends, short-stock borrow fees, commissions and exchange fees, and the
+exit spread if you close before expiration. Our worked examples set these lines to zero so that the
+quoted premium and terminal obligations stand out cleanly. Whenever carry or borrow is material
+(such as a deep-in-the-money spread, a long-dated LEAPS, or a hard-to-borrow short stock), discount
+or compound every cashflow to a single valuation date before comparing alternatives.</p>
+<p><strong class="cue">Worked example: executable versus midpoint</strong> Consider the 30-day
+100/110 bull call spread from Table <a href="chain.html#tab:chain30">1.2</a>: buy one 100 call
+(<span class="math inline">n_1=+1, a_1=4.86</span>) and sell one 110 call (<span class="math
+inline">n_2=-1, b_2=1.22</span>). The executable option cashflow is <span class="math inline">B =
+-(4.86) + 1.22 = -3.64</span>, a debit of <span class="math inline">D = \$3.64</span> per share
+($364 per package). At <span class="math inline">S_T = 107</span>, the 100 call delivers $7.00, the
+110 call expires worthless, and <span class="math inline">\Pi(107) = 100(7 - 0 - 3.64) =
++\$336</span>. At <span class="math inline">S_T = 112</span>, the calls deliver $12 and owe $2,
+capping profit at <span class="math inline">\Pi(112) = 100(10 - 3.64) = +\$636</span>. Below <span
+class="math inline">100</span>, both calls expire worthless and loss is capped at <span class="math
+inline">-\$364</span>. The executable breakeven is <span class="math inline">100 + 3.64 =
+103.64</span>.</p>
+<p>Had you priced both legs at their midpoints ($4.80 and $1.28), the spreadsheet would have
+recorded a debit of $3.52, a maximum profit of $648, and a breakeven of $103.52. That twelve-cent
+gap ($12 per spread, or 3.4% of debit) is not a rounding nuisance: it is the exact dollar cost of
+crossing both spreads, and it compounds rapidly on four-leg structures such as iron condors (where
+crossing all four spreads in Table <a href="chain.html#tab:chain30">1.2</a> costs $24 per package
+against a $202 credit—nearly 12% of maximum profit).</p>
+<h2 id="midpoint-microprice-and-effective-spread">Midpoint, microprice, and effective spread</h2>
+<p>Because you rarely want to cross a wide spread blindly, you need an intraday reference price that
+estimates where a patient limit order might fill. Two simple benchmarks come directly from
+top-of-book chain fields: <span class="math display">\begin{aligned}
+m &amp;= \frac{a + b}{2} \qquad \text{(arithmetic midpoint)}, \\
+m_{\mu} &amp;= \frac{a Q_b + b Q_a}{Q_b + Q_a} \qquad \text{(top-of-book microprice)}.
+\end{aligned}</span> The microprice weights each side by the <em>opposite</em> displayed size,
+leaning toward the thinner side where queue pressure is more likely to lift or hit first. Suppose
+the 30-day 105 call is quoted $2.61 bid for <span class="math inline">Q_b = 30</span> contracts by
+$2.71 offered for <span class="math inline">Q_a = 10</span> contracts. The arithmetic midpoint is
+<span class="math inline">\$2.66</span>, while the microprice is <span class="math inline">(2.71
+\times 30 + 2.61 \times 10) / 40 = \$2.685</span>, signaling that immediate buy pressure sits closer
+to the offer. Remember that displayed option quotes are frequently maintained by automated market
+makers who can replenish a small offer instantly; treat microprice as a short-lived execution cue to
+log rather than a durable forecast of fair value.</p>
+<p>Once an order fills at execution price <span class="math inline">p_{\rm fill}</span>, measure
+execution quality against the arrival midpoint <span class="math inline">m_0</span> recorded at
+decision time: <span class="math display">\text{Effective spread} = 2 \cdot d \cdot (p_{\rm fill} -
+m_0),
+\qquad d = \begin{cases} +1 &amp; \text{for a buy},\\ -1 &amp; \text{for a sell}.\end{cases}</span>
+The one-way implementation cost relative to arrival mid is half the effective spread, <span
+class="math inline">d(p_{\rm fill} - m_0)</span>, multiplied by <span class="math inline">M</span>
+per contract. If you buy the 105 call at $2.69 when arrival mid is $2.66, your effective spread is
+$0.06 (compared with a quoted spread of $0.10), and your one-way slippage relative to mid is $3.00
+per contract. A full round trip incurs two execution decisions plus commissions and exchange fees,
+and if the trade is held only briefly, the exit spread can erase an otherwise sound entry fill.</p>
+<div aria-labelledby="tab:spread-drag-caption" class="table-scroll" id="tab:spread-drag"
+role="region" tabindex="0">
+<table>
+<caption id="tab:spread-drag-caption">Table 2.1. One-way natural spread cost (crossing all legs at
+entry) for representative structures priced from Table <a href="chain.html#tab:chain30">1.2</a>.
+Four-contract structures with tight net premiums face severe percentage friction if executed at
+natural prices.</caption>
+<thead>
+<tr>
+<th scope="col">Structure (30 DTE, 1 pkg)</th>
+<th class="num" scope="col"><span class="math inline">B_{\rm mid}</span> ($)</th>
+<th class="num" scope="col"><span class="math inline">B_{\rm exec}</span> ($)</th>
+<th class="num" scope="col">Spread drag ($)</th>
+<th class="num" scope="col">Drag / <span class="math inline">|B_{\rm exec}|</span>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Long 105 call</td>
+<td class="num"><span class="math inline">-2.66</span>
+</td>
+<td class="num"><span class="math inline">-2.71</span>
+</td>
+<td class="num">5.00</td>
+<td class="num">1.85%</td>
+</tr>
+<tr>
+<td>Bull call 100/110</td>
+<td class="num"><span class="math inline">-3.52</span>
+</td>
+<td class="num"><span class="math inline">-3.64</span>
+</td>
+<td class="num">12.00</td>
+<td class="num">3.30%</td>
+</tr>
+<tr>
+<td>Long straddle 100</td>
+<td class="num"><span class="math inline">-9.60</span>
+</td>
+<td class="num"><span class="math inline">-9.72</span>
+</td>
+<td class="num">12.00</td>
+<td class="num">1.23%</td>
+</tr>
+<tr>
+<td>Short strangle 90/110</td>
+<td class="num"><span class="math inline">+2.71</span>
+</td>
+<td class="num"><span class="math inline">+2.59</span>
+</td>
+<td class="num">12.00</td>
+<td class="num">4.63%</td>
+</tr>
+<tr>
+<td>Iron condor 80/90/110/120</td>
+<td class="num"><span class="math inline">+2.26</span>
+</td>
+<td class="num"><span class="math inline">+2.02</span>
+</td>
+<td class="num">24.00</td>
+<td class="num">11.88%</td>
+</tr>
+<tr>
+<td>Put BWB 105/100/90</td>
+<td class="num"><span class="math inline">+0.51</span>
+</td>
+<td class="num"><span class="math inline">+0.28</span>
+</td>
+<td class="num">23.00</td>
+<td class="num">82.14%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Table <a href="#tab:spread-drag">2.1</a> illustrates why bid/ask awareness changes strategy
+selection. Crossing the spread on a single ATM/NTM call costs 1.85% of debit. Crossing all four legs
+of a 105/100/90 put broken-wing butterfly consumes $23 out of a $51 midpoint credit (leaving only
+$28 at natural prices). Without a multi-leg limit order that recaptures a meaningful share of that
+spread, the broken-wing butterfly starts with an overwhelming handicap.</p>
+<h2 id="expected-payoff-under-a-forecast-distribution">Expected payoff under a forecast
+distribution</h2>
+<p>Knowing what a trade costs is half the decision; the other half is estimating what its terminal
+payoff is worth under your <em>physical</em> (real-world) forecast distribution for <span
+class="math inline">S_T</span>. Denote the physical expectations of the terminal call and put
+payoffs by <span class="math display">V_c(K) = \mathbb{E}\big[(S_T - K)^+\big], \qquad V_p(K) =
+\mathbb{E}\big[(K - S_T)^+\big],</span> and write <span class="math inline">F =
+\mathbb{E}[S_T]</span> for the physical mean terminal price. By linearity of expectation, applying
+<span class="math inline">\mathbb{E}[\cdot]</span> to <a href="#eq:pnl">(2.1)</a> gives the expected
+dollar profit of <em>any</em> single-expiry stock-and-option portfolio: <span class="math display"
+id="eq:ev">\frac{\mathbb{E}[\Pi]}{M} = h(F - S_0) + \sum_{i \in \text{calls}} n_i V_c(K_i)
++ \sum_{j \in \text{puts}} n_j V_p(K_j) + B.\tag{2.4}</span>
+</p>
+<p>When your physical forecast for the horizon log-return <span class="math inline">X = \log(S_T /
+S_0)</span> is normal, <span class="math inline">X \sim \mathcal{N}(\mu, s^2)</span> with horizon
+mean <span class="math inline">\mu</span> and horizon standard deviation <span class="math
+inline">s</span>, all three expectations have exact closed forms: <span class="math display"
+id="eq:lognormal-V">F = S_0 e^{\mu + s^2/2}, \quad
+V_c(K) = F\Phi(u + s) - K\Phi(u), \quad
+V_p(K) = K\Phi(-u) - F\Phi(-u - s),\tag{2.5}</span> where <span class="math inline">\Phi</span> is
+the standard normal cumulative distribution function and <span class="math display">u =
+\frac{\log(S_0 / K) + \mu}{s}.</span> Notice the structural similarity to Black–Scholes, and notice
+the crucial conceptual difference: Black–Scholes prices contracts under the <em>risk-neutral</em>
+measure (where <span class="math inline">\mathbb{E}^{\mathbb{Q}}[S_T] = S_0 e^{(r-q)T}</span> and
+volatility equals implied volatility <span class="math inline">\sigma_{\rm imp}</span>), whereas <a
+href="#eq:lognormal-V">(2.5)</a> evaluates expected terminal cashflows under your <em>physical</em>
+forecast <span class="math inline">(\mu, s)</span>. The model used to invert option quotes into
+implied volatility answers a different question from the statistical model used to estimate trading
+edge.</p>
+<p>A directional probability alone—say, “a 60% chance the stock finishes higher”—is never enough to
+price an option. The call integral <span class="math inline">V_c(K)</span> weights every outcome
+above <span class="math inline">K</span> by how far above <span class="math inline">K</span> it
+lands. Two distributions with the exact same probability of finishing above $105 can assign
+completely different fair values to the 105 call if one has fatter upside tails. Similarly, around
+earnings or macro announcements where returns are bimodal, a single Gaussian understates jump risk.
+Because expectation is linear, a regime mixture <span class="math inline">f(x) = \sum_{r=1}^R w_r
+f_r(x)</span> with weights <span class="math inline">\sum_r w_r = 1</span> requires no new
+machinery: evaluate <span class="math inline">F^{(r)}, V_c^{(r)}(K), V_p^{(r)}(K)</span> inside each
+regime <span class="math inline">r</span> via <a href="#eq:lognormal-V">(2.5)</a> and form the
+weighted sum <span class="math display">V_c(K) = \sum_{r=1}^R w_r V_c^{(r)}(K), \qquad V_p(K) =
+\sum_{r=1}^R w_r V_p^{(r)}(K).</span> Chapter <a href="events.html#ch:events">9</a> uses this
+two-regime mixture explicitly to price earnings straddles and strangles.</p>
+<p><strong class="cue">From forecast value to reservation price</strong> Let <span class="math
+inline">V_{\rm pkg} = h(F - S_0) + \sum_i n_i V_i</span> be the package’s signed per-share forecast
+terminal value, and express fees, planned exit friction, and the estimation-error reserve <span
+class="math inline">e_{\min} &gt; 0</span> (calibrated from rolling out-of-sample forecast errors)
+in consistent per-share units. For a debit entry (<span class="math inline">B = -D</span>), the
+maximum acceptable debit is <span class="math display">D_{\rm max} = V_{\rm pkg} - \text{fees} -
+\text{expected exit friction} - e_{\min}.</span> Equivalently, for a credit entry (<span class="math
+inline">B = +\mathrm{Cr}</span>), the minimum acceptable credit is <span class="math
+display">\mathrm{Cr}_{\min} = \text{fees} + \text{expected exit friction} + e_{\min} - V_{\rm
+pkg}.</span> Keep the signed value <span class="math inline">V_{\rm pkg}</span> rather than <span
+class="math inline">|V_{\rm pkg}|</span>: a credit package can have a <em>positive</em> forecast
+terminal value <span class="math inline">V_{\rm pkg} &gt; 0</span>, yet <span class="math
+inline">\mathrm{Cr}_{\min}</span> turns negative (allowing a debit) only when <span class="math
+inline">V_{\rm pkg}</span> exceeds the combined hurdle <span class="math inline">\text{fees} +
+\text{expected exit friction} + e_{\min}</span>. For example, the worked 90P/110C bullish risk
+reversal in Chapter <a href="skew.html#ch:skew">8</a> has <span class="math inline">V_{\rm pkg}
+\approx +\$2.1171</span> before its <span class="math inline">\$0.03</span> entry credit: against a
+<span class="math inline">\$2.50</span> combined hurdle, <span class="math
+inline">\mathrm{Cr}_{\min}
+= +\$0.3829</span> (still requiring a credit), whereas against a <span class="math
+inline">\$1.00</span> hurdle, <span class="math inline">\mathrm{Cr}_{\min} = -\$1.1171</span>
+(tolerating a debit up to <span class="math inline">\$1.1171</span>). Never equate a raw theoretical
+edge of two cents per share with a tradable signal when your model’s forecast uncertainty is twenty
+cents.</p>
+<h2 id="exact-breakevens-and-extreme-payoffs">Exact breakevens and extreme payoffs</h2>
+<p>Every single-expiry package <a href="#eq:pnl">(2.1)</a> is continuous and piecewise linear in
+<span class="math inline">S_T</span> on <span class="math inline">[0, \infty)</span>, changing slope
+only at strikes, giving an exact algorithm for all roots and extrema:</p>
+<ol>
+<li>
+<p>Collect the knot set <span class="math inline">\mathcal{K} = \{0\} \cup \{K_1 &lt; K_2 &lt; \dots
+&lt; K_m\}</span> of zero plus every distinct strike, and evaluate <span class="math
+inline">\Pi(s)</span> at each knot (including <span class="math inline">S_T=0</span>).</p>
+</li>
+<li>
+<p>Compute the terminal right-tail slope above <span class="math inline">K_m</span>: <span
+class="math inline">\alpha_+ = M\big(h + \sum_{i \in \text{calls}} n_i\big)</span>.</p>
+</li>
+<li>
+<p><strong>Extrema:</strong> If <span class="math inline">\alpha_+ &gt; 0</span>, maximum profit is
+unlimited; otherwise <span class="math inline">\Pi_{\max} = \max_{s \in \mathcal{K}} \Pi(s)</span>.
+If <span class="math inline">\alpha_+ &lt; 0</span>, maximum loss is unlimited; otherwise <span
+class="math inline">\Pi_{\min} = \min_{s \in \mathcal{K}} \Pi(s)</span>. Downside gains on long
+puts, long straddles, and short stock are always bounded at <span class="math inline">S_T =
+0</span>.</p>
+</li>
+<li>
+<p><strong>All breakevens:</strong> Record every knot <span class="math inline">s_k \in
+\mathcal{K}</span> with <span class="math inline">\Pi(s_k) = 0</span>. On each bounded interval
+<span class="math inline">[s_k, s_{k+1}]</span>, include the full segment if <span class="math
+inline">\Pi(s_k) = \Pi(s_{k+1}) = 0</span>, or interpolate linearly when signs strictly differ:
+<span class="math display">S_{\rm BE} = s_k + \frac{-\Pi(s_k)}{\Pi(s_{k+1}) - \Pi(s_k)}(s_{k+1} -
+s_k).</span> On <span class="math inline">[K_m, \infty)</span>, include the entire ray if <span
+class="math inline">\Pi(K_m) = 0</span> and <span class="math inline">\alpha_+ = 0</span>, or record
+<span class="math inline">S_{\rm BE} = K_m - \Pi(K_m)/\alpha_+</span> when <span class="math
+inline">\Pi(K_m)</span> and <span class="math inline">\alpha_+</span> have strict opposite signs;
+merge adjacent zero intervals.</p>
+</li>
+</ol>
+<p>Run this calculation at executable cashflows <span class="math inline">B</span> rather than
+midpoints, checking beyond <span class="math inline">[70, 135]</span> where ratio spreads or risk
+reversals can hide extra roots or unbounded tails. Every chart in Part II places explicit vertices
+at all strikes so corners match the algebraic kinks.</p>
+<nav class="page-turns" aria-label="Chapter navigation"><a
+href="chain.html"><small>Previous</small>Reading the option chain</a>
+<a href="surface.html"><small>Next</small>Reading volatility across strikes and dates</a>
+</nav>
+<div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.01 MB</a>
+</div>
+</article>
+</div>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="wordmark" href="../index.html"><img alt="" height="52" src="../assets/gauss-mark.png"
+width="52"/>
+<span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<p>Research. Validate. Execute.</p>
+<nav aria-label="Footer">
+<a href="../book.html">Book</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">
+Documentation</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+</nav>
+</div>
+<div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+<p>For research and education. Trading involves risk.
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the
+disclaimer.</a>
+</p>
+</div>
+</footer>
+</body>
+</html>

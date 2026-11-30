@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183448">
+<title>Lifecycle management, rolling, and assignment · Option Strategies from the Chain</title>
+<meta name="description" content="Lifecycle management, rolling, and assignment. Executable prices,
+volatility and risk. A practical guide by Zexun Chen.">
+<link rel="icon" href="../assets/gauss-mark.png" type="image/png">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../menu.js"></script>
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../book.js"></script>
+</head>
+<body class="book-reader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap nav-row">
+<a aria-label="Gauss World Trader home" class="wordmark" href="../index.html"><img alt=""
+height="52" src="../assets/gauss-mark.png" width="52"/><span><b>Gauss</b><small>WORLD
+TRADER</small></span></a>
+<button aria-controls="navigation" aria-expanded="false" class="menu-button">Menu</button>
+<nav aria-label="Main navigation" id="navigation">
+<a href="../index.html#workspace">Workspace</a>
+<a href="../index.html#workflow">Workflow</a>
+<a href="../index.html#strategies">Strategies</a>
+<a aria-current="location" href="../book.html">Book</a>
+<a class="repo-link" href="https://github.com/Magica-Chen/GaussWorldTrader">View on GitHub <span
+aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="reader-grid wrap">
+<aside class="reader-rail"><details class="reader-contents" open>
+<summary>Contents</summary>
+<nav aria-label="Book contents">
+<a class="contents-home" href="../book.html#contents">Full table of contents</a>
+<p>In this chapter</p>
+<ul class="section-links">
+<li><a href="#profit-targets-and-time-stops">Profit targets and time stops</a>
+</li>
+<li><a href="#rolling-and-adjustments-honest-accounting">Rolling and adjustments: honest
+accounting</a>
+</li>
+<li><a href="#early-exercise-dividends-and-interest-carry">Early exercise, dividends, and interest
+carry</a>
+</li>
+<li><a href="#expiration-day-pin-risk-and-closing-before-expiry">Expiration day, pin risk, and
+closing before expiry</a>
+</li>
+</ul>
+<p>From analysis to orders</p>
+<ul class="chapter-links">
+<li><a href="selection.html"><span>15</span>Strategy selection framework</a>
+</li>
+<li><a href="execution.html"><span>16</span>Execution from quote to fill</a>
+</li>
+<li><a href="sizing.html"><span>17</span>Position sizing and portfolio risk</a>
+</li>
+<li><a href="lifecycle.html" aria-current="page"><span>18</span>Lifecycle management, rolling, and
+assignment</a>
+</li>
+<li><a href="workflow.html"><span>19</span>Using live chain data in practice</a>
+</li>
+</ul>
+</nav></details></aside>
+<article class="chapter-text">
+<div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
+Chain</a>
+<a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
+PDF · 1.01 MB</a>
+</div>
+<p class="chapter-label">Chapter 18 <span> / </span> From analysis to orders</p>
+<h1 id="ch:life">Lifecycle management, rolling, and assignment</h1>
+<p>Entering a well-priced trade is only half the life of an option position. Unlike common stock, an
+option contract is a decaying, nonlinear obligation whose Greeks, liquidity, and exercise mechanics
+mutate dramatically as expiration approaches. Holding a winning short spread to the final afternoon
+of expiration to squeeze out the last five cents of credit exposes the account to pin risk, weekend
+gap assignment, and margin calls that can wipe out months of careful gains. This chapter lays out
+concrete, rule-based protocols for profit targets, stops, rolling, adjustments,
+dividend/early-exercise checks, and closing before expiration day <span class="cite">[<a
+href="bibliography.html#ref-assignment">7</a>, <a
+href="bibliography.html#ref-occ">11</a>]</span>.</p>
+<h2 id="profit-targets-and-time-stops">Profit targets and time stops</h2>
+<p>Every trade should carry written exit rules before the entry order fills—one rule for taking
+profit, one for cutting loss, and one for exiting on elapsed time when the thesis stalls.</p>
+<p><strong class="cue">Short-premium structures (verticals, iron condors, strangles, CSPs)</strong>
+As an out-of-the-money short option decays toward zero, its remaining reward shrinks while its
+downside tail risk stays almost unchanged. Collecting the first 50% of maximum credit usually
+happens quickly when IV drops or spot moves favorably; holding for the remaining 50% exposes you to
+sharp gamma spikes if spot moves back near the short strike in the final two weeks (remember that
+ATM gamma and daily theta scale roughly as <span class="math inline">1/\sqrt{T}</span>, whereas at a
+fixed spot well away from the strike both decay toward zero as expiry nears). Two complementary
+mechanical rules work cleanly across short-premium strategies:</p>
+<ul>
+<li>
+<p><strong>Profit target:</strong> buy back the position once 50% of initial net credit is captured
+as profit (closing for a debit equal to 50% of initial credit), or at a 25–35% profit target on ATM
+short straddles and iron butterflies to exit well before late-stage near-strike gamma surges toward
+expiry (for example, closing our <span class="math inline">\$9.48</span> short straddle for a debit
+near <span class="math inline">\$7.11</span>–<span class="math inline">\$6.16</span>), using a
+resting GTC MLEG closing limit order where supported or a daily scheduled check.</p>
+</li>
+<li>
+<p><strong>Time stop (DTE exit):</strong> close or roll any remaining short-premium position around
+14–21 DTE (or 5–7 DTE for weekly structures) before near-strike expiration-week gamma dominates
+mark-to-market volatility.</p>
+</li>
+</ul>
+<p><strong class="cue">Long-premium structures (long calls/puts, debit verticals,
+straddles)</strong> For near-the-money long options, daily theta magnitude grows progressively as
+remaining time shrinks (<span class="math inline">|\Theta_{\rm ATM}| \propto 1/\sqrt{T}</span>),
+whereas far-OTM long options lose most of their remaining extrinsic value well before expiry if spot
+fails to move. Pair a directional/profit take-profit rule (for example, scaling out or closing at
+50–100% gain on debit or when spot reaches the short strike <span class="math inline">K_2</span> of
+a debit vertical, where remaining risk/reward turns asymmetric) with a <em>time stop</em>: exit if
+the expected move has not materialized by 14–21 DTE (or immediately on the open following an event
+announcement for earnings straddles).</p>
+<p><strong class="cue">Stop-loss mechanics on options</strong> Never use market stop-loss orders on
+options: a fleeting quote gap or wide tick can trigger an immediate fill 30% below fair value.
+Instead, anchor stops to either (a) <em>underlying spot levels</em> (trigger a disciplined
+limit-walk close when spot crosses a pre-committed level), (b) <em>defined-risk structure
+sizing</em> (on a debit vertical sized at 1–2% of equity, the structure itself is your gap-proof
+stop), or (c) <em>credit-multiple alerts</em> on undefined-risk short options (for instance,
+reviewing or closing a short strangle when mark-to-market loss reaches <span class="math
+inline">1.5\times</span> to <span class="math inline">2\times</span> initial credit).</p>
+<h2 id="rolling-and-adjustments-honest-accounting">Rolling and adjustments: honest accounting</h2>
+<p>A <em>roll</em> simultaneously closes an existing option position and opens a new position in a
+later expiration (rolling out), at a different strike (rolling up or down), or both (rolling out and
+away) via a single MLEG order. Traders often treat rolling as a way to “avoid taking a loss.” That
+is pure mental accounting: closing leg A for a realized loss and opening leg B in the next month is
+economically identical to closing trade A and entering a brand-new trade B—except that MLEG routing
+saves a fraction of the bid/ask spread.</p>
+<p>Apply one strict test before rolling any losing position: <em>if you were flat cash right now,
+would the new rolled position pass your Chapter <a href="selection.html#ch:selection">15</a>
+selection and bid/ask edge filter on its own merits?</em> If the answer is no, close the loser and
+keep the capital free rather than extending bad exposure for a tiny net credit.</p>
+<p>When rolling <em>does</em> pass the standalone edge test, four structured adjustments are
+standard practice:</p>
+<ol>
+<li>
+<p><strong>Rolling an untested income leg (covered call / CSP / wheel):</strong> when a short put or
+covered call has captured 75–90% of its credit with 10–15 DTE left, roll out to the next 30–45 DTE
+cycle for a fresh net credit to keep theta productive.</p>
+</li>
+<li>
+<p><strong>Rolling the untested side of a short strangle or iron condor:</strong> if spot rallies
+toward your short 110 call, rolling the untested 90 put up toward 95 or 100 collects additional
+credit and reduces adverse net delta without adding upside risk (avoid rolling past the short call
+strike into an inverted strangle unless you explicitly accept locked-in intrinsic liability).</p>
+</li>
+<li>
+<p><strong>Converting a winning long option into a vertical:</strong> if you bought the 30-day 105
+call at <span class="math inline">\$2.71</span> and spot rallies to <span class="math
+inline">\$110</span>, selling the 115 call at bid <span class="math inline">b</span> reduces net
+cost basis and trims vega/theta drag while capping upside at <span class="math inline">\$115</span>.
+Its expiry P/L floor is <span class="math inline">100(b - 2.71)</span>, so a positive locked-in
+profit requires <span class="math inline">b &gt; \$2.71</span>.</p>
+</li>
+<li>
+<p><strong>Rolling a threatened short strike out in time:</strong> rolling a challenged 30-day short
+put out to 60 DTE (and possibly down a strike) only makes sense when done for a <em>net credit</em>
+(or minimal debit that genuinely improves strike clearance) and only while the underlying thesis
+remains intact.</p>
+</li>
+</ol>
+<h2 id="early-exercise-dividends-and-interest-carry">Early exercise, dividends, and interest
+carry</h2>
+<p>American-style US equity options can be exercised by the long holder on any trading day prior to
+expiration, triggering random overnight assignment to a short holder via the OCC <span
+class="cite">[<a href="bibliography.html#ref-assignment">7</a>]</span>. Two economic forces drive
+rational early exercise:</p>
+<ul>
+<li>
+<p><strong>Short calls ahead of an ex-dividend date:</strong> a call holder receives no dividends
+unless they own the shares before the ex-dividend date. Just before the stock goes ex-dividend at
+pre-ex price <span class="math inline">S^-</span>, compare immediate exercise (<span class="math
+inline">S^- - K</span>) against the continuation value of holding the call through the ex-date. For
+a single immediate cash dividend <span class="math inline">D_{\rm div}</span>, no subsequent
+dividends before expiry, and nonnegative interest rate <span class="math inline">r \ge 0</span>,
+early exercise is optimal when <span class="math display">D_{\rm div} \ge P^{\rm Eur}(S^- - D_{\rm
+div}, K, \tau) + K(1 - e^{-r\tau}),</span> where <span class="math inline">P^{\rm Eur}(S^- - D_{\rm
+div}, K, \tau)</span> is the <em>post-dividend continuation-model put</em> (not simply the
+pre-dividend call’s current extrinsic value; furthermore, a long holder who can sell the call above
+intrinsic and purchase shares more cheaply in the market keeps the dividend as well). Check
+ex-dividend dates on every short call—including short call legs inside vertical spreads, calendars,
+covered calls, and iron condors! Being assigned on the short call of a bear call spread the night
+before ex-dividend leaves you short 100 shares on ex-date, making you liable to pay the cash
+dividend out of pocket while your long call does not compensate you. Close or roll the call spread
+<em>before</em> the close on the day prior to ex-dividend whenever <span class="math inline">D_{\rm
+div}</span> approaches or exceeds <span class="math inline">P^{\rm Eur}(S^- - D_{\rm div}, K, \tau)
++ K(1 - e^{-r\tau})</span>.</p>
+</li>
+<li>
+<p><strong>Deep-ITM short puts in positive interest-rate regimes:</strong> when interest rates <span
+class="math inline">r &gt; 0</span> are meaningful and a put trades deep in the money with almost
+zero extrinsic value (no remaining call value above interest earned on strike cash <span class="math
+inline">K</span>), the long put holder earns more by exercising early and investing the cash
+proceeds <span class="math inline">K</span> at rate <span class="math inline">r</span>. Monitor any
+deep-ITM short put whose extrinsic value falls below a few cents.</p>
+</li>
+</ul>
+<h2 id="expiration-day-pin-risk-and-closing-before-expiry">Expiration day, pin risk, and closing
+before expiry</h2>
+<p>At 16:00 ET on expiration Friday, the OCC applies <em>Exercise by Exception</em> (automatic
+exercise) to any equity option finishing at least <span class="math inline">\$0.01</span> in the
+money based on the official closing print <span class="cite">[<a
+href="bibliography.html#ref-assignment">7</a>, <a href="bibliography.html#ref-occ">11</a>]</span>.
+Crucially, however, long option holders have until roughly 17:30 ET (with broker cutoffs often
+around 16:30–17:00 ET) to file <em>contrary exercise instructions</em>—either exercising an option
+that closed slightly out of the money or submitting a Do-Not-Exercise (DNE) notice on an option that
+closed slightly in the money—in response to after-hours earnings, news, or price prints!</p>
+<p>This creates <em>pin risk</em>, the most insidious operational hazard in retail options trading.
+Suppose you hold our 100/90 bull put spread (short 100 put, long 90 put, opened for a <span
+class="math inline">\$325</span> credit) and the stock closes at <span class="math
+inline">\$100.08</span> at 16:00 ET. Both puts are out of the money, so you assume both legs expired
+worthless and head into the weekend. At 16:25 ET, an after-hours press release drops the stock to
+<span class="math inline">\$96.50</span>. Holders of the 100 put file contrary exercise
+instructions; your protective 90 put expires worthless; and on Monday morning you wake up long 100
+shares at <span class="math inline">\$100</span> in a stock opening at <span class="math
+inline">\$92</span>—suffering a <span class="math inline">-\$800</span> stock loss, or <span
+class="math inline">-\$475</span> net on the spread after the <span class="math inline">\$325</span>
+entry credit, on a trade you thought had expired for full profit!</p>
+<p><strong class="cue">The golden expiration rule</strong> Never let a short option leg—especially
+inside a spread where the protective wing is out of the money—go into the final hour of expiration
+day anywhere near the strike. Even when a short leg trades at <span class="math
+inline">\$0.02</span>–<span class="math inline">\$0.05</span> with 1–3 DTE left, paying <span
+class="math inline">\$2</span>–<span class="math inline">\$5</span> per contract to buy it back
+eliminates 100% of that closed contract’s future assignment and contrary-exercise exposure (still
+verify any other open short legs, automatic exercise on remaining ITM long legs, and broker
+liquidation rules on the remaining position, since many brokers forcibly market-close risky spreads
+around 14:00–15:30 ET on expiration Friday). Table <a href="#tab:lifecycle-rules">18.1</a>
+summarizes the full lifecycle discipline.</p>
+<div aria-labelledby="tab:lifecycle-rules-caption" class="table-scroll" id="tab:lifecycle-rules"
+role="region" tabindex="0">
+<table>
+<caption id="tab:lifecycle-rules-caption">Table 18.1. Summary of mechanical lifecycle controls from
+entry to close.</caption>
+<thead>
+<tr>
+<th scope="col">Lifecycle milestone</th>
+<th scope="col">Operational rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Profit target reached</td>
+<td>Buy back short premium at 50% of initial credit (50% profit captured), or at a 65–75% debit
+(25–35% profit) on ATM straddles/iron butterflies; close debit spreads near 75–85% of max
+profit.</td>
+</tr>
+<tr>
+<td>DTE (or 50% tenor)</td>
+<td>Review all short-premium positions; close or roll before expiration-week near-strike gamma
+spikes.</td>
+</tr>
+<tr>
+<td>Ex-dividend eve</td>
+<td>Inspect all ITM/near-ATM short calls; close if <span class="math inline">D_{\rm div} \ge P^{\rm
+Eur}(S^- - D_{\rm div}, K, \tau) + K(1 - e^{-r\tau})</span>.</td>
+</tr>
+<tr>
+<td>Expiration morning</td>
+<td>Close every remaining short leg (and any spread with spot within 3–5% of a strike) no later than
+midday; never rely on 16:00 ET closing prints to avoid assignment.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<nav class="page-turns" aria-label="Chapter navigation"><a
+href="sizing.html"><small>Previous</small>Position sizing and portfolio risk</a>
+<a href="workflow.html"><small>Next</small>Using live chain data in practice</a>
+</nav>
+<div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.01 MB</a>
+</div>
+</article>
+</div>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="wordmark" href="../index.html"><img alt="" height="52" src="../assets/gauss-mark.png"
+width="52"/>
+<span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<p>Research. Validate. Execute.</p>
+<nav aria-label="Footer">
+<a href="../book.html">Book</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">
+Documentation</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+</nav>
+</div>
+<div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+<p>For research and education. Trading involves risk.
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the
+disclaimer.</a>
+</p>
+</div>
+</footer>
+</body>
+</html>

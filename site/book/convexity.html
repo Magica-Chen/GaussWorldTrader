@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183448">
+<title>Convexity (tail risk) · Option Strategies from the Chain</title>
+<meta name="description" content="Convexity (tail risk). Executable prices, volatility and risk. A
+practical guide by Zexun Chen.">
+<link rel="icon" href="../assets/gauss-mark.png" type="image/png">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../menu.js"></script>
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../book.js"></script>
+</head>
+<body class="book-reader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap nav-row">
+<a aria-label="Gauss World Trader home" class="wordmark" href="../index.html"><img alt=""
+height="52" src="../assets/gauss-mark.png" width="52"/><span><b>Gauss</b><small>WORLD
+TRADER</small></span></a>
+<button aria-controls="navigation" aria-expanded="false" class="menu-button">Menu</button>
+<nav aria-label="Main navigation" id="navigation">
+<a href="../index.html#workspace">Workspace</a>
+<a href="../index.html#workflow">Workflow</a>
+<a href="../index.html#strategies">Strategies</a>
+<a aria-current="location" href="../book.html">Book</a>
+<a class="repo-link" href="https://github.com/Magica-Chen/GaussWorldTrader">View on GitHub <span
+aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="reader-grid wrap">
+<aside class="reader-rail"><details class="reader-contents" open>
+<summary>Contents</summary>
+<nav aria-label="Book contents">
+<a class="contents-home" href="../book.html#contents">Full table of contents</a>
+<p>In this chapter</p>
+<ul class="section-links">
+<li><a href="#protective-put-married-put">Protective put (married put)</a>
+</li>
+<li><a href="#short-stock-plus-long-put">Short stock plus long put</a>
+</li>
+<li><a href="#sec:put-spread-hedge">OTM put spread tail hedge</a>
+</li>
+</ul>
+<p>Strategies by axis</p>
+<ul class="chapter-links">
+<li><a href="direction.html"><span>5</span>Direction (mean return)</a>
+</li>
+<li><a href="volatility.html"><span>6</span>Volatility (variance)</a>
+</li>
+<li><a href="decay.html"><span>7</span>Time decay (theta)</a>
+</li>
+<li><a href="skew.html"><span>8</span>Skew (asymmetry)</a>
+</li>
+<li><a href="events.html"><span>9</span>Events (discrete shocks)</a>
+</li>
+<li><a href="convexity.html" aria-current="page"><span>10</span>Convexity (tail risk)</a>
+</li>
+<li><a href="relative.html"><span>11</span>Relative value (mispricing)</a>
+</li>
+<li><a href="regime.html"><span>12</span>Regime (state changes)</a>
+</li>
+<li><a href="microstructure.html"><span>13</span>Microstructure (frictions)</a>
+</li>
+<li><a href="mixed.html"><span>14</span>Mixed strategies (multiple axes)</a>
+</li>
+</ul>
+</nav></details></aside>
+<article class="chapter-text">
+<div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
+Chain</a>
+<a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
+PDF · 1.01 MB</a>
+</div>
+<p class="chapter-label">Chapter 10 <span> / </span> Strategies by axis</p>
+<h1 id="ch:convexity">Convexity (tail risk)</h1>
+<p><strong class="cue">Axis focus</strong> Convexity strategies trade the extreme tails of the
+return distribution (kurtosis and crash asymmetry). Rather than trying to win on small day-to-day
+drift, a convex hedge pays a modest, known carry in calm periods in exchange for large, accelerating
+payouts when the underlying breaks violently lower. This chapter examines three put-based convexity
+structures: the protective put, short stock plus long put, and the OTM put spread tail hedge (which
+monetizes steep downside skew to cut insurance cost). Related convex structures include single long
+options (Chapter <a href="direction.html#ch:direction">5</a>) and call backspreads (Chapter <a
+href="skew.html#ch:skew">8</a>).</p>
+<div aria-labelledby="tab:conv-summary-caption" class="table-scroll" id="tab:conv-summary"
+role="region" tabindex="0">
+<table>
+<caption id="tab:conv-summary-caption">Table 10.1. Put-based convexity and tail-hedge structures
+priced from Table <a href="chain.html#tab:chain30">1.2</a> (<span class="math
+inline">S_0=100</span>). All bounded extrema respect <span class="math inline">S_T \ge
+0</span>.</caption>
+<thead>
+<tr>
+<th scope="col">Strategy</th>
+<th scope="col">Position</th>
+<th scope="col">Max profit</th>
+<th scope="col">Max loss</th>
+<th class="num" scope="col">Example</th>
+<th class="num" scope="col">BE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Protective put</td>
+<td>Stock + buy <span class="math inline">P(K_p)</span>
+</td>
+<td>Unlimited</td>
+<td><span class="math inline">100(K_p{-}S_0{-}P_a)</span>
+</td>
+<td class="num"><span class="math inline">90P, P_a{=}1.49</span>
+</td>
+<td class="num">101.49</td>
+</tr>
+<tr>
+<td>Short stk + put</td>
+<td>Short stk + buy <span class="math inline">P(K_p)</span>
+</td>
+<td><span class="math inline">100(S_0{+}K_p{-}P_a)</span>
+</td>
+<td>Unlimited</td>
+<td class="num"><span class="math inline">90P, P_a{=}1.49</span>
+</td>
+<td class="num">98.51</td>
+</tr>
+<tr>
+<td>Put spr. hedge</td>
+<td><span class="math inline">+P(K_1), -P(K_2)</span>
+</td>
+<td><span class="math inline">100(K_1{-}K_2{-}D)</span>
+</td>
+<td><span class="math inline">-100 D</span>
+</td>
+<td class="num"><span class="math inline">95/85, D{=}2.19</span>
+</td>
+<td class="num">92.81</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="protective-put-married-put">Protective put (married put)</h2>
+<p><strong class="cue">Position</strong> Hold 100 shares at <span class="math inline">S_0</span>
+(<span class="math inline">h = +1</span>) and buy one OTM put at strike <span class="math
+inline">K_p \le S_0</span> (<span class="math inline">n_p = +1</span>), paying executable debit
+<span class="math inline">P_a(K_p, T)</span> (<span class="math inline">B = -P_a</span>).</p>
+<p><strong class="cue">Payoff, extrema, and breakeven</strong> At expiration, <span class="math
+display">\Pi_{\rm PP}(S_T) = 100(S_T - S_0) + 100(K_p - S_T)^+ - 100 P_a(K_p, T).</span> Below <span
+class="math inline">K_p</span>, the put offsets every dollar of stock decline, establishing a hard
+floor at <span class="math inline">\Pi_{\min} = 100(K_p - S_0 - P_a)</span>. Above <span class="math
+inline">S_0</span>, upside profit remains unlimited as <span class="math inline">S_T \to
+\infty</span> (slope <span class="math inline">+100</span>). Executable breakeven sits at <span
+class="math inline">S_{\rm BE} = S_0 + P_a</span>.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> A protective
+put lets a bullish investor keep uncapped equity upside while installing a guaranteed stop-loss that
+cannot suffer overnight gap slippage. Expected profit is <span class="math
+display">\mathbb{E}[\Pi_{\rm PP}] = 100(F - S_0) + 100\,V_p(K_p) - 100\,P_a(K_p, T).</span> As an
+isolated insurance contract, the put has positive standalone expected value when <span class="math
+inline">V_p(K_p) &gt; P_a(K_p, T)</span>. Even when the put carries a small negative standalone EV
+under calm distributions, portfolio-level utility can still justify it when avoiding a catastrophic
+drawdown preserves compounding or margin solvency. Empirically, favor protective puts when holding a
+bullish base case alongside meaningful crash risk (<span class="math inline">-10\%</span> or worse)
+while IV percentile sits below 30–40. Execute at <span class="math inline">K_p \approx 0.90
+S_0</span> to <span class="math inline">0.95 S_0</span> with 30–60 DTE, keeping insurance spend near
+1.5–4% of <span class="math inline">S_0</span>.</p>
+<p><strong class="cue">Vol-aware note</strong> Protective puts are directly exposed to both ATM IV
+level and downside skew. Buying 90-strike puts in Table <a href="chain.html#tab:chain30">1.2</a>
+carries 45.00% model IV (45.04% quoted-mid IV, 45.81% ask IV)—3.81 volatility points above ATM model
+IV. When crash insurance is bought <em>after</em> a panic has already lifted IV percentile above 70,
+both the premium drag and post-panic vega collapse make outright puts prohibitively expensive;
+consider a collar (Chapter <a href="skew.html#ch:skew">8</a>) or put spread hedge (Section <a
+href="#sec:put-spread-hedge">10.3</a>) instead.</p>
+<p><strong class="cue">Chain checklist</strong> Check put ask IV versus ATM IV, relative spread
+<span class="math inline">(P_a - P_b)/P_m</span>, ask size <span class="math inline">Q_a</span>,
+remaining DTE versus your risk window, and whether selling a further-OTM put turns the hedge into a
+cheaper spread without sacrificing critical tail coverage.</p>
+<p><strong class="cue">Worked example</strong> Hold 100 shares at <span class="math inline">S_0 =
+100</span> and buy one 30-day 90 put from Table <a href="chain.html#tab:chain30">1.2</a> at <span
+class="math inline">P_a = 1.49</span> (mid <span class="math inline">1.43</span>, spread drag <span
+class="math inline">\$6.00</span>, relative spread <span class="math inline">8.39\%</span>). Maximum
+loss is floored at <span class="math inline">100(90 - 100 - 1.49) = -\$1{,}149</span> for all <span
+class="math inline">S_T \le 90</span>; upside profit is unlimited; executable breakeven is <span
+class="math inline">\$101.49</span>. Entry Greeks are <span class="math inline">\Delta =
++81.1</span> sh, <span class="math inline">\Gamma = +2.10</span> sh/$, <span class="math
+inline">\Theta_{\rm day} = -\$5.82</span>/day, and <span class="math inline">\nu_{\rm pt} =
++\$7.76</span>/pt. Under a mildly bullish, fat-tail forecast <span class="math inline">(\mu = 0.02,
+s = 0.14)</span>, <span class="math inline">F = 103.0248</span> and <span class="math
+inline">V_p(90) = 1.1972</span>, giving <span class="math inline">\mathbb{E}[\Pi_{\rm PP}] =
+100(3.0248 + 1.1972 - 1.49) = +\$273.21</span> (an insurance drag of <span class="math
+inline">\$29.28</span> below raw stock drift in exchange for truncating all losses below <span
+class="math inline">-\$1{,}149</span>).</p>
+<figure class="book-figure" id="payoff-convexity-1">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-convexity-1-title payoff-convexity-1-desc"
+xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-convexity-1-title">Protective put: stock + long 90 put (put ask=1.49)</title>
+<desc id="payoff-convexity-1-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit
+/ loss (USD). Plotted (spot, P/L) pairs: (70, -1149), (90, -1149), (135, 3351).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−2,000</text>
+<path d="M54,143.833H398" stroke="#dce5e8"/>
+<text x="46" y="147.833" text-anchor="end" font-size="13">−1,000</text>
+<path d="M54,121.667H398" stroke="#dce5e8"/>
+<text x="46" y="125.667" text-anchor="end" font-size="13">0</text>
+<path d="M54,99.500H398" stroke="#dce5e8"/>
+<text x="46" y="103.5" text-anchor="end" font-size="13">1,000</text>
+<path d="M54,77.333H398" stroke="#dce5e8"/>
+<text x="46" y="81.3333" text-anchor="end" font-size="13">2,000</text>
+<path d="M54,55.167H398" stroke="#dce5e8"/>
+<text x="46" y="59.1667" text-anchor="end" font-size="13">3,000</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">4,000</text>
+<path d="M54,121.667H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.0221666666667 -316.461538462 121.666666667)"
+fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,-1149 90,-1149 135,3351"/>
+</g>
+</g></svg>
+<figcaption>Protective put: stock + long 90 put (put ask=1.49)</figcaption>
+</figure>
+<h2 id="short-stock-plus-long-put">Short stock plus long put</h2>
+<p><strong class="cue">Position</strong> Short 100 shares at <span class="math inline">S_0</span>
+(<span class="math inline">h = -1</span>) and buy one OTM put at <span class="math inline">K_p \le
+S_0</span> (<span class="math inline">n_p = +1</span>), paying executable debit <span class="math
+inline">P_a(K_p, T)</span> (<span class="math inline">B = -P_a</span>).</p>
+<p><strong class="cue">Payoff, extrema, and breakeven</strong> At expiration, <span class="math
+display">\Pi_{\rm SS+LP}(S_T) = -100(S_T - S_0) + 100(K_p - S_T)^+ - 100 P_a(K_p, T).</span> Above
+<span class="math inline">K_p</span>, the put expires worthless and the short stock loses
+dollar-for-dollar, so maximum loss is <em>unlimited</em> as <span class="math inline">S_T \to
+\infty</span> (slope <span class="math inline">-100</span>). Below <span class="math
+inline">K_p</span>, the put kicks in and doubles downside slope to <span class="math
+inline">-200</span> dollars per dollar drop, creating leveraged crash convexity down to <span
+class="math inline">S_T = 0</span>, where maximum profit is bounded at <span class="math
+inline">\Pi_{\max} = 100(S_0 + K_p - P_a)</span>. Provided <span class="math inline">S_0 - P_a &gt;
+K_p</span>, executable breakeven sits at <span class="math inline">S_{\rm BE} = S_0 -
+P_a</span>.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> This
+aggressive bearish structure overlays crash convexity onto a core short equity position. Expected
+profit (before borrow fees) is <span class="math display">\mathbb{E}[\Pi_{\rm SS+LP}] = -100(F -
+S_0) + 100\,V_p(K_p) - 100\,P_a(K_p, T).</span> Because upside loss remains completely unhedged, it
+is appropriate only for high-conviction bearish theses expecting a 15%+ drop or downside catalyst
+where short borrow is stable and affordable. Execute with <span class="math inline">K_p \approx 0.90
+S_0</span> to <span class="math inline">0.95 S_0</span> at 30–60 DTE, verify borrow availability and
+fee rate first, and size strictly against upside squeeze risk.</p>
+<p><strong class="cue">Vol-aware note</strong> Long put gamma and positive vega provide an explosive
+secondary boost during a market sell-off because spot drops and IV spikes reinforce one another.
+Still, verify that downside put skew is not already priced at panic levels before adding the put
+overlay.</p>
+<p><strong class="cue">Chain checklist</strong> Check short-stock locate, annualized borrow rate,
+short-squeeze short-interest ratio, put ask IV and spread, ask size <span class="math
+inline">Q_a</span>, and account margin reserve for unlimited upside exposure.</p>
+<p><strong class="cue">Worked example</strong> Short 100 shares at <span class="math inline">S_0 =
+100</span> and buy one 30-day 90 put at <span class="math inline">P_a = 1.49</span> (mid <span
+class="math inline">1.43</span>, spread drag <span class="math inline">\$6.00</span>). At the kink
+<span class="math inline">S_T = 90</span>, profit is <span class="math inline">+\$851</span>; at
+<span class="math inline">S_T = 70</span>, profit jumps to <span class="math
+inline">+\$4{,}851</span>; maximum profit at <span class="math inline">S_T = 0</span> is <span
+class="math inline">100(100 + 90 - 1.49) = +\$18{,}851</span>; maximum loss on a rally is unlimited;
+executable breakeven is <span class="math inline">\$98.51</span>. Entry Greeks are <span class="math
+inline">\Delta = -118.9</span> sh, <span class="math inline">\Gamma = +2.10</span> sh/$, <span
+class="math inline">\Theta_{\rm day} = -\$5.82</span>/day, and <span class="math inline">\nu_{\rm
+pt} = +\$7.76</span>/pt. Under a bearish crash-risk forecast <span class="math inline">(\mu = -0.06,
+s = 0.14)</span>, <span class="math inline">F = 95.1039</span> and <span class="math inline">V_p(90)
+= 3.0081</span>, yielding <span class="math inline">\mathbb{E}[\Pi_{\rm SS+LP}] = 100(4.8961 +
+3.0081 - 1.49) = +\$641.41</span> before borrow.</p>
+<figure class="book-figure" id="payoff-convexity-2">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-convexity-2-title payoff-convexity-2-desc"
+xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-convexity-2-title">Short stock + long 90 put (put ask=1.49)</title>
+<desc id="payoff-convexity-2-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit
+/ loss (USD). Plotted (spot, P/L) pairs: (70, 4851), (90, 851), (135, -3649).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−4,000</text>
+<path d="M54,139.400H398" stroke="#dce5e8"/>
+<text x="46" y="143.4" text-anchor="end" font-size="13">−2,000</text>
+<path d="M54,112.800H398" stroke="#dce5e8"/>
+<text x="46" y="116.8" text-anchor="end" font-size="13">0</text>
+<path d="M54,86.200H398" stroke="#dce5e8"/>
+<text x="46" y="90.2" text-anchor="end" font-size="13">2,000</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">4,000</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">6,000</text>
+<path d="M54,112.800H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.0133 -316.461538462 112.8)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,4851 90,851 135,-3649"/>
+</g>
+</g></svg>
+<figcaption>Short stock + long 90 put (put ask=1.49)</figcaption>
+</figure>
+<h2 id="sec:put-spread-hedge">OTM put spread tail hedge</h2>
+<p><strong class="cue">Position</strong> Buy one higher-strike OTM put at <span class="math
+inline">K_1 &lt; S_0</span> (<span class="math inline">n_1 = +1</span>) and sell one deeper-OTM put
+at <span class="math inline">K_2 &lt; K_1</span> (<span class="math inline">n_2 = -1</span>), paying
+executable net debit <span class="math inline">D = P_a(K_1, T) - P_b(K_2, T)</span> (<span
+class="math inline">B = -D</span>). This structure can be held standalone as a portfolio tail-risk
+overlay or paired directly against long equity lots.</p>
+<p><strong class="cue">Payoff, extrema, and breakeven</strong> At expiration (standalone), <span
+class="math display">\Pi_{\rm PSH}(S_T) = 100(K_1 - S_T)^+ - 100(K_2 - S_T)^+ - 100 D.</span>
+Maximum loss is strictly capped at <span class="math inline">\Pi_{\min} = -100 D</span> for all
+<span class="math inline">S_T \ge K_1</span>. Maximum profit is capped for all <span class="math
+inline">S_T \le K_2</span> at <span class="math inline">\Pi_{\max} = 100(K_1 - K_2 - D)</span>,
+delivering a convex payout ratio <span class="math inline">(K_1 - K_2 - D)/D</span> across the
+target drawdown corridor <span class="math inline">[K_2, K_1]</span>. Executable breakeven sits at
+<span class="math inline">S_{\rm BE} = K_1 - D</span>.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> When
+downside skew is steep, outright protective puts force you to pay extreme implied volatility for
+disaster strikes (<span class="math inline">K_2</span>) that may never be reached in an ordinary
+10–15% correction. Selling the deeper strike <span class="math inline">K_2</span> turns steep
+downside skew from an enemy into a financing source, slashing both debit outlay and daily theta
+while preserving full protection across the primary drawdown band <span class="math inline">[K_2,
+K_1]</span>. Expected standalone profit is <span class="math display">\mathbb{E}[\Pi_{\rm PSH}] =
+100\big(V_p(K_1) - V_p(K_2)\big) - 100 D.</span> Empirically, deploy OTM put spreads as tactical
+portfolio hedges when expecting a 5–15% pullback and downside skew is steep (IV percentile
+mid-to-high). Execute by buying the 25–35 delta put (<span class="math inline">K_1 \approx 0.95
+S_0</span>) and selling the 10–15 delta put (<span class="math inline">K_2 \approx 0.85 S_0</span>)
+with 30–60 DTE via an MLEG debit limit order, targeting a debit around 20–30% of strike width <span
+class="math inline">w = K_1 - K_2</span> (maximum reward-to-risk is <span class="math
+inline">(w-D)/D</span>, giving <span class="math inline">3.00:1</span> at 25% of width, <span
+class="math inline">2.33:1</span> at 30% of width, and at least <span class="math
+inline">3.5:1</span> whenever <span class="math inline">D \le 22.22\%</span> of width).</p>
+<p><strong class="cue">Vol-aware note</strong> Selling the higher-IV lower strike (<span class="math
+inline">46.50\%</span> IV at <span class="math inline">K_2=85</span> versus <span class="math
+inline">43.50\%</span> IV at <span class="math inline">K_1=95</span> in Table <a
+href="chain.html#tab:chain30">1.2</a>) cuts net vega nearly in half (<span class="math
+inline">+\$5.22</span>/pt versus <span class="math inline">+\$10.22</span>/pt for the naked 95 put)
+and halves daily theta (<span class="math inline">-\$3.53</span>/day versus <span class="math
+inline">-\$7.41</span>/day). The trade-off is clear: if a 30% systemic crash occurs, protection
+stops below <span class="math inline">K_2</span>, so never mistake a put spread for unlimited crash
+insurance.</p>
+<p><strong class="cue">Chain checklist</strong> Check executable IV difference <span class="math
+inline">\sigma_{\rm bid}(K_2) -
+\sigma_{\rm ask}(K_1)</span>, relative spread on the lower wing <span class="math inline">K_2</span>
+(the 85 put has a 15.15% relative spread in Table <a
+href="chain.html#tab:chain30">1.2</a>—acceptable only because its absolute width is ten cents and we
+are budgeting it explicitly), MLEG limit fill potential, and total debit-to-width ratio <span
+class="math inline">D/(K_1 - K_2)</span>.</p>
+<p><strong class="cue">Worked example</strong> Buy the 30-day 95 put (<span class="math inline">P_a
+= 2.80</span>) and sell the 30-day 85 put (<span class="math inline">P_b = 0.61</span>) from
+Table <a href="chain.html#tab:chain30">1.2</a>. Executable net debit is <span class="math inline">D
+= 2.80 - 0.61 = \$2.19</span> (<span class="math inline">\$219</span> per spread; mid <span
+class="math inline">\$2.09</span>, spread drag <span class="math inline">\$10.00</span>), or 21.9%
+of the $10 strike width. Maximum loss is <span class="math inline">-\$219</span> for <span
+class="math inline">S_T \ge 95</span>; maximum profit is <span class="math inline">+\$781</span> for
+<span class="math inline">S_T \le 85</span> (a <span class="math inline">3.57\times</span> payout
+ratio); executable breakeven is <span class="math inline">\$92.81</span>. Entry Greeks are <span
+class="math inline">\Delta = -21.9</span> sh, <span class="math inline">\Gamma = +1.55</span> sh/$,
+<span class="math inline">\Theta_{\rm day} = -\$3.53</span>/day, and <span class="math
+inline">\nu_{\rm pt} = +\$5.22</span>/pt. Under a bearish high-vol forecast <span class="math
+inline">(\mu = -0.04, s = 0.15)</span>, <span class="math inline">V_p(95) = 4.7260</span>, <span
+class="math inline">V_p(85) = 1.3874</span>, and <span class="math inline">\mathbb{E}[\Pi_{\rm PSH}]
+= 100(4.7260 - 1.3874 - 2.19) = +\$114.86</span>.</p>
+<figure class="book-figure" id="payoff-convexity-3">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-convexity-3-title payoff-convexity-3-desc"
+xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-convexity-3-title">OTM put spread hedge: long 95P / short 85P (D=2.19)</title>
+<desc id="payoff-convexity-3-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit
+/ loss (USD). Plotted (spot, P/L) pairs: (70, 781), (85, 781), (95, -219), (135, -219).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−250</text>
+<path d="M54,139.400H398" stroke="#dce5e8"/>
+<text x="46" y="143.4" text-anchor="end" font-size="13">0</text>
+<path d="M54,112.800H398" stroke="#dce5e8"/>
+<text x="46" y="116.8" text-anchor="end" font-size="13">250</text>
+<path d="M54,86.200H398" stroke="#dce5e8"/>
+<text x="46" y="90.2" text-anchor="end" font-size="13">500</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">750</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">1,000</text>
+<path d="M54,139.400H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.1064 -316.461538462 139.4)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,781 85,781 95,-219 135,-219"/>
+</g>
+</g></svg>
+<figcaption>OTM put spread hedge: long 95P / short 85P (D=2.19)</figcaption>
+</figure>
+<nav class="page-turns" aria-label="Chapter navigation"><a
+href="events.html"><small>Previous</small>Events (discrete shocks)</a>
+<a href="relative.html"><small>Next</small>Relative value (mispricing)</a>
+</nav>
+<div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.01 MB</a>
+</div>
+</article>
+</div>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="wordmark" href="../index.html"><img alt="" height="52" src="../assets/gauss-mark.png"
+width="52"/>
+<span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<p>Research. Validate. Execute.</p>
+<nav aria-label="Footer">
+<a href="../book.html">Book</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">
+Documentation</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+</nav>
+</div>
+<div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+<p>For research and education. Trading involves risk.
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the
+disclaimer.</a>
+</p>
+</div>
+</footer>
+</body>
+</html>

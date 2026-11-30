@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183448">
+<title>Events (discrete shocks) · Option Strategies from the Chain</title>
+<meta name="description" content="Events (discrete shocks). Executable prices, volatility and risk.
+A practical guide by Zexun Chen.">
+<link rel="icon" href="../assets/gauss-mark.png" type="image/png">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../menu.js"></script>
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../book.js"></script>
+</head>
+<body class="book-reader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap nav-row">
+<a aria-label="Gauss World Trader home" class="wordmark" href="../index.html"><img alt=""
+height="52" src="../assets/gauss-mark.png" width="52"/><span><b>Gauss</b><small>WORLD
+TRADER</small></span></a>
+<button aria-controls="navigation" aria-expanded="false" class="menu-button">Menu</button>
+<nav aria-label="Main navigation" id="navigation">
+<a href="../index.html#workspace">Workspace</a>
+<a href="../index.html#workflow">Workflow</a>
+<a href="../index.html#strategies">Strategies</a>
+<a aria-current="location" href="../book.html">Book</a>
+<a class="repo-link" href="https://github.com/Magica-Chen/GaussWorldTrader">View on GitHub <span
+aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="reader-grid wrap">
+<aside class="reader-rail"><details class="reader-contents" open>
+<summary>Contents</summary>
+<nav aria-label="Book contents">
+<a class="contents-home" href="../book.html#contents">Full table of contents</a>
+<p>In this chapter</p>
+<ul class="section-links">
+<li><a href="#decomposing-event-variance-and-iv-crush">Decomposing event variance and IV crush</a>
+</li>
+<li><a href="#event-long-straddle-earnings-straddle">Event long straddle (earnings straddle)</a>
+</li>
+<li><a href="#event-short-straddle">Event short straddle</a>
+</li>
+<li><a href="#event-short-strangle">Event short strangle</a>
+</li>
+<li><a href="#pre-event-operational-checklist">Pre-event operational checklist</a>
+</li>
+</ul>
+<p>Strategies by axis</p>
+<ul class="chapter-links">
+<li><a href="direction.html"><span>5</span>Direction (mean return)</a>
+</li>
+<li><a href="volatility.html"><span>6</span>Volatility (variance)</a>
+</li>
+<li><a href="decay.html"><span>7</span>Time decay (theta)</a>
+</li>
+<li><a href="skew.html"><span>8</span>Skew (asymmetry)</a>
+</li>
+<li><a href="events.html" aria-current="page"><span>9</span>Events (discrete shocks)</a>
+</li>
+<li><a href="convexity.html"><span>10</span>Convexity (tail risk)</a>
+</li>
+<li><a href="relative.html"><span>11</span>Relative value (mispricing)</a>
+</li>
+<li><a href="regime.html"><span>12</span>Regime (state changes)</a>
+</li>
+<li><a href="microstructure.html"><span>13</span>Microstructure (frictions)</a>
+</li>
+<li><a href="mixed.html"><span>14</span>Mixed strategies (multiple axes)</a>
+</li>
+</ul>
+</nav></details></aside>
+<article class="chapter-text">
+<div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
+Chain</a>
+<a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
+PDF · 1.01 MB</a>
+</div>
+<p class="chapter-label">Chapter 9 <span> / </span> Strategies by axis</p>
+<h1 id="ch:events">Events (discrete shocks)</h1>
+<p><strong class="cue">Axis focus</strong> Event strategies trade discrete, scheduled
+uncertainty—quarterly earnings releases, clinical trial readouts, central-bank rate announcements,
+or macro inflation prints—rather than continuous background diffusion. The payoffs of event
+straddles and strangles look identical at expiration to those in Chapter <a
+href="volatility.html#ch:volatility">6</a>, yet the pricing mechanics and exit timing are completely
+different. Here the edge lies in comparing your forecast of the <em>discrete jump</em> against the
+event variance already priced into the front expiration’s backwardation, and managing the rapid
+post-event volatility collapse known as <em>IV crush</em>.</p>
+<h2 id="decomposing-event-variance-and-iv-crush">Decomposing event variance and IV crush</h2>
+<p>Before a scheduled announcement, option prices embed two independent sources of variance: normal
+diffusive movement over the remaining days to expiration, plus a one-time jump variance <span
+class="math inline">\sigma_{\rm jump}^2</span> realized instantaneously when the news prints.
+Because independent variances add, total variance for the front expiry <span class="math
+inline">T_1</span> (containing the event) and back expiry <span class="math inline">T_2</span>
+(containing the same event plus diffusive days <span class="math inline">T_2 - T_1</span>) satisfy
+<span class="math display">T_1 \sigma_1^2 = T_1 \sigma_{\rm diff}^2 + \sigma_{\rm jump}^2,
+\qquad
+T_2 \sigma_2^2 = T_2 \sigma_{\rm diff}^2 + \sigma_{\rm jump}^2.</span> Subtracting the first
+equation from the second recovers the background diffusive variance rate <span class="math
+inline">\sigma_{\rm diff}^2 = (T_2\sigma_2^2 - T_1\sigma_1^2)/(T_2 - T_1)</span>—the exact forward
+variance formula <a href="surface.html#eq:fwd-var">(3.5)</a> from Chapter <a
+href="surface.html#ch:surface">3</a>—and isolates the implied jump variance <span class="math
+display" id="eq:event-var">\sigma_{\rm jump}^2 = T_1(\sigma_1^2 - \sigma_{\rm
+diff}^2).\tag{9.1}</span> In our illustrative chain (Tables <a
+href="chain.html#tab:chain30">1.2</a>–<a href="chain.html#tab:chain60">1.3</a>), 30-day ATM IV is
+42.00% and 60-day ATM IV is 38.00%, giving <span class="math inline">\sigma_{\rm diff} =
+33.53\%</span> and modeled jump variance <span class="math inline">\sigma_{\rm jump}^2 =
+(30/365)(0.42^2 - 0.3353^2) \approx 0.00526</span>, corresponding to a jump standard deviation (RMS
+for a centered jump) of <span class="math inline">\sigma_{\rm jump} \approx 7.25\%</span>. Note that
+this decomposition assumes a constant background variance rate and an additive event variance; two
+observed ATM IVs alone do not uniquely identify the physical jump distribution.</p>
+<p>The morning after the announcement, <span class="math inline">\sigma_{\rm jump}^2</span> drops
+instantaneously to zero. Annualized IV on the front slice collapses from 42.00% toward 33.53%—an
+8.5-point IV crush even if spot does not move a penny. On a 7-day weekly expiry carrying the same
+modeled jump variance (<span class="math inline">0.00526</span>, i.e. <span class="math
+inline">7.25\%</span> RMS jump), pre-event IV would be <span class="math inline">\sqrt{0.3353^2 +
+0.00526 / (7/365)} \approx 62.2\%</span>, collapsing nearly 29 volatility points overnight! That
+mathematical leverage explains why pure event trades concentrate in short-dated expirations (5–15
+DTE) and why long event buyers must exit immediately after the print rather than letting residual
+post-event theta grind away gains.</p>
+<div aria-labelledby="tab:event-summary-caption" class="table-scroll" id="tab:event-summary"
+role="region" tabindex="0">
+<table>
+<caption id="tab:event-summary-caption">Table 9.1. Event volatility structures priced from the
+backwardated 30-day illustrative chain (Table <a href="chain.html#tab:chain30">1.2</a>, <span
+class="math inline">S_0=100</span>). *Downside extrema at <span class="math inline">S_T=0</span> are
+bounded at <span class="math inline">+\$9{,}028</span>, <span class="math inline">-\$9{,}052</span>,
+and <span class="math inline">-\$8{,}741</span> respectively.</caption>
+<thead>
+<tr>
+<th scope="col">Strategy</th>
+<th scope="col">Position</th>
+<th scope="col">Max profit</th>
+<th scope="col">Max loss</th>
+<th class="num" scope="col">Example</th>
+<th scope="col">Exec. BEs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Event long straddle</td>
+<td>Buy <span class="math inline">C(K), P(K)</span>
+</td>
+<td>Unlim. (up)*</td>
+<td><span class="math inline">-100(C_a+P_a)</span>
+</td>
+<td class="num"><span class="math inline">K=100, D=9.72</span>
+</td>
+<td>90.28 / 109.72</td>
+</tr>
+<tr>
+<td>Event short straddle</td>
+<td>Sell <span class="math inline">C(K), P(K)</span>
+</td>
+<td><span class="math inline">100(C_b+P_b)</span>
+</td>
+<td>Unlim. (up)*</td>
+<td class="num"><span class="math inline">K=100, \mathrm{Cr}=9.48</span>
+</td>
+<td>90.52 / 109.48</td>
+</tr>
+<tr>
+<td>Event short strangle</td>
+<td>Sell <span class="math inline">C(K_c), P(K_p)</span>
+</td>
+<td><span class="math inline">100(C_b+P_b)</span>
+</td>
+<td>Unlim. (up)*</td>
+<td class="num"><span class="math inline">90/110, \mathrm{Cr}=2.59</span>
+</td>
+<td>87.41 / 112.59</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="event-long-straddle-earnings-straddle">Event long straddle (earnings straddle)</h2>
+<p><strong class="cue">Position</strong> Buy one call and one put at the ATM strike <span
+class="math inline">K</span> on the nearest expiration that strictly includes the scheduled event
+(<span class="math inline">h=0, n_c=+1, n_p=+1</span>), paying executable debit <span class="math
+inline">D = C_a(K, T) + P_a(K, T)</span> (<span class="math inline">B = -D</span>).</p>
+<p><strong class="cue">Payoff, extrema, and breakevens</strong> At expiration, <span class="math
+display">\Pi_{\rm ELS}(S_T) = 100|S_T - K| - 100 D.</span> Maximum loss is <span class="math
+inline">\Pi_{\min} = -100 D</span> at <span class="math inline">S_T = K</span>. Profit is unlimited
+on the upside and bounded at <span class="math inline">100(K - D)</span> at <span class="math
+inline">S_T = 0</span>. Executable breakevens are <span class="math inline">K - D</span> and <span
+class="math inline">K + D</span>. If you exit immediately after the announcement while <span
+class="math inline">\tau &gt; 0</span> days remain, post-event mark-to-market value slightly exceeds
+intrinsic value by remaining post-crush time value, slightly narrowing the immediate breakeven
+move—though widened post-open bid/ask spreads often offset part of that cushion.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> Cross-link:
+same terminal payoff as the long straddle in Chapter <a href="volatility.html#ch:volatility">6</a>,
+evaluated specifically against a bimodal jump forecast. If held to expiration under a two-regime
+terminal mixture (probability <span class="math inline">w</span> of an upward jump branch and <span
+class="math inline">1-w</span> of a downward jump branch), expected expiry profit is <span
+class="math display">\mathbb{E}[\Pi_{\rm ELS}] = 100\big(V_c^{\rm mix}(K) + V_p^{\rm mix}(K)\big) -
+100 D.</span> Because the executable ask <span class="math inline">D = C_a + P_a = \$9.72</span>
+already embeds entry spread drag, avoid double-counting entry friction: with a modeled exit midpoint
+and per-share costs, net expected P/L is <span class="math inline">100(\mathbb{E}[\text{exit
+midpoint}] - 9.72 - \text{exit friction} - \text{fees})</span> (if the modeled exit value already
+uses executable bids, subtract only fees; equivalently, starting from the entry midpoint <span
+class="math inline">\$9.60</span> subtracts entry spread, exit friction, and fees). When you plan to
+liquidate <em>immediately after the announcement</em> with <span class="math inline">\tau &gt;
+0</span> days remaining, evaluate expected profit using the expected executable mark-to-market value
+of the still-live legs (including residual time, post-crush IV, and exit spreads) rather than
+terminal intrinsic value alone—for example, at <span class="math inline">S = 100</span> with 29 days
+left and 33.53% post-crush IV, the 100 straddle still holds roughly <span class="math
+inline">\$7.54</span>/share of model value even though intrinsic value is zero. Empirically, enter
+only when your forecasted event move exceeds the market-implied move by at least 20–30% and IV
+percentile is not already at multi-year extremes. Execute ATM with 5–15 DTE shortly before the event
+via a multi-leg limit order near mid, and either model the post-event early exit explicitly or
+forecast the full expiry-horizon distribution.</p>
+<p><strong class="cue">Vol-aware note</strong> Entering an event long straddle too early (say, three
+weeks ahead) exposes you to diffusive theta, though pre-earnings IV buildup can partially cushion
+it; entering minutes before the release gives pure jump exposure but pays peak event IV. Compare the
+term-structure implied jump <span class="math inline">\sigma_{\rm jump}</span> from <a
+href="#eq:event-var">(9.1)</a> against the stock’s distribution of historical post-earnings one-day
+moves (at least 8–12 quarters).</p>
+<p><strong class="cue">Chain checklist</strong> Confirm exact announcement date and time (before
+market open versus after market close) so the chosen expiry definitely captures the print; compute
+<span class="math inline">\sigma_{\rm jump}</span> across front and back slices; check ATM straddle
+ask cost as a percentage of <span class="math inline">S_0</span>; verify bid/ask width and displayed
+ask size <span class="math inline">Q_a</span> on both legs.</p>
+<p><strong class="cue">Worked example</strong> Using the backwardated 30-day slice in Table <a
+href="chain.html#tab:chain30">1.2</a> as the event expiry, buy the 100 call (<span class="math
+inline">4.86</span>) and 100 put (<span class="math inline">4.86</span>) for executable debit <span
+class="math inline">D = \$9.72</span> (<span class="math inline">\$972</span>; mid <span class="math
+inline">\$9.60</span>, spread drag <span class="math inline">\$12.00</span>). Maximum loss is <span
+class="math inline">-\$972</span> at 100; upside profit is unlimited and downside profit is bounded
+at <span class="math inline">+\$9{,}028</span>; executable breakevens are <span class="math
+inline">\$90.28</span> and <span class="math inline">\$109.72</span>. Entry Greeks are <span
+class="math inline">\Delta = +4.8</span> sh, <span class="math inline">\Gamma = +6.61</span> sh/$,
+<span class="math inline">\Theta_{\rm day} = -\$15.98</span>/day, and <span class="math
+inline">\nu_{\rm pt} = +\$22.83</span>/pt. Suppose your forecast specifies a symmetric bimodal
+mixture: 50% probability of <span class="math inline">\mathcal{N}(+0.13, 0.04^2)</span> and 50%
+probability of <span class="math inline">\mathcal{N}(-0.13, 0.04^2)</span>. If that mixture
+describes returns all the way to expiration, applying <a
+href="cashflows.html#eq:lognormal-V">(2.5)</a> to each branch gives expiry expected intrinsic payoff
+<span class="math inline">V_c^{\rm mix}(100) + V_p^{\rm mix}(100) = 13.0483</span> and expiry EV
+<span class="math inline">\mathbb{E}[\Pi_{\rm ELS}] = 100(13.0483 - 9.72) = +\$332.83</span>. If
+instead the mixture describes the immediate post-announcement spot and you exit with 29 residual
+days at flat 33.53% post-crush IV, the model straddle mark averages <span class="math
+inline">\$14.0503</span>/share, giving <span class="math inline">100(14.0503 - 9.72) =
++\$433.03</span> before exit spread and fees.</p>
+<figure class="book-figure" id="payoff-events-1">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-events-1-title payoff-events-1-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-events-1-title">Event long 100 straddle (D=9.72)</title>
+<desc id="payoff-events-1-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (70, 2028), (100, -972), (135, 2528).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−1,000</text>
+<path d="M54,132.750H398" stroke="#dce5e8"/>
+<text x="46" y="136.75" text-anchor="end" font-size="13">0</text>
+<path d="M54,99.500H398" stroke="#dce5e8"/>
+<text x="46" y="103.5" text-anchor="end" font-size="13">1,000</text>
+<path d="M54,66.250H398" stroke="#dce5e8"/>
+<text x="46" y="70.25" text-anchor="end" font-size="13">2,000</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">3,000</text>
+<path d="M54,132.750H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.03325 -316.461538462 132.75)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,2028 100,-972 135,2528"/>
+</g>
+</g></svg>
+<figcaption>Event long 100 straddle (D=9.72)</figcaption>
+</figure>
+<h2 id="event-short-straddle">Event short straddle</h2>
+<p><strong class="cue">Position</strong> Sell one ATM call and one ATM put on the event expiry
+(<span class="math inline">h=0, n_c=-1, n_p=-1</span>), collecting executable credit <span
+class="math inline">\mathrm{Cr} = C_b(K, T) + P_b(K, T)</span> (<span class="math inline">B =
++\mathrm{Cr}</span>).</p>
+<p><strong class="cue">Payoff, extrema, and breakevens</strong> At expiration, <span class="math
+display">\Pi_{\rm ESS}(S_T) = -100|S_T - K| + 100\,\mathrm{Cr}.</span> Maximum profit is <span
+class="math inline">+\$100\,\mathrm{Cr}</span> at <span class="math inline">S_T = K</span>; upside
+loss is unlimited and downside loss at <span class="math inline">S_T = 0</span> is <span class="math
+inline">-100(K - \mathrm{Cr})</span>; executable breakevens are <span class="math inline">K -
+\mathrm{Cr}</span> and <span class="math inline">K + \mathrm{Cr}</span>.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> Cross-link:
+same expiry payoff as the short straddle in Chapter <a href="volatility.html#ch:volatility">6</a>,
+targeted specifically at harvesting over-priced event jump premium and post-print IV crush. Held to
+expiration under a terminal mixture forecast, expected profit is <span class="math
+display">\mathbb{E}[\Pi_{\rm ESS}] = -100\big(V_c^{\rm mix}(K) + V_p^{\rm mix}(K)\big) +
+100\,\mathrm{Cr},</span> whereas buying back immediately after the print requires substituting the
+expected post-crush executable repurchase cost (which retains residual time value whenever <span
+class="math inline">\tau &gt; 0</span>, as noted in the long straddle above). Empirically, enter
+only when your forecasted event move is under 70–80% of the market-implied move and front IV
+percentile is very high, with steep term-structure backwardation. Execute 5–10 DTE immediately prior
+to the event in deep, liquid chains, predefine a hard risk limit (or convert to an iron butterfly in
+Chapter <a href="mixed.html#ch:mixed">14</a> if gap risk cannot be absorbed by account equity), and
+buy back promptly after the post-event IV crush rather than lingering for the last few pennies.</p>
+<p><strong class="cue">Vol-aware note</strong> Short event straddles profit massively on the open
+following a muted announcement because every volatility point of IV crush pays roughly <span
+class="math inline">|\nu_{\rm pt}|</span> in immediate mark-to-market gain (here, an 8.5-point crush
+delivers nearly <span class="math inline">8.5 \times 22.83 \approx \$194</span> immediately if spot
+stays near 100, before any further theta decay). Their fatal hazard is a 3-sigma surprise print
+where gap losses overwhelm collected credit instantaneously before any stop can execute.</p>
+<p><strong class="cue">Chain checklist</strong> Verify front-to-back backwardation (<span
+class="math inline">\sigma_1 &gt; \sigma_2</span>), implied jump <span class="math
+inline">\sigma_{\rm jump}</span> versus historical earnings moves (check the <em>maximum</em>
+historical move, not just the median!), bid sizes <span class="math inline">Q_b</span>, margin
+impact under a <span class="math inline">2.5\times</span> implied move gap, and post-event liquidity
+for closing.</p>
+<p><strong class="cue">Worked example</strong> Sell the 30-day 100 call (<span class="math
+inline">4.74</span>) and 100 put (<span class="math inline">4.74</span>) from Table <a
+href="chain.html#tab:chain30">1.2</a> for executable credit <span class="math inline">\mathrm{Cr} =
+\$9.48</span> (<span class="math inline">\$948</span>; mid <span class="math inline">\$9.60</span>,
+spread drag <span class="math inline">\$12.00</span>). Maximum profit is <span class="math
+inline">+\$948</span> at 100; upside loss is unlimited and downside loss at <span class="math
+inline">S_T = 0</span> is <span class="math inline">-\$9{,}052</span>; executable breakevens are
+<span class="math inline">\$90.52</span> and <span class="math inline">\$109.48</span>. Entry Greeks
+are <span class="math inline">\Delta = -4.8</span> sh, <span class="math inline">\Gamma =
+-6.61</span> sh/$, <span class="math inline">\Theta_{\rm day} = +\$15.98</span>/day, and <span
+class="math inline">\nu_{\rm pt} = -\$22.83</span>/pt. Under a muted symmetric mixture—50% <span
+class="math inline">\mathcal{N}(+0.04, 0.04^2)</span> and 50% <span class="math
+inline">\mathcal{N}(-0.04, 0.04^2)</span>—interpreted as a full-expiry distribution, expected
+intrinsic payoff is <span class="math inline">4.6710</span>, giving expiry EV <span class="math
+inline">\mathbb{E}[\Pi_{\rm ESS}] = 100(9.48 - 4.6710) = +\$480.90</span>. For an immediate
+post-announcement buyback with 29 residual days at flat 33.53% post-crush IV, the surviving straddle
+mark averages <span class="math inline">\$8.8060</span>/share, yielding <span class="math
+inline">100(9.48 - 8.8060) = +\$67.40</span> before exit spread and fees (illustrating why 29
+remaining days of time value still sit in the option on day 1).</p>
+<figure class="book-figure" id="payoff-events-2">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-events-2-title payoff-events-2-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-events-2-title">Event short 100 straddle (Cr=9.48)</title>
+<desc id="payoff-events-2-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (70, -2052), (100, 948), (135, -2552).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−3,000</text>
+<path d="M54,132.750H398" stroke="#dce5e8"/>
+<text x="46" y="136.75" text-anchor="end" font-size="13">−2,000</text>
+<path d="M54,99.500H398" stroke="#dce5e8"/>
+<text x="46" y="103.5" text-anchor="end" font-size="13">−1,000</text>
+<path d="M54,66.250H398" stroke="#dce5e8"/>
+<text x="46" y="70.25" text-anchor="end" font-size="13">0</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">1,000</text>
+<path d="M54,66.250H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.03325 -316.461538462 66.25)" fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,-2052 100,948 135,-2552"/>
+</g>
+</g></svg>
+<figcaption>Event short 100 straddle (Cr=9.48)</figcaption>
+</figure>
+<h2 id="event-short-strangle">Event short strangle</h2>
+<p><strong class="cue">Position</strong> Sell one OTM call at <span class="math inline">K_c &gt;
+S_0</span> and one OTM put at <span class="math inline">K_p &lt; S_0</span> on the event expiry
+(<span class="math inline">h=0, n_c=-1, n_p=-1</span>), collecting executable credit <span
+class="math inline">\mathrm{Cr} = C_b(K_c, T) + P_b(K_p, T)</span> (<span class="math inline">B =
++\mathrm{Cr}</span>).</p>
+<p><strong class="cue">Payoff, extrema, and breakevens</strong> At expiration, <span class="math
+display">\Pi_{\rm EStg}(S_T) = -100(S_T - K_c)^+ - 100(K_p - S_T)^+ + 100\,\mathrm{Cr}.</span>
+Maximum profit is <span class="math inline">+100\,\mathrm{Cr}</span> across <span class="math
+inline">[K_p, K_c]</span>; upside loss is unlimited and downside loss at <span class="math
+inline">S_T = 0</span> is <span class="math inline">-100(K_p - \mathrm{Cr})</span>; executable
+breakevens are <span class="math inline">K_p - \mathrm{Cr}</span> and <span class="math inline">K_c
++ \mathrm{Cr}</span>.</p>
+<p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> An event
+short strangle widens the no-loss zone past the implied straddle move, trading lower upfront credit
+for a substantially higher probability of surviving an average post-earnings gap. Held to expiration
+under a terminal mixture forecast, expected profit is <span class="math display">\mathbb{E}[\Pi_{\rm
+EStg}] = -100\big(V_c^{\rm mix}(K_c) + V_p^{\rm mix}(K_p)\big)
++ 100\,\mathrm{Cr}</span> (for an immediate post-announcement exit, replace terminal intrinsic
+expectations with the expected post-crush executable repurchase cost of the surviving wings).
+Empirically, deploy when forecasted event dispersion lies comfortably inside <span class="math
+inline">[K_p, K_c]</span> and both ATM IV percentile and wing smile curvature are elevated. Execute
+by selling 0.15–0.25 delta strikes at 5–10 DTE (or front monthly if weekly liquidity is poor) via an
+MLEG limit order, and close after IV crush once 50–75% of credit is captured.</p>
+<p><strong class="cue">Vol-aware note</strong> Ahead of high-anxiety earnings, wing implied
+volatility often inflates even faster than ATM IV (elevating <span class="math
+inline">\mathrm{BF}_{25}</span>). Selling OTM wings harvests both ATM IV crush and post-event smile
+flattening, though tail exposure remains undefined if the company delivers an extreme surprise.</p>
+<p><strong class="cue">Chain checklist</strong> Check OTM wing bid spreads (under 10% of mid),
+implied jump versus strike distances <span class="math inline">(K_c - S_0)/S_0</span> and <span
+class="math inline">(S_0 - K_p)/S_0</span>, wing IV versus ATM IV, bid sizes <span class="math
+inline">Q_b</span>, and stressed margin requirement.</p>
+<p><strong class="cue">Worked example</strong> Sell the 30-day 110 call (<span class="math
+inline">1.22</span>) and 90 put (<span class="math inline">1.37</span>) from Table <a
+href="chain.html#tab:chain30">1.2</a> for executable credit <span class="math inline">\mathrm{Cr} =
+\$2.59</span> (<span class="math inline">\$259</span>; mid <span class="math inline">\$2.71</span>,
+spread drag <span class="math inline">\$12.00</span>). Maximum profit is <span class="math
+inline">+\$259</span> on <span class="math inline">[90, 110]</span>; upside loss is unlimited and
+downside loss at <span class="math inline">S_T = 0</span> is <span class="math
+inline">-\$8{,}741</span>; executable breakevens are <span class="math inline">\$87.41</span> and
+<span class="math inline">\$112.59</span>. Entry Greeks are <span class="math inline">\Delta =
+-2.4</span> sh, <span class="math inline">\Gamma = -4.70</span> sh/$, <span class="math
+inline">\Theta_{\rm day} = +\$11.23</span>/day, and <span class="math inline">\nu_{\rm pt} =
+-\$16.09</span>/pt. Under the muted mixture (50% <span class="math inline">\mathcal{N}(+0.04,
+0.04^2)</span> + 50% <span class="math inline">\mathcal{N}(-0.04, 0.04^2)</span>) interpreted as a
+full-expiry distribution, expected wing intrinsic payout is <span class="math inline">0.1234</span>,
+yielding expiry EV <span class="math inline">\mathbb{E}[\Pi_{\rm EStg}] = 100(2.59 - 0.1234) =
++\$246.66</span>. For an immediate post-announcement exit with 29 residual days at flat 33.53%
+post-crush IV, the surviving 90/110 strangle mark averages <span class="math
+inline">\$2.1888</span>/share, giving <span class="math inline">100(2.59 - 2.1888) = +\$40.12</span>
+before exit spread and fees.</p>
+<figure class="book-figure" id="payoff-events-3">
+<svg viewBox="0 0 420 222" width="100%" role="img"
+aria-labelledby="payoff-events-3-title payoff-events-3-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="payoff-events-3-title">Event short 90/110 strangle (Cr=2.59)</title>
+<desc id="payoff-events-3-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (70, -1741), (90, 259), (110, 259), (135, -2241).</desc>
+<g font-family="system-ui, sans-serif" fill="#183448">
+<text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
+<path d="M54.000,33V166" stroke="#dce5e8"/>
+<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
+<path d="M106.923,33V166" stroke="#dce5e8"/>
+<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
+<path d="M159.846,33V166" stroke="#dce5e8"/>
+<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
+<path d="M212.769,33V166" stroke="#dce5e8"/>
+<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
+<path d="M265.692,33V166" stroke="#dce5e8"/>
+<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
+<path d="M318.615,33V166" stroke="#dce5e8"/>
+<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
+<path d="M371.538,33V166" stroke="#dce5e8"/>
+<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M54,166.000H398" stroke="#dce5e8"/>
+<text x="46" y="170" text-anchor="end" font-size="13">−2,500</text>
+<path d="M54,143.833H398" stroke="#dce5e8"/>
+<text x="46" y="147.833" text-anchor="end" font-size="13">−2,000</text>
+<path d="M54,121.667H398" stroke="#dce5e8"/>
+<text x="46" y="125.667" text-anchor="end" font-size="13">−1,500</text>
+<path d="M54,99.500H398" stroke="#dce5e8"/>
+<text x="46" y="103.5" text-anchor="end" font-size="13">−1,000</text>
+<path d="M54,77.333H398" stroke="#dce5e8"/>
+<text x="46" y="81.3333" text-anchor="end" font-size="13">−500</text>
+<path d="M54,55.167H398" stroke="#dce5e8"/>
+<text x="46" y="59.1667" text-anchor="end" font-size="13">0</text>
+<path d="M54,33.000H398" stroke="#dce5e8"/>
+<text x="46" y="37" text-anchor="end" font-size="13">500</text>
+<path d="M54,55.167H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
+<g transform="matrix(5.29230769231 0 0 -0.0443333333333 -316.461538462 55.1666666667)"
+fill="none">
+<polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
+vector-effect="non-scaling-stroke"
+points="70,-1741 90,259 110,259 135,-2241"/>
+</g>
+</g></svg>
+<figcaption>Event short 90/110 strangle (Cr=2.59)</figcaption>
+</figure>
+<h2 id="pre-event-operational-checklist">Pre-event operational checklist</h2>
+<p>Before placing any event structure—long or short—verify four rules:</p>
+<ol>
+<li>
+<p><strong>Match valuation horizon to exit plan:</strong> extract <span class="math
+inline">\sigma_{\rm jump}</span> via <a href="#eq:event-var">(9.1)</a>, and align your forecast
+horizon with your exit rule. If holding to expiration, compare the full expiry-horizon return
+distribution against the executable straddle ask/bid; if exiting immediately after the print,
+compare the expected post-crush executable mark (surviving options priced at post-event spot,
+residual DTE, and post-crush IV, net of exit friction and fees) against entry cost or credit.</p>
+</li>
+<li>
+<p><strong>Match tenor to the catalyst:</strong> prefer 5–15 DTE for pure event exposure so
+background diffusive days do not dilute the jump ratio, provided spreads remain tight.</p>
+</li>
+<li>
+<p><strong>Respect gap liquidity:</strong> bid/ask spreads routinely widen two- to five-fold in the
+final ten minutes before an announcement and the first five minutes after the open. Budget wider
+exit friction into <span class="math inline">\mathbb{E}[\Pi]</span>.</p>
+</li>
+<li>
+<p><strong>Pre-commit exit and tail limits:</strong> for undefined-risk short event trades, size
+strictly to survive a historical worst-case gap (or add protective wings to form an iron butterfly
+or iron condor).</p>
+</li>
+</ol>
+<nav class="page-turns" aria-label="Chapter navigation"><a
+href="skew.html"><small>Previous</small>Skew (asymmetry)</a>
+<a href="convexity.html"><small>Next</small>Convexity (tail risk)</a>
+</nav>
+<div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.01 MB</a>
+</div>
+</article>
+</div>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="wordmark" href="../index.html"><img alt="" height="52" src="../assets/gauss-mark.png"
+width="52"/>
+<span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<p>Research. Validate. Execute.</p>
+<nav aria-label="Footer">
+<a href="../book.html">Book</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">
+Documentation</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+</nav>
+</div>
+<div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+<p>For research and education. Trading involves risk.
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the
+disclaimer.</a>
+</p>
+</div>
+</footer>
+</body>
+</html>

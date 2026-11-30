@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183448">
+<title>Option Strategies from the Chain · Gauss World Trader</title>
+<meta name="description" content="Executable prices, volatility and risk. A practical guide by Zexun
+Chen.">
+<link rel="icon" href="assets/gauss-mark.png" type="image/png">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="styles.css">
+<script defer src="menu.js"></script>
+<script defer src="vendor/katex/katex.min.js"></script>
+<script defer src="book.js"></script>
+</head>
+<body class="book-reader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap nav-row">
+<a aria-label="Gauss World Trader home" class="wordmark" href="index.html"><img alt="" height="52"
+src="assets/gauss-mark.png" width="52"/><span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<button aria-controls="navigation" aria-expanded="false" class="menu-button">Menu</button>
+<nav aria-label="Main navigation" id="navigation">
+<a href="index.html#workspace">Workspace</a>
+<a href="index.html#workflow">Workflow</a>
+<a href="index.html#strategies">Strategies</a>
+<a aria-current="page" href="book.html">Book</a>
+<a class="repo-link" href="https://github.com/Magica-Chen/GaussWorldTrader">View on GitHub <span
+aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="book-hero wrap">
+<div>
+<p class="chapter-label">Practical guide · 2026</p>
+<h1>Option Strategies<br><em>from the Chain</em>
+</h1>
+<p class="book-subtitle">Executable prices, volatility and risk</p>
+<p class="book-author">Zexun Chen</p>
+<div class="actions"><a class="button primary" href="book/chain.html">Read chapter 1</a>
+<a class="button primary pdf-button" href="book/option-strategies-practical-guide.pdf"
+download>Download PDF · 1.01 MB</a>
+</div>
+</div>
+<img src="book/cover.jpg" width="880" height="1086"
+alt="An option chain, a volatility surface and a payoff chart on a trader’s monitors.">
+</section>
+<div class="wrap reader-front">
+<section class="book-index" id="contents">
+<h2>Contents</h2>
+<nav class="front-links" aria-label="Front matter"><a href="#preface">Preface</a>
+<a href="#notation">Notation</a>
+</nav>
+<div class="contents-grid"><section>
+<h3>Part I · Market mechanics from the chain</h3>
+<ul class="chapter-links">
+<li><a href="book/chain.html"><span>1</span>Reading the option chain</a>
+</li>
+<li><a href="book/cashflows.html"><span>2</span>Executable prices and forecast cashflows</a>
+</li>
+<li><a href="book/surface.html"><span>3</span>Reading volatility across strikes and dates</a>
+</li>
+<li><a href="book/greeks.html"><span>4</span>Greeks as decisions</a>
+</li>
+</ul></section><section>
+<h3>Part II · Strategies by axis</h3>
+<ul class="chapter-links">
+<li><a href="book/direction.html"><span>5</span>Direction (mean return)</a>
+</li>
+<li><a href="book/volatility.html"><span>6</span>Volatility (variance)</a>
+</li>
+<li><a href="book/decay.html"><span>7</span>Time decay (theta)</a>
+</li>
+<li><a href="book/skew.html"><span>8</span>Skew (asymmetry)</a>
+</li>
+<li><a href="book/events.html"><span>9</span>Events (discrete shocks)</a>
+</li>
+<li><a href="book/convexity.html"><span>10</span>Convexity (tail risk)</a>
+</li>
+<li><a href="book/relative.html"><span>11</span>Relative value (mispricing)</a>
+</li>
+<li><a href="book/regime.html"><span>12</span>Regime (state changes)</a>
+</li>
+<li><a href="book/microstructure.html"><span>13</span>Microstructure (frictions)</a>
+</li>
+<li><a href="book/mixed.html"><span>14</span>Mixed strategies (multiple axes)</a>
+</li>
+</ul></section><section>
+<h3>Part III · From analysis to orders</h3>
+<ul class="chapter-links">
+<li><a href="book/selection.html"><span>15</span>Strategy selection framework</a>
+</li>
+<li><a href="book/execution.html"><span>16</span>Execution from quote to fill</a>
+</li>
+<li><a href="book/sizing.html"><span>17</span>Position sizing and portfolio risk</a>
+</li>
+<li><a href="book/lifecycle.html"><span>18</span>Lifecycle management, rolling, and assignment</a>
+</li>
+<li><a href="book/workflow.html"><span>19</span>Using live chain data in practice</a>
+</li>
+</ul></section><section>
+<h3>Appendices</h3>
+<ul class="chapter-links">
+<li><a href="book/formulas.html"><span>A</span>Reference formulas</a>
+</li>
+<li><a href="book/glossary.html"><span>B</span>Glossary</a>
+</li>
+<li><a href="book/bibliography.html"><span></span>Bibliography</a>
+</li>
+</ul></section>
+</div><details class="strategy-index"><summary>Find a worked strategy</summary>
+<ul>
+<li><a href="book/direction.html#long-call">Long call</a>
+</li>
+<li><a href="book/direction.html#long-put">Long put</a>
+</li>
+<li><a href="book/direction.html#stock-plus-long-call">Stock plus long call</a>
+</li>
+<li><a href="book/direction.html#protective-call-short-stock-plus-long-call">Protective call (short
+stock plus long call)</a>
+</li>
+<li><a href="book/volatility.html#long-straddle">Long straddle</a>
+</li>
+<li><a href="book/volatility.html#short-straddle">Short straddle</a>
+</li>
+<li><a href="book/volatility.html#long-strangle">Long strangle</a>
+</li>
+<li><a href="book/volatility.html#short-strangle">Short strangle</a>
+</li>
+<li><a href="book/decay.html#covered-call">Covered call</a>
+</li>
+<li><a href="book/decay.html#cash-secured-put">Cash-secured put</a>
+</li>
+<li><a href="book/decay.html#wheel-strategy">Wheel strategy</a>
+</li>
+<li><a href="book/skew.html#collar">Collar</a>
+</li>
+<li><a href="book/skew.html#call-ratio-backspread">Call ratio backspread</a>
+</li>
+<li><a href="book/skew.html#bullish-risk-reversal-combo">Bullish risk reversal (combo)</a>
+</li>
+<li><a href="book/events.html#event-long-straddle-earnings-straddle">Event long straddle (earnings
+straddle)</a>
+</li>
+<li><a href="book/events.html#event-short-straddle">Event short straddle</a>
+</li>
+<li><a href="book/events.html#event-short-strangle">Event short strangle</a>
+</li>
+<li><a href="book/convexity.html#protective-put-married-put">Protective put (married put)</a>
+</li>
+<li><a href="book/convexity.html#short-stock-plus-long-put">Short stock plus long put</a>
+</li>
+<li><a href="book/convexity.html#sec:put-spread-hedge">OTM put spread tail hedge</a>
+</li>
+<li><a href="book/relative.html#call-calendar-spread-horizontal-spread">Call calendar spread
+(horizontal spread)</a>
+</li>
+<li><a href="book/relative.html#call-diagonal-spread-poor-mans-covered-call">Call diagonal spread
+(poor man’s covered call)</a>
+</li>
+<li><a href="book/regime.html#gp-regime-edge-filter-tail-risk-sizing">GP regime + edge filter +
+tail-risk sizing</a>
+</li>
+<li><a href="book/microstructure.html#edge-filtered-long-call-liquidity-aware-entry">Edge-filtered
+long call (liquidity-aware entry)</a>
+</li>
+<li><a href="book/mixed.html#bull-call-spread-call-debit-spread">Bull call spread (call debit
+spread)</a>
+</li>
+<li><a href="book/mixed.html#bull-put-spread-put-credit-spread">Bull put spread (put credit
+spread)</a>
+</li>
+<li><a href="book/mixed.html#bear-call-spread-call-credit-spread">Bear call spread (call credit
+spread)</a>
+</li>
+<li><a href="book/mixed.html#bear-put-spread-put-debit-spread">Bear put spread (put debit
+spread)</a>
+</li>
+<li><a href="book/mixed.html#iron-condor">Iron condor</a>
+</li>
+<li><a href="book/mixed.html#iron-butterfly">Iron butterfly</a>
+</li>
+<li><a href="book/mixed.html#put-broken-wing-butterfly-skip-strike-butterfly">Put broken-wing
+butterfly (skip-strike butterfly)</a>
+</li>
+</ul></details></section>
+<article class="chapter-text front-text">
+<h2 class="unnumbered" id="preface">Preface</h2>
+<p>A call spread can look profitable at the midpoint and lose its entire forecast advantage on the
+way to the order ticket. This book follows that difference from the first quote to the last
+cashflow. It is written for readers who know what a call and a put are and want to turn a market
+view into a decision they can price, test and review.</p>
+<p>Read the first four chapters with the two chain tables open. In the catalogue, start with the
+quantity on which you have a view. A forecast of the average return and a forecast of a large
+absolute move lead to different trades even on the same underlying. Read each payoff in dollars for
+one package. Follow its slopes beyond the plot window. The last part follows an order through
+selection, execution, sizing and assignment. The worked forecasts and screening thresholds are
+examples for calculation.</p>
+<p><strong class="cue">Educational use</strong> This book is for education only and does not provide
+investment advice. Options involve risk. Some short positions can lose more than the account equity.
+Contract terms and broker procedures govern actual obligations. Read the OCC disclosure document
+before trading <span class="cite">[<a href="book/bibliography.html#ref-occ">11</a>]</span>.</p>
+<h2 class="unnumbered" id="notation">Notation</h2>
+<div aria-label="Notation and units" class="table-scroll" role="region" tabindex="0">
+<table>
+<thead>
+<tr>
+<th scope="col">Symbol</th>
+<th scope="col">Meaning and units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline">S_0,S_T,K</span>
+</td>
+<td>Spot at entry, spot at expiry and strike, in dollars per share.</td>
+</tr>
+<tr>
+<td><span class="math inline">M</span>
+</td>
+<td>Contract multiplier, 100 shares throughout the examples.</td>
+</tr>
+<tr>
+<td><span class="math inline">h,n_i</span>
+</td>
+<td>Signed stock lots and signed option contracts. Positive quantities are long.</td>
+</tr>
+<tr>
+<td><span class="math inline">b,a,m</span>
+</td>
+<td>Best bid, best ask and arithmetic midpoint (<span class="math inline">m=(a+b)/2</span>).</td>
+</tr>
+<tr>
+<td><span class="math inline">C_b,C_a,P_b,P_a</span>
+</td>
+<td>Call and put bid and ask quotes per share for a stated strike and expiry.</td>
+</tr>
+<tr>
+<td><span class="math inline">B</span>
+</td>
+<td>Signed option cash received at entry per share, negative for a debit.</td>
+</tr>
+<tr>
+<td><span class="math inline">D,\mathrm{Cr}</span>
+</td>
+<td>Positive per-share net debit (<span class="math inline">D=-B&gt;0</span>) or net credit (<span
+class="math inline">\mathrm{Cr}=B&gt;0</span>).</td>
+</tr>
+<tr>
+<td><span class="math inline">c_K,p_K</span>
+</td>
+<td>Call and put intrinsic values at expiry, <span class="math inline">(S_T-K)^+</span> and <span
+class="math inline">(K-S_T)^+</span>.</td>
+</tr>
+<tr>
+<td><span class="math inline">V_c(K),V_p(K)</span>
+</td>
+<td>Physical forecast means of those terminal payoffs per share.</td>
+</tr>
+<tr>
+<td><span class="math inline">F</span>
+</td>
+<td>Physical mean <span class="math inline">\mathbb{E}[S_T]</span> under the forecast
+distribution.</td>
+</tr>
+<tr>
+<td><span class="math inline">\Pi</span>
+</td>
+<td>Total dollar profit including entry cash and settlement.</td>
+</tr>
+<tr>
+<td><span class="math inline">T,\tau</span>
+</td>
+<td>Time in years and time remaining (ACT/365). DTE counts calendar days.</td>
+</tr>
+<tr>
+<td><span class="math inline">\sigma,\mu,s</span>
+</td>
+<td>Annualized pricing volatility, horizon log-return mean and horizon log-return standard
+deviation.</td>
+</tr>
+<tr>
+<td><span class="math inline">\Delta,\Gamma,\Theta_{\rm day},\nu_{\rm pt}</span>
+</td>
+<td>Position share delta, gamma (shares per $1), daily theta ($/calendar day) and vega ($/1 IV
+point).</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="actions"><a class="text-link" href="book/chain.html">Read chapter 1 · Reading the option
+chain</a>
+</div>
+<div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
+pdf-button" href="book/option-strategies-practical-guide.pdf" download>Download PDF · 1.01 MB</a>
+</div></article>
+</div>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="wordmark" href="index.html"><img alt="" height="52" src="assets/gauss-mark.png"
+width="52"/>
+<span><b>Gauss</b><small>WORLD TRADER</small></span></a>
+<p>Research. Validate. Execute.</p>
+<nav aria-label="Footer">
+<a href="book.html">Book</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader">GitHub</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/docs/PROJECT_STRUCTURE.md">
+Documentation</a>
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/LICENSE">MIT license</a>
+</nav>
+</div>
+<div class="footer-bottom"><span>© 2026 Zexun Chen</span>
+<p>For research and education. Trading involves risk.
+<a href="https://github.com/Magica-Chen/GaussWorldTrader/blob/master/DISCLAIMER.md">Read the
+disclaimer.</a>
+</p>
+</div>
+</footer>
+</body>
+</html>
