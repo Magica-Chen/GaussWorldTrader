@@ -24,4 +24,5 @@ RUN python -m pip install --only-binary=ta-lib -r /tmp/requirements.txt -c /tmp/
 COPY --chown=trader:trader src ./src
 COPY --chown=trader:trader main_cli.py gauss_bot.py watchlist.json ./
 USER trader
-CMD ["python", "-m", "src.runtime.container_runtime", "run"]
+EXPOSE 3721
+CMD ["python", "-m", "streamlit", "run", "src/ui/dashboard.py", "--server.address=0.0.0.0", "--server.port=3721", "--server.headless=true", "--browser.gatherUsageStats=false"]
