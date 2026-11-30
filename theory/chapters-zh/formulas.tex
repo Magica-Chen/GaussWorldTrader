@@ -1,0 +1,128 @@
+\chapter{核心公式速查}\label{app:formulas}
+本附录将全书所使用的定价、希腊字母、波动率曲面、预测期望以及风险度量方程汇集为一处自洽的参考手册。除非另有说明，$S_0$ 表示当前标的现货价格，$K$ 表示行权价，$T > 0$ 表示以年计的到期剩余时间（ACT/365），$r$ 表示连续复利无风险利率，$q$ 表示连续股息率，$\sigma$ 表示年化隐含波动率，$M=100$ 表示合约乘数，$\Phi(\cdot)$ 表示标准正态累积分布函数，$\phi(z) = (2\pi)^{-1/2}e^{-z^2/2}$ 表示标准正态概率密度函数。
+
+\section{Black--Scholes--Merton 定价与平价关系}
+定义
+\[
+  d_1 = \frac{\ln(S_0/K) + (r - q + \tfrac{1}{2}\sigma^2)T}{\sigma\sqrt{T}},
+  \qquad
+  d_2 = d_1 - \sigma\sqrt{T}.
+\]
+每股欧式看涨与看跌期权价格为
+\begin{align}
+  C^{\rm BS}(S_0, K, T, \sigma) &= S_0 e^{-qT}\Phi(d_1) - K e^{-rT}\Phi(d_2), \\
+  P^{\rm BS}(S_0, K, T, \sigma) &= K e^{-rT}\Phi(-d_2) - S_0 e^{-qT}\Phi(-d_1).
+\end{align}
+\cue{看涨--看跌平价关系（欧式）} 对于相同行权价 $K$ 与到期期限 $T$：
+\[
+  C^{\rm BS} - P^{\rm BS} = S_0 e^{-qT} - K e^{-rT}.
+\]
+在具有买卖报价 $(C_b, C_a, P_b, P_a)$ 与标的股票报价 $(S_b, S_a)$ 的可执行实时期权链上，若持有成本为零（$r=q=0$），欧式无套利要求满足 $C_b - P_a \le S_a - K$ 且 $C_a - P_b \ge S_b - K$（在正股以 $S_0$ 无摩擦交易时，退化为 $C_b - P_a \le S_0 - K \le C_a - P_b$）。
+
+\cue{无套利价格边界}
+\[
+  \max\!\big(S_0 e^{-qT} - K e^{-rT},\, 0\big) \le C \le S_0 e^{-qT}, \qquad
+  \max\!\big(K e^{-rT} - S_0 e^{-qT},\, 0\big) \le P \le K e^{-rT}.
+\]
+
+\section{Black--Scholes--Merton 希腊字母（每股与交易台单位）}
+表~\ref{tab:app-greeks} 给出了每股的精确解析导数，以及换算至本书单合约交易台单位（$M=100$）的转换系数。
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}l X l@{}}
+\toprule
+希腊字母 & 每股解析公式 & 单合约交易台单位 \\
+\midrule
+看涨 $\Delta_c$ & $e^{-qT}\Phi(d_1)$ & $M \Delta_c$（股） \\
+看跌 $\Delta_p$ & $e^{-qT}\big(\Phi(d_1) - 1\big) = -e^{-qT}\Phi(-d_1)$ & $M \Delta_p$（股） \\
+\addlinespace
+Gamma $\Gamma$ & $\dfrac{e^{-qT}\phi(d_1)}{S_0\sigma\sqrt{T}}$ & $M \Gamma$（股 / 每 \$1） \\
+\addlinespace
+Vega $\nu$ & $S_0 e^{-qT}\phi(d_1)\sqrt{T}$（每 1.00 波动率） & $M\nu / 100$（\$ / 每 +1 IV 点） \\
+\addlinespace
+看涨 $\Theta_c$（年化） & $-\dfrac{S_0 e^{-qT}\phi(d_1)\sigma}{2\sqrt{T}} - r K e^{-rT}\Phi(d_2) + q S_0 e^{-qT}\Phi(d_1)$ & $M \Theta_c / 365$（\$ / 日历日） \\
+\addlinespace
+看跌 $\Theta_p$（年化） & $-\dfrac{S_0 e^{-qT}\phi(d_1)\sigma}{2\sqrt{T}} + r K e^{-rT}\Phi(-d_2) - q S_0 e^{-qT}\Phi(-d_1)$ & $M \Theta_p / 365$（\$ / 日历日） \\
+\addlinespace
+看涨 $\rho_c$ / 看跌 $\rho_p$ & $K T e^{-rT}\Phi(d_2)$ \quad / \quad $-K T e^{-rT}\Phi(-d_2)$ & $M\rho / 100$（\$ / 每 +1\% 利率） \\
+\bottomrule
+\end{tabularx}
+\caption{Black--Scholes--Merton 解析希腊字母及其向标准化交易台单位的换算。}
+\label{tab:app-greeks}
+\end{table}
+
+\cue{二阶局部损益近似} 对于带符号的头寸希腊字母 $(\Delta_{\rm pos}, \Gamma_{\rm pos}, \Theta_{\rm day}, \nu_{\rm pt})$：
+\[
+  \Delta P \approx \Delta_{\rm pos}\,\Delta S
+  + \tfrac{1}{2}\Gamma_{\rm pos}(\Delta S)^2
+  + \Theta_{\rm day}\,\Delta t_{\rm days}
+  + \nu_{\rm pt}\,\Delta\sigma_{\rm pts}.
+\]
+\cue{零持有成本下的 Gamma--Theta 恒等式} 在 $r=q=0$、各腿具有各自对应行权价与期限的隐含波动率 $\sigma_i$ 与每股 Gamma $\Gamma_i$ 时，有 $\Theta_{\rm day} = -M S_0^2 \sum_i n_i \Gamma_i \sigma_i^2 / (2 \times 365)$。当所有腿共享同一隐含波动率 $\sigma$ 时，上式简化为 $\Theta_{\rm day} = -\tfrac{1}{2}\Gamma_{\rm pos} S_0^2 \sigma^2 / 365$，由此给出 Delta 对冲头寸在单个日历日内的局部二阶盈亏平衡波动阈值 $|\Delta S| \approx S_0 \sigma / \sqrt{365}$（按交易日折算则约为 $S_0 \sigma / \sqrt{252} \approx S_0 \sigma / 15.87$）。
+
+\section{波动率曲面与事件方差公式}
+\begin{align}
+  \text{IV 排名 (IVR)} &= 100 \cdot \frac{v_t - v_{\min}}{v_{\max} - v_{\min}}, \\
+  \text{IV 百分位 (IVP)} &= \frac{100}{L}\sum_{j=1}^{L} \mathbf{1}\{v_{t-j} < v_t\}, \\
+  \text{总方差} &= w(T) = T\sigma^2(T), \\
+  \text{远期方差 } (T_1 < T_2) &= \sigma_{\rm fwd}^2(T_1, T_2)
+    = \frac{T_2\sigma_2^2 - T_1\sigma_1^2}{T_2 - T_1}, \\
+  \text{隐含单事件跳跃} &= \sigma_{\rm jump}
+    = \sqrt{T_1\big(\sigma_1^2 - \sigma_{\rm fwd}^2\big)}, \\
+  \text{25-Delta 风险逆转} &= \mathrm{RR}_{25}
+    = \sigma(\Delta_c = +0.25) - \sigma(\Delta_p = -0.25), \\
+  \text{25-Delta 蝶式} &= \mathrm{BF}_{25}
+    = \tfrac{1}{2}\big[\sigma(+0.25) + \sigma(-0.25)\big] - \sigma_{\rm ATM}, \\
+  \text{收盘对收盘已实现波动率} &= \hat{\sigma}_{\rm RV}
+    = \sqrt{\frac{252}{N}\sum_{k=1}^{N} \big(\ln(S_k / S_{k-1})\big)^2}.
+\end{align}
+
+\section{可执行现金流、市场微观结构与物理期望}
+\cue{单到期日损益账本} 设带符号的股票手数为 $h$，带符号的期权合约数为 $n_i$，可执行单腿价格为 $e_i = a_i$（$n_i>0$）或 $b_i$（$n_i<0$），且 $B = -\sum_i n_i e_i$：
+\[
+  \Pi(S_T) = M\left[h(S_T - S_0) + \sum_i n_i g_i(S_T) + B\right].
+\]
+\cue{市场微观结构基准} 设买价为 $b$、卖价为 $a$，盘口挂单量为 $(Q_b, Q_a)$，到达中间价为 $m_0 = (a+b)/2$，交易方向符号为 $d \in \{+1, -1\}$，成交价为 $p_{\rm fill}$：
+\[
+  m_{\mu} = \frac{a Q_b + b Q_a}{Q_b + Q_a}, \qquad
+  \text{相对价差} = \frac{a - b}{m_0}, \qquad
+  \text{有效价差} = 2 d (p_{\rm fill} - m_0).
+\]
+\cue{物理测度下的对数正态期望} 在 $X = \ln(S_T / S_0) \sim \mathcal{N}(\mu, s^2)$ 条件下：
+\[
+  F = \E[S_T] = S_0 e^{\mu + s^2/2}, \qquad
+  u = \frac{\ln(S_0/K) + \mu}{s},
+\]
+\[
+  V_c(K) = \E\big[(S_T - K)^+\big] = F\,\Phi(u+s) - K\,\Phi(u),
+\]
+\[
+  V_p(K) = \E\big[(K - S_T)^+\big] = K\,\Phi(-u) - F\,\Phi(-u-s),
+\]
+\[
+  p_{\uparrow} = \mathbb{P}(S_T > S_0) = \Phi(\mu / s), \qquad
+  q_p = S_0 \exp\big(\mu + s\,\Phi^{-1}(p)\big).
+\]
+对于包含 $R$ 个对数正态区制且权重 $w_r \ge 0$（$\sum_r w_r = 1$）的混合分布，有 $V_c^{\rm mix}(K) = \sum_{r=1}^R w_r V_c^{(r)}(K)$ 与 $V_p^{\rm mix}(K) = \sum_{r=1}^R w_r V_p^{(r)}(K)$。
+
+\section{仓位管理与组合汇总公式}
+\begin{align}
+  \text{限定风险仓位} &= N_{\rm maxloss}
+    = \left\lfloor \frac{f_{\rm loss}\,E}{|\Pi_{\min}|} \right\rfloor, \\
+  \text{CVaR / ES} &= \mathrm{CVaR}_\alpha(\Pi)
+    = \frac{1}{1-\alpha}\int_0^{1-\alpha} F_{\Pi}^{-1}(u)\,du, \\
+  \text{CVaR 尾部仓位} &= N_{\rm cvar}
+    = \left\lfloor \frac{L_{\max}}{|\mathrm{CVaR}_\alpha(\Pi)|} \right\rfloor
+    \quad (\text{当 }\mathrm{CVaR}_\alpha(\Pi) < 0), \\
+  \text{凯利最优比例} &: f^* = \arg\max_{f \in [0, 1)} \E\!\big[\log(1 + f R)\big], \qquad
+    R = \frac{\Pi}{|\Pi_{\min}|}, \\
+  \text{内点一阶条件} &: \E\!\left[\frac{R}{1 + f^* R}\right] = 0
+    \quad (\text{对 } f^* \in (0, 1);\; \text{当 } \E[R] \le 0 \text{ 时 } f^* = 0), \\
+  \text{凯利近似解} &: f^* \approx \frac{\E[R]}{\E[R^2]}
+    \;\Big(\approx \frac{\E[R]}{\mathrm{Var}(R)}
+    \text{ 当 } \E[R]^2 \ll \mathrm{Var}(R)\Big), \\
+  \text{Beta 加权 Delta} &= \Delta_{\rm SPY}
+    = \sum_k \frac{\beta_k\,\Delta_k\,S_k}{S_{\rm SPY}}.
+\end{align}

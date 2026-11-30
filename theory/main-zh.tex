@@ -1,0 +1,88 @@
+\documentclass[lang=cn,bibend=bibtex,chinesefont=nofont,color=green,11pt,openany]{elegantbook}
+\setCJKmainfont[
+  BoldFont={Noto Serif CJK SC Bold},
+  ItalicFont={Noto Serif CJK SC},
+  ItalicFeatures={FakeSlant=0.15}
+]{Noto Serif CJK SC}
+\setCJKsansfont[BoldFont={Noto Sans CJK SC Bold}]{Noto Sans CJK SC}
+\setCJKmonofont[BoldFont={Noto Sans Mono CJK SC Bold}]{Noto Sans Mono CJK SC}
+\usepackage{pgfplots,tabularx}
+\pgfplotsset{compat=1.18}
+\geometry{paperwidth=7in,paperheight=9.5in,left=.68in,right=.68in,top=.78in,bottom=.78in,
+headheight=16pt,headsep=8pt,footskip=26pt}
+\setlength{\headwidth}{\textwidth}
+\definecolor{covernavy}{HTML}{183448}
+\definecolor{coverteal}{HTML}{237F80}
+\definecolor{pine}{HTML}{15584D}
+\definecolor{ochre}{HTML}{AA6534}
+\newcommand{\bookaffiliation}{英国爱丁堡大学商学院（University of Edinburgh Business School, UK）}
+\newcommand{\summarycredit}{由 Anthropic Claude Opus 5.5、OpenAI GPT-6.2 Astra 和 Google Gemini 4 Neon 总结撰写}
+\hypersetup{pdflang={zh-CN},pdftitle={期权链上的策略},
+pdfsubject={可执行价格、波动率与风险},
+pdfauthor={Zexun Chen，\bookaffiliation 。\summarycredit},
+pdfkeywords={期权，波动率，交易执行，风险}}
+\addbibresource{references.bib}
+\setcounter{tocdepth}{1}
+\raggedbottom
+\setlength{\emergencystretch}{1.5em}
+\newcommand{\cue}[1]{\par\smallskip\noindent{\sffamily\bfseries\color{pine}#1}\quad}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\paychart}[2]{\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.97\linewidth,height=5.5cm,grid=major,grid style={gray!16},
+tick label style={font=\footnotesize},label style={font=\small},
+scaled ticks=false,yticklabel style={/pgf/number format/1000 sep={}},
+xlabel={#1},ylabel={盈亏（美元）},xmin=70,xmax=135,
+xtick={70,80,90,100,110,120,130}]
+\addplot[gray,dashed] coordinates {(70,0)(135,0)};
+\addplot[pine,very thick,no marks] coordinates {#2};
+\end{axis}\end{tikzpicture}\end{center}}
+\title{期权链上的策略}
+\author{Zexun Chen}
+\date{2026}
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}\thispagestyle{empty}
+\setlength{\parindent}{0pt}
+{\sffamily\bfseries\color{coverteal} GAUSS WORLD TRADER}\par\medskip
+\parbox[c]{.72\linewidth}{\raggedright{\Huge\bfseries\color{covernavy}
+  《期权链上的策略》}\par}\hfill
+\parbox[c]{.25\linewidth}{\raggedleft\includegraphics[height=1.9cm]{figure/gauss-mark.png}}%
+\par\medskip
+{\Large\color{covernavy} 可执行价格、波动率与风险}\par\vfill
+\makebox[\linewidth][c]{\includegraphics[width=\paperwidth,trim=0 143bp 0 126bp,clip]{figure/cover.jpg}}\par\vfill
+{\Large\color{covernavy} Zexun Chen}\hfill{\large\sffamily\color{coverteal} 2026}\par
+{\normalsize\color{covernavy}\bookaffiliation}\par\smallskip
+{\footnotesize\sffamily\color{covernavy}\summarycredit}\par
+\end{titlepage}
+\frontmatter\hypersetup{pageanchor=true}
+\input{frontmatter-zh}
+\tableofcontents
+\mainmatter
+\part{从期权链理解市场机制}
+\input{chapters-zh/chain}
+\input{chapters-zh/cashflows}
+\input{chapters-zh/surface}
+\input{chapters-zh/greeks}
+\part{按交易维度划分策略}
+\input{chapters-zh/direction}
+\input{chapters-zh/volatility}
+\input{chapters-zh/decay}
+\input{chapters-zh/skew}
+\input{chapters-zh/events}
+\input{chapters-zh/convexity}
+\input{chapters-zh/relative}
+\input{chapters-zh/regime}
+\input{chapters-zh/microstructure}
+\input{chapters-zh/mixed}
+\part{从分析到下单}
+\input{chapters-zh/selection}
+\input{chapters-zh/execution}
+\input{chapters-zh/sizing}
+\input{chapters-zh/lifecycle}
+\input{chapters-zh/workflow}
+\appendix
+\input{chapters-zh/formulas}
+\input{chapters-zh/glossary}
+\backmatter
+{\sloppy\printbibliography[heading=bibintoc]}
+\end{document}

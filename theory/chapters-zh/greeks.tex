@@ -1,0 +1,126 @@
+\chapter{把希腊字母转化为决策}\label{ch:greeks}
+隐含波动率告诉你一张期权有多贵；希腊字母（Greeks）则告诉你，在标的下一个一美元波动、下一个日历日以及下一个波动率百分点到来时，这张期权会对你的账户\emph{产生什么影响}。如果只把希腊字母当成抽象偏导数，就错失了它们的实战价值。每一个希腊字母都直接对应交易台上的一项具体风险预算或对冲动作 \cite{natenberg,taleb}。
+
+\section{Delta 与 Gamma：方向敞口与曲率}
+Delta（$\Delta$）度量标的现价每变动一美元时期权价值的局部敏感度。在 30 天示例期权链（表~\ref{tab:chain30}）中，105 看涨期权的每股 Delta 为 $\Delta_c = 0.359$。由于一张合约对应 $M = 100$ 股，买入一张 105 看涨期权即产生 $+35.9$ 股的等效股票方向敞口：标的小幅上涨一美元大约为头寸带来 \$35.90 收益，而卖出 36 股正股即可中和这一局部方向风险。
+
+在恒定波动率的 Black--Scholes 模型下，看涨期权 Delta 为 $e^{-qT}\Phi(d_1)$，而到期处于实值的风险中性概率为 $\Phi(d_2)$。在中等期限与中等波动率下，$d_1$ 与 $d_2 = d_1 - \sigma\sqrt{T}$ 相差不大，因此交易员常把 Delta 绝对值用作行权价快捷定位器：在零持有成本的正态 Delta 坐标中，25-Delta 看跌期权位于标的现价下方 $|\Phi^{-1}(0.25)| \approx 0.674$ 倍标准差处（在 30 天波动率微笑上对应 $K \approx 92.36$，约为 \$12.04 平值一倍标准差幅度的 $0.63$ 倍），而一倍标准差位置更接近 16-Delta。务必警惕两类常见误读：
+\begin{enumerate}
+  \item \textbf{Delta 不是物理概率。} 即便 $\Phi(d_2)$ 也只是假设标的按漂移率 $r-q$、波动率 $\sigma_{\rm imp}$ 做对数正态扩散时的\emph{风险中性}概率，而不是你的物理预测概率。
+  \item \textbf{到期实值不等于实现盈利。} 30 天 105 看涨期权的 $\Delta = 0.359$（$\Phi(d_2) = 0.316$），但因为你按卖价支付了 \$2.71，到期盈亏在 \$107.71 才打平、严格高于 \$107.71 才开始盈利——其概率严格低于收在 \$105 以上的概率。
+\end{enumerate}
+
+Delta 并非恒定不变。Gamma（$\Gamma = \partial \Delta / \partial S$）度量标的每变动一美元时你增加或损失多少股 Delta。每一张常规期权多头都具有正 Gamma，每一张常规期权空头都具有负 Gamma。30 天 105 看涨期权的每股 Gamma 为 $0.0322$，折合单张合约 $+3.22$ 股/美元。若标的从 \$100 涨至 \$101，你的等效持股敞口从 $+35.9$ 股增至约 $+39.1$ 股；若标的跌至 \$99，敞口则自动收缩至 $+32.7$ 股。正 Gamma 会在上涨时自动替你加仓、下跌时自动减仓，而负 Gamma 则在两个方向上都与你作对。
+
+\section{单位统一与组合聚合}
+当交易员把每股报价、单张合约美元、年化 Theta 与日度 Theta、小数波动率 Vega 与百分点 Vega 混为一谈时，希腊字母就会酿成严重事故。本书将全部组合级希腊字母统一标准化为一套透明的交易台单位——对持有 $h$ 手（每手 $M$ 股）标的股票与各期权腿 $i$ 上 $n_i$ 张合约的组合：
+\begin{align}
+  \Delta_{\rm pos} &= M\left(h + \sum_i n_i \Delta_i\right) && \text{(等效股数 Delta, 每波动 \$1 的美元损益)}, \\
+  \Gamma_{\rm pos} &= M\sum_i n_i \Gamma_i && \text{(每波动 \$1 增减的 Delta 股数)}, \\
+  \Theta_{\rm day} &= M\sum_i n_i \Theta_{i,{\rm day}} && \text{(每个日历日的美元损益)}, \\
+  \nu_{\rm pt} &= M\sum_i n_i \nu_{i,{\rm pt}} && \text{(IV 每上升 +1.00\% 百分点的美元损益)}.
+\end{align}
+汇总之前务必核实行情商的口径约定。许多解析函数库返回的 Theta 是按年计的（为日度 Theta 的 365 倍），Vega 则是按单位波动率 1.00 计的（为单点 Vega 的 100 倍）。表~\ref{tab:greeks30} 列出了 30 天示例期权链每一行权价的精确单张合约希腊字母，方便你在阅读第二部分时仅凭加减法核对每一个组合希腊字母。
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}r r r r r r@{}}
+\toprule
+$K$ & 看涨 $\Delta$（股） & 看跌 $\Delta$（股） & $\Gamma$（股/\$）
+    & $\Theta_{\rm day}$（\$/天） & $\nu_{\rm pt}$（\$/点） \\
+\midrule
+ 80 &  95.5 &  $-4.5$ & 0.69 & $-2.19$ &  2.74 \\
+ 85 &  90.1 &  $-9.9$ & 1.31 & $-3.88$ &  5.00 \\
+ 90 &  81.1 & $-18.9$ & 2.10 & $-5.82$ &  7.76 \\
+ 95 &  68.2 & $-31.8$ & 2.86 & $-7.41$ & 10.22 \\
+100 &  52.4 & $-47.6$ & 3.31 & $-7.99$ & 11.42 \\
+105 &  35.9 & $-64.1$ & 3.22 & $-7.23$ & 10.71 \\
+110 &  21.3 & $-78.7$ & 2.60 & $-5.41$ &  8.33 \\
+115 &  10.6 & $-89.4$ & 1.71 & $-3.29$ &  5.26 \\
+120 &   4.3 & $-95.7$ & 0.89 & $-1.58$ &  2.63 \\
+\bottomrule
+\end{tabular}
+\caption{30 天示例期权链（表~\ref{tab:chain30}，$r=q=0$）的单张合约（$M=100$）Black--Scholes 希腊字母。由于 $r=q=0$，同行权价的看涨与看跌期权共享完全相同的 $\Gamma$、$\Theta_{\rm day}$ 与 $\nu_{\rm pt}$。}
+\label{tab:greeks30}
+\end{table}
+
+看看聚合计算如何迅速让多腿交易一目了然。对于 30 天 100/110 牛市看涨价差（$n_{100}=+1, n_{110}=-1$），在表~\ref{tab:greeks30} 中用 100 行减去 110 行即得
+\[
+  \Delta_{\rm pos} = +31.1\text{ 股}, \quad
+  \Gamma_{\rm pos} = +0.71\text{ 股/\$}, \quad
+  \Theta_{\rm day} = -\$2.58/\text{天}, \quad
+  \nu_{\rm pt} = +\$3.09/\text{点}.
+\]
+入场时（$S_0=100$），由于多头 100 看涨期权正处于平值而空头 110 看涨期权处于虚值，牛市看涨价差整体呈轻微正 Gamma 与正 Vega。然而一旦标的涨至 \$108，空头 110 看涨期权逼近平值并反过来主导整个头寸：Gamma 与 Vega 翻转为\emph{负值}，Theta 则翻转为\emph{正值}。一张入场时盼望波动率走高的垂直价差，到了后半程会变成盼望时间平静流逝的头寸。请始终按当前现价、剩余时间与实时曲面重新计算希腊字母——绝不要在持仓中途继续依赖入场日的旧希腊字母。
+
+\section{Gamma--Theta 权衡与局部盈亏归因}
+将标的现价、时间与隐含波动率的一阶与二阶泰勒展开项合并，即得到交易台最常用的局部盯市盈亏近似公式：
+\begin{equation}\label{eq:pnl-approx}
+  \Delta P \approx \Delta_{\rm pos}\,\Delta S
+  + \tfrac{1}{2}\Gamma_{\rm pos}(\Delta S)^2
+  + \Theta_{\rm day}\,\Delta t_{\rm days}
+  + \nu_{\rm pt}\,\Delta\sigma_{\rm pts}.
+\end{equation}
+所有增量均带符号（时间流逝时 $\Delta t_{\rm days} > 0$；IV 上升时 $\Delta\sigma_{\rm pts} > 0$）。对于零持有成本下的任一单腿期权或共同 IV 组合，式~\eqref{eq:pnl-approx} 揭示了期权交易的经典权衡：\emph{你要么支付 Theta 来租用 Gamma，要么卖出 Gamma 来赚取 Theta}。更一般地，对于跨不同隐含波动率的多腿组合，日度 Theta 的符号始终与\emph{波动率平方加权}后的 Gamma 相反，而不一定与普通净 Gamma 相反。
+
+在零持有成本的 Black--Scholes 偏微分方程中，每一条腿 $i$ 的 Gamma 与日度 Theta 在其自身隐含波动率 $\sigma_i$ 下满足 $\Theta_{i,{\rm day}} = -\tfrac{1}{2}\Gamma_i S^2 \sigma_i^2 / 365$。将不同行权价与期限对应不同 IV 的多腿组合加总，得到
+\[
+  \Theta_{\rm day} = -\frac{M S^2}{2 \times 365}\sum_i n_i \Gamma_i \sigma_i^2,
+\]
+其中 $\Gamma_i$ 为各腿每股 Gamma。因为 $\sigma_i^2$ 留在求和号内部，偏斜组合完全可能同时拥有正净 Gamma 与正日度 Theta——正如第~\ref{ch:skew}~章实算的 90P/110C 看涨风险逆转（$\Gamma \approx +0.50$ 股/\$ 且 $\Theta_{\rm day} \approx +\$0.40$/天，本质是卖出较高 IV 的下行 Gamma 来换取较低 IV 的上行 Gamma）。当所有有效合约腿共享同一隐含波动率 $\sigma_{\rm imp}$（例如同执行价跨式）时，上式退化为 $\Theta_{\rm day} = -\tfrac{1}{2}\Gamma_{\rm pos} S^2 \sigma_{\rm imp}^2/365$。将该共同 IV 恒等式代入式~\eqref{eq:pnl-approx}，在 Delta 中性（$\Delta_{\rm pos}=0$）、IV 不变且经过一个日历日（$\Delta t_{\rm days}=1$）的条件下有
+\[
+  \Delta P_{\rm hedged} \approx \frac{1}{2}\,\Gamma_{\rm pos}\,S^2
+  \left[\left(\frac{\Delta S}{S}\right)^2 - \frac{\sigma_{\rm imp}^2}{365}\right].
+\]
+方括号刻画了波动率交易的局部二阶机制 \cite{sinclair,taleb}。对于买入跨式（$\Gamma_{\rm pos} > 0$），当每日实际波动幅度 $|\Delta S|/S$ 超过日度盈亏平衡阈值 $\sigma_{\rm imp}/\sqrt{365}$（按交易日计约为 $\sigma_{\rm imp}/\sqrt{252} = \sigma_{\rm imp}/15.87$，即经典的“16 法则”）时，这一局部二次近似转为正值。在 42\% 平值 IV 下，隐含单交易日波动幅度为 $42\% / 15.87 \approx 2.65\%$。直接对照表~\ref{tab:greeks30} 验证：30 天 100 跨式的 $\Gamma_{\rm pos} = +6.61$、$\Theta_{\rm day} = -\$15.98/\text{天}$；求解 $\frac{1}{2}(6.61)(\Delta S)^2 = 15.98$ 可得每个日历日 $|\Delta S| = \$2.20$（折合每个交易日 $\sqrt{365/252}\times 2.20 = \$2.65$）。
+
+实盘市场中，离散动态对冲会引入连续偏微分方程所忽略的两项额外成本：每次调仓穿越股票买卖价差的交易成本，以及股价隔夜大幅跳空越过局部二次近似范围所导致的未对冲缺口。评估 Delta 对冲交易是否真正跑赢隐含波动率时，必须把股票对冲成交与股票持有成本同期权成交一并入账。第二部分绘制的所有到期盈亏图，均对应不作动态正股再平衡的未对冲持有至到期组合。
+
+\section{希腊字母如何随距到期时间演变}
+时间并非平等对待每一个希腊字母。平值附近（$S \approx K$），Black--Scholes 敏感度随剩余期限 $T$ 服从清晰的幂律缩放关系：
+\[
+  \Gamma_{\rm ATM} \propto \frac{1}{\sqrt{T}}, \qquad
+  |\Theta_{\rm ATM}| \propto \frac{1}{\sqrt{T}}, \qquad
+  \nu_{\rm ATM} \propto \sqrt{T}.
+\]
+图~\ref{fig:greeks-dte} 绘制了行权价 100、波动率 $\sigma = 40\%$ 的平值期权在 DTE 从 60 天走向 1 天的过程中，单张合约 Gamma、Vega 与日度 Theta 绝对值的精确轨迹。
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=.95\linewidth, height=5.8cm,
+  grid=major, grid style={gray!16},
+  tick label style={font=\footnotesize}, label style={font=\small},
+  xlabel={距到期天数（DTE）}, ylabel={单张合约希腊字母绝对值},
+  xmin=1, xmax=60, ymin=0, ymax=44,
+  xtick={1,10,20,30,40,50,60},
+  legend pos=north east, legend style={font=\footnotesize,draw=gray!40}
+]
+\addplot[pine,very thick,mark=*,mark size=1.4pt] coordinates {
+  (1,19.05)(2,13.47)(5,8.52)(10,6.02)(15,4.92)(20,4.26)(30,3.47)(45,2.83)(60,2.45)
+};
+\addlegendentry{$\Gamma$（股/\$）}
+\addplot[ochre,very thick,mark=square*,mark size=1.4pt] coordinates {
+  (1,2.09)(2,2.95)(5,4.67)(10,6.60)(15,8.08)(20,9.33)(30,11.42)(45,13.97)(60,16.12)
+};
+\addlegendentry{$\nu_{\rm pt}$（\$/点）}
+\addplot[pine!55,very thick,dashed,mark=triangle*,mark size=1.5pt] coordinates {
+  (1,41.76)(2,29.53)(5,18.67)(10,13.20)(15,10.77)(20,9.33)(30,7.61)(45,6.21)(60,5.37)
+};
+\addlegendentry{$|\Theta_{\rm day}|$（\$/天）}
+\end{axis}
+\end{tikzpicture}
+\caption{临近到期时平值 Gamma、Vega 与日度 Theta 绝对值的分化（$S=K=100, \sigma=40\%$，单张合约）。短期限平值期权集中了 Gamma 与 Theta，较长期限期权则集中了 Vega。}
+\label{fig:greeks-dte}
+\end{figure}
+
+由图~\ref{fig:greeks-dte} 可直接推导出三条交易台实战准则：
+\begin{enumerate}
+  \item \textbf{Vega 集中在远月，Gamma 与 Theta 集中在近月。} 在 30/60 天平值日历价差（卖出 30 天 100 看涨、买入 60 天 100 看涨）中，近月空头主导 Gamma（$\Gamma = -0.73$ 股/\$）与 Theta（$\Theta_{\rm day} = +\$2.88/\text{天}$），而远月多头主导 Vega（$\nu_{\rm pt} = +\$4.71/\text{点}$）。
+  \item \textbf{警惕跨期限的平行 Vega 错觉。} 将两个不同到期日的 Vega 直接相加，隐含了两个切片波动率变动点数完全相同的假设。作为常见的交易台压力测试惯例，交易员通常按 $1/\sqrt{T}$ 缩放 IV 冲击——由此得到按 $\sqrt{30/\mathrm{DTE}}$ 加权的\emph{时间加权 Vega}（30 天对 60 天对应 $\sqrt{2} \approx 1.41$ 倍的近远月冲击比）。而在等量可加总方差冲击 $\Delta w$ 下，两切片的 IV 变动反而按 $1/(T\sigma)$ 缩放，在我们的示例切片上对应 $(60/30)(0.38/0.42) \approx 1.81$ 倍。请务必按到期日分桶统计 Vega，并分别对近月与远月施加压力测试。
+  \item \textbf{临近到期时 Gamma 风险急剧爆发。} 请注意 10 DTE 以下平值 Gamma 与日度 Theta 的陡峭攀升。在图~\ref{fig:greeks-dte} 的参数下（40\% IV，$K=100$），标的从 \$100 涨到 \$101 的一美元波动，在 7 DTE 时会使单张看涨期权的 Delta 摆动约 7.1 股，在 1 DTE 时则飙升至约 18.2 股——到期日下午甚至更为剧烈。将平值空头期权持有至到期日会让账户面临剧烈的 Delta 翻转（钉住风险，pin risk），这正是第三部分反复强调应在到期日之前提前平仓或展期卖方权利金头寸的根本原因。
+\end{enumerate}
+
+\cue{高阶敏感度简述} 当标的现价与波动率联动时，有两个交叉偏导数值得留意：\emph{Vanna}（$\partial \Delta / \partial \sigma = \partial \nu / \partial S$）刻画 IV 跳动时 Delta 如何偏移，\emph{Charm}（$\partial \Delta / \partial t$）刻画时间流逝时 Delta 如何漂移。即便不显式计算其数值，牢记二者的符号也能避免措手不及：随着到期日临近或 IV 回落，虚值期权的 Delta 会向零收敛，而实值期权的 Delta 则会向 $\pm 100$ 股拉拢。
