@@ -3,24 +3,31 @@
 surface---the relative price difference between downside puts and upside calls---or
 deliberately sculpt an asymmetric payoff profile. Rather than betting strictly on average
 return or total variance, you sell whichever wing of the volatility smile is rich and buy
-whichever wing is cheap, or trade off bounded downside against unlimited upside. This
-chapter covers the equity collar, the call ratio backspread, and the bullish risk
-reversal. Pure downside tail hedges appear in Chapter~\ref{ch:convexity}.
+whichever wing is cheap, or trade off bounded downside against unlimited upside. Using the
+25 Nov 2026 15:30 ET archived snapshot from Chapter~\ref{ch:chain}, this chapter covers
+the equity collar on the 51-day SOFI chain (Table~\ref{tab:real-sofi-2027-01-15}) alongside
+the call ratio backspread and bullish risk reversal on the 36-day SPY chain (summarized in
+Table~\ref{tab:real-spy-2026-12-31}). Pure downside tail hedges appear in
+Chapter~\ref{ch:convexity}.
 
 \begin{table}[ht]
 \centering
-\scriptsize\setlength{\tabcolsep}{2.2pt}
-\begin{tabular}{@{}l l l l r r@{}}
+\scriptsize\setlength{\tabcolsep}{2.0pt}
+\begin{tabular}{@{}l l l l r l@{}}
 \toprule
-Strategy & Position & Max profit & Max loss & Example & BE \\
+Strategy & Position & Max profit & Max loss & Example & Exec.\ BE \\
 \midrule
-Collar & Stock ${+}P(K_p){-}C(K_c)$ & $100(K_c{-}S_0{+}B)$ & $100(K_p{-}S_0{+}B)$ & $90/110, B{=}{-}0.27$ & 100.27 \\
-Call backspr. & $-1C(K_1){+}2C(K_2)$ & Unlimited & $-100(K_2{-}K_1{-}B)$ & $100/105, B{=}{-}0.68$ & 110.68 \\
-Risk reversal & $-1P(K_p){+}1C(K_c)$ & Unlimited & $-100(K_p{-}B)$ & $90/110, B{=}{+}0.03$ & 89.97 \\
+Collar & Stk${+}P(K_p){-}C(K_c)$ & $100(K_c{-}S_0{+}B)$ & $100(K_p{-}S_0{+}B)$ & SOFI $12/14, B{=}{+}0.09$ & 12.995 \\
+Call backspr. & $-1C(K_1){+}2C(K_2)$ & Unlimited & $-100(K_2{-}K_1{-}B)$ & SPY $716/751, B{=}{+}11.33$ & 727.33 / 774.67 \\
+Risk reversal & $-1P(K_p){+}1C(K_c)$ & Unlimited & $-100(K_p{-}B)$ & SPY $673/750, B{=}{+}4.00$ & 669.00 \\
 \bottomrule
 \end{tabular}
-\caption{Skew-oriented structures priced from Table~\ref{tab:chain30} ($S_0=100$,
-$B$ is signed option cash received per share).}
+\caption{Skew-oriented structures priced from the 25 Nov 2026 15:30 ET archived snapshot
+(Chapter~\ref{ch:chain}): SOFI 51 DTE (SIP mid \$13.085 proxy,
+Table~\ref{tab:real-sofi-2027-01-15}) for the collar, and SPY 36 DTE (SIP mid \$715.685;
+summarized in Table~\ref{tab:real-spy-2026-12-31}, with strikes 751 and 673 from the full
+archived slice) for the call ratio backspread and risk reversal. $B$ is signed natural
+option cash received per share.}
 \label{tab:skew-summary}
 \end{table}
 
@@ -40,10 +47,11 @@ $S_T \le K_p$ at $\Pi_{\min} = 100(K_p - S_0 + B)$. Provided $K_p < S_0 - B < K_
 sole executable breakeven sits at $S_{\rm BE} = S_0 - B$.
 
 \cue{Suitability (general, theory, empirical, and execution)}
-A long stock position already has finite downside ($\$10{,}000$ on 100 shares bought at
-$\$100$); a collar narrows that equity exposure into a tight, known range---reducing
-worst-case loss to $\$1{,}027$ in the worked example while capping upside---and finances
-most or all of the protective put through the short call. Expected profit is
+A long stock position already has finite downside ($\$1{,}308.50$ on 100 shares of SOFI at
+the $\$13.085$ SIP midpoint); a collar narrows that equity exposure into a tight, known
+range---reducing worst-case loss to $\$99.50$ in the worked example while capping upside
+at $\$100.50$---and finances most or all of the protective put through the short call.
+Expected profit is
 \[
   \E[\Pi_{\rm Collar}] = 100(F - S_0) + 100\,V_p(K_p) - 100\,V_c(K_c)
   + 100\big(C_b(K_c, T) - P_a(K_p, T)\big).
@@ -56,42 +64,64 @@ Execute at $K_p \approx 0.90 S_0$ to $0.95 S_0$ and $K_c \approx 1.05 S_0$ to $1
 with 30--60 DTE, targeting near-zero net option premium via a multi-leg limit order.
 
 \cue{Vol-aware note} A collar is \emph{long downside skew} (long OTM put vega, short OTM
-call vega). Steep equity downside skew works against a collar: in Table~\ref{tab:chain30},
-the 90 put carries 45.00\% model IV (45.81\% ask IV) while the 110 call carries 39.00\%
-model IV (38.24\% bid IV), forcing a
-$\$0.27$ debit even for symmetric $\pm 10\%$ strikes. Conversely, when skew flattens (less
-negative $\mathrm{RR}_{25}$) or call IV pops during a rally, collars become unusually
-cheap or turn into zero-cost credits.
+call vega). Steep equity downside skew works against a collar when strikes are symmetric
+around the forward: on SPY 36 DTE, for instance, $\mathrm{RR}_{25}$ sits at a steep
+$-10.750$ volatility points ($-10.368$ points at 65 DTE). On the 51-day SOFI chain
+(Table~\ref{tab:real-sofi-2027-01-15}), however, no 25-delta strikes exist inside the
+archived 3-strike slice (call $|\Delta| \in [0.4266, 0.6964]$ and put
+$|\Delta| \in [0.3030, 0.5734]$; likewise on 29 DTE, call $|\Delta| \in [0.3750, 0.7213]$
+and put $|\Delta| \in [0.2801, 0.6217]$), so $\mathrm{RR}_{25}$ is unavailable on SOFI
+without extrapolation. Even though the 51-day SOFI 12 put carries $61.97\%$ archived IV
+versus $56.59\%$ on the 14 call, strike asymmetry around spot $\$13.085$ and the
+$\$13.170$ ATM synthetic forward put the 14 call closer to the money ($\Delta = 0.4266$
+vs.\ $-0.3030$), flipping the collar from a debit into a small net credit ($+\$0.09$/share)
+that pulls breakeven below spot.
 
-\cue{Chain checklist} Check 25-delta risk reversal ($\mathrm{RR}_{25}$), executable IV at
-the ask on the put versus bid on the call, relative spreads on both wings, dividend date
-(which raises put cost and lowers call proceeds), and MLEG routing eligibility.
+\cue{Chain checklist} Check 25-delta risk reversal ($\mathrm{RR}_{25}$) when the chain
+brackets 25 delta (unavailable without extrapolation on this SOFI slice), executable IV
+at the ask on the put versus bid on the call, relative spreads and quote ages on both
+wings (here $1.50\%$ and $5.86\text{ s}$ on the 12 put; $2.60\%$ and $5.30\text{ s}$ on the
+14 call---both slightly over a 5-second screen), displayed sizes (the 12 put shows only
+$4$ contracts on the ask, $161 \times 4$, capping immediate natural execution), stock
+liquidity (SIP midpoint proxy only in the archive), dividend date, and MLEG routing
+eligibility.
 
-\cue{Worked example} Hold 100 shares at $S_0 = 100$, buy the 30-day 90 put ($P_a = 1.49$),
-and sell the 30-day 110 call ($C_b = 1.22$) from Table~\ref{tab:chain30}. Executable
-option cashflow is $B = 1.22 - 1.49 = -0.27$ (debit $\$27$ versus $\$15$ at mid; spread
-drag $\$12.00$). Maximum profit is $+\$973$ for $S_T \ge 110$; maximum loss is
-$-\$1{,}027$ for $S_T \le 90$; executable breakeven is $\$100.27$. Entry Greeks are
-$\Delta = +59.8$ sh, $\Gamma = -0.50$ sh/\$, $\Theta_{\rm day} = -\$0.40$/day, and
-$\nu_{\rm pt} = -\$0.57$/pt---nearly vega- and theta-neutral at inception. Under
-$(\mu = 0.03, s = 0.10)$, $F = 103.5620$, $V_p(90) = 0.3509$, $V_c(110) = 1.7900$, and
-$\E[\Pi_{\rm Collar}] = 100(3.5620 + 0.3509 - 1.7900 - 0.27) = +\$185.28$.
+\cue{Worked example} Hold 100 shares of SOFI at the SIP midpoint proxy $S_0 = \$13.085$
+(no stock bid/ask or depth in archive; before fees, carry, and dividends), buy the 51-day
+12 put (\texttt{SOFI270115P00012000}, $P_a = 0.67$, $P_b = 0.66$, mid $0.665$, spread
+$1.50\%$, size $161 \times 4$, quote age $5.86\text{ s}$, IV $61.97\%$,
+$\Delta = -0.3030$), and sell the 51-day 14 call (\texttt{SOFI270115C00014000},
+$C_b = 0.76$, $C_a = 0.78$, mid $0.770$, spread $2.60\%$, size $200 \times 551$, quote
+age $5.30\text{ s}$, IV $56.59\%$, $\Delta = 0.4266$) from
+Table~\ref{tab:real-sofi-2027-01-15} (12 and 14 are the lowest and highest strikes in that
+archived slice). Executable option cashflow is a \emph{net credit} of
+$B = 0.76 - 0.67 = +0.09$ per share ($+\$9.00$ natural versus $+\$10.50$ at mid; spread
+drag $\$1.50$, credit equal to $4.50\%$ of the $\$2$ strike width), bringing total entry
+cash including shares to $-\$1{,}299.50$ ($-\$1{,}298.00$ at mid). Maximum profit is
+$+\$100.50$ for $S_T \ge 14$; maximum loss is $-\$99.50$ for $S_T \le 12$; because entry
+collects a credit, executable breakeven drops \emph{below} spot to $\$12.995$. Entry
+Greeks are $\Delta = +27.04$ sh, $\Gamma = -2.64$ sh/\$, $\Theta_{\rm day} = +\$0.13$/day,
+and $\nu_{\rm pt} = -\$0.21$/pt---nearly vega- and theta-neutral at inception, with slight
+positive theta from the higher-delta short call. Under the 51-day scenario
+($\mu = 0.044146, s = 0.198656$), $F = 13.9481$, $V_p(12) = 0.3319$ (put leg EV
+$-\$33.81$), $V_c(14) = 1.0799$ (call leg EV $-\$31.99$), and total
+$\E[\Pi_{\rm Collar}] = +\$20.52$.
 
-\paychart{Terminal spot $S_T$ (USD) --- Collar: stock + long 90 put + short 110 call ($B=-0.27$)}{%
-  (70,-1027)(90,-1027)(110,973)(135,973)}
+\paychart[xmin=11,xmax=16,xtick={11,12,13,14,15,16}]{SOFI horizon spot (USD)}{%
+  (11.000000,-99.50)(12.000000,-99.50)(12.995000,0.00)(14.000000,100.50)(16.000000,100.50)}
 
 \section{Call ratio backspread}
 \cue{Position} Sell one lower-strike call at $K_1$ ($n_1 = -1$) and buy two higher-strike
 calls at $K_2 > K_1$ ($n_2 = +2$). Executable option cashflow per share is
-$B = C_b(K_1, T) - 2 C_a(K_2, T)$. Depending on the strike spacing $K_2 - K_1$, the
-package enters either for a small debit ($B < 0$) or a net credit ($B > 0$).
+$B = C_b(K_1, T) - 2 C_a(K_2, T)$. Depending on the strike spacing $K_2 - K_1$ and call
+skew, the package enters either for a small debit ($B < 0$) or a net credit ($B > 0$).
 
 \cue{Payoff, extrema, and breakevens} At expiration,
 \[
   \Pi_{\rm Back}(S_T) = -100(S_T - K_1)^+ + 200(S_T - K_2)^+ + 100 B.
 \]
-For $S_T \le K_1$, all calls expire worthless and $\Pi(S_T) = 100 B$ (a small fixed loss if
-entered for a debit, or a small guaranteed profit if entered for a credit). Between $K_1$
+For $S_T \le K_1$, all calls expire worthless and $\Pi(S_T) = 100 B$ (a fixed loss if
+entered for a debit, or a fixed guaranteed profit if entered for a credit). Between $K_1$
 and $K_2$, the short call loses dollar-for-dollar, creating a valley whose trough sits at
 $S_T = K_2$:
 \[
@@ -99,13 +129,13 @@ $S_T = K_2$:
 \]
 Above $K_2$, the two long calls overtake the one short call with net slope $+100$, giving
 unlimited upside profit and an upper executable breakeven at
-$S_{\rm BE,+} = 2 K_2 - K_1 - B$. (If entered for a credit $B > 0$, a second lower
-breakeven also appears inside the valley at $S_{\rm BE,-} = K_1 + B$.)
+$S_{\rm BE,+} = 2 K_2 - K_1 - B$. Whenever the trade enters for a credit ($B > 0$), a
+second lower breakeven also appears inside the valley at $S_{\rm BE,-} = K_1 + B$.
 
 \cue{Suitability (general, theory, empirical, and execution)}
 A call backspread expresses a right-tail breakout or upside volatility-expansion view while
-limiting downside risk to a small fixed amount (or zero on a credit entry). Expected
-profit is
+limiting downside risk to a fixed amount---or turning a sharp sell-off into a fixed profit
+on a credit entry, as in our real SPY example below. Expected profit is
 \[
   \E[\Pi_{\rm Back}] = -100\,V_c(K_1) + 200\,V_c(K_2) + 100 B.
 \]
@@ -113,42 +143,55 @@ Empirically, use a call backspread when expecting an upside breakout above 10--1
 right-tail catalyst while higher-strike calls trade at low IV relative to ATM. Execute by
 selling one ATM call ($\Delta \approx 0.45$--$0.55$) and buying two OTM calls at
 $1.05 S_0$ to $1.10 S_0$ with 30--60 DTE, sizing for the valley maximum loss at $K_2$ and
-preferring a small debit or credit.
+preferring a credit or small debit.
 
-\cue{Vol-aware note} Net contract count alone does not guarantee positive gamma or vega
-across all spots and maturities---always sum the signed leg Greeks at the current spot.
-At entry here ($S_0=100$), the 100/105 backspread has positive net gamma and vega and
-buys two lower-IV upper strikes (40.50\% model IV at $K_2=105$, or 39.00\% at $K_2=110$)
-against one richer ATM strike (42.00\% model IV at $K_1=100$). Rising IV lifts the \emph{pre-expiry} mark
-when net vega is positive, though at expiration the terminal valley trough stays fixed at
-$-\$568$ at $S_T = 105$ for the $\$0.68$ entry debit.
+\cue{Vol-aware note} Net contract count alone does not guarantee positive delta, gamma, or
+vega across all spots and maturities---always sum the signed leg Greeks at the current
+spot. At entry here on SPY ($S_0 = \$715.685$), selling one ATM 716 call ($21.48\%$
+archived IV, $\Delta = 0.5333$) to buy two lower-IV 751 calls ($17.07\%$ archived IV,
+$\Delta = 0.2117$) produces \emph{negative} initial delta ($\Delta = -10.99$ sh) alongside
+positive net gamma ($+0.68$ sh/\$), negative daily theta ($-\$3.46$/day), and positive net
+vega ($+\$40.78$/pt). Rising IV lifts the \emph{pre-expiry} mark while net vega stays
+positive, though at expiration the terminal valley trough stays fixed at $-\$2{,}367.00$
+at $S_T = 751$ given the $+\$11.33$/share entry credit.
 
 \cue{Chain checklist} Check executable ask IV on $K_2$ versus bid IV on $K_1$, verify
-displayed ask size $Q_a \ge 2\times$ your package count on the doubled long leg, check
-valley max loss against risk budget, and confirm MLEG ratio-order support with your broker.
+displayed ask size $Q_a \ge 2\times$ your package count on the doubled long leg (here the
+751 call shows size $138 \times 318$ on $\$4.45 \times \$4.53$, relative spread
+$1.78\%$, quote age $1.31\text{ s}$; the short 716 call shows size $45 \times 80$ on
+$\$20.39 \times \$20.49$, spread $0.49\%$, quote age $1.34\text{ s}$), check valley max
+loss against risk budget, and confirm MLEG ratio-order support with your broker.
 
-\cue{Worked example} Sell one 30-day 100 call ($C_b = 4.74$) and buy two 30-day 105 calls
-($C_a = 2.71$ each) from Table~\ref{tab:chain30}. Executable cashflow is
-$B = 4.74 - 2(2.71) = -0.68$ (debit $\$68$ versus $\$52$ at mid; three-contract spread
-drag $\$16.00$). For $S_T \le 100$, loss is flat at $-\$68$; the trough at $S_T = 105$
-gives maximum loss $-\$568$; upside profit is unlimited above the sole executable
-breakeven $S_{\rm BE} = 2(105) - 100 - (-0.68) = \$110.68$. Entry Greeks are
-$\Delta = +19.3$ sh, $\Gamma = +3.13$ sh/\$, $\Theta_{\rm day} = -\$6.47$/day, and
-$\nu_{\rm pt} = +\$10.01$/pt. Under a right-tail forecast $(\mu = 0.05, s = 0.14)$,
-$V_c(100) = 9.3497$, $V_c(105) = 6.4915$, and
-$\E[\Pi_{\rm Back}] = 100(-9.3497 + 2(6.4915) - 0.68) = +\$295.33$.
-(Moving the long strike up to $K_2 = 110$ turns the trade into a credit backspread:
-$B = 4.74 - 2(1.34) = +2.06$, earning $+\$206$ below 100 with a deeper trough of $-\$794$
-at 110 and two breakevens at $\$102.06$ and $\$117.94$.)
+\cue{Worked example} From the archived 36-day SPY 2026-12-31 chain (summarized in
+Table~\ref{tab:real-spy-2026-12-31}, where strike 716 appears directly and strike 751 sits
+one dollar above the tabulated 750 row), sell one 716 call (\texttt{SPY261231C00716000},
+$C_b = 20.39$, mid $20.440$, IV $21.48\%$, $\Delta = 0.5333$) and buy two 751 calls
+(\texttt{SPY261231C00751000}, $C_a = 4.53$ each, mid $4.490$, IV $17.07\%$,
+$\Delta = 0.2117$). Because SPY's steep call skew prices the 751 wing at $17.07\%$ IV
+against $21.48\%$ on the 716 strike across a $\$35$ width, executable cashflow flips to a
+large \emph{net credit}: $B = 20.39 - 2(4.53) = +11.33$ per share ($+\$1{,}133.00$ natural
+versus $+\$1{,}146.00$ at mid; three-contract spread drag $\$13.00$; credit equal to
+$32.37\%$ of the $\$35$ strike width). Consequently, the position \emph{profits on a sharp
+sell-off}---retaining $+\$1{,}133.00$ for all $S_T \le 716$---while the valley trough at
+$S_T = 751$ sets maximum loss at $-100(751 - 716) + 1{,}133 = -\$2{,}367.00$, and upside
+profit is unlimited above $\$751$. Two executable breakevens bracket the valley:
+$S_{\rm BE,-} = 716 + 11.33 = \$727.33$ and
+$S_{\rm BE,+} = 2(751) - 716 - 11.33 = \$774.67$. Entry Greeks are $\Delta = -10.99$ sh
+(negative initial delta because two $0.2117$-delta calls do not offset one $0.5333$-delta
+short call), $\Gamma = +0.68$ sh/\$, $\Theta_{\rm day} = -\$3.46$/day, and
+$\nu_{\rm pt} = +\$40.78$/pt. Under the right-tail scenario
+($\mu = 0.042623, s = 0.088799$), $F = 749.7998$, $V_c(716) = 46.2767$ (short leg EV
+$-\$2{,}588.67$), $V_c(751) = 25.9788$ (two-contract long leg EV $+\$4{,}289.77$), and
+total $\E[\Pi_{\rm Back}] = +\$1{,}701.10$.
 
-\paychart{Terminal spot $S_T$ (USD) --- Call backspread: short 100C + 2 long 105C ($B=-0.68$)}{%
-  (70,-68)(100,-68)(105,-568)(135,2432)}
+\paychart[xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}]{SPY horizon spot (USD)}{%
+  (608.000000,1133.00)(716.000000,1133.00)(727.330000,-0.00)(751.000000,-2367.00)(774.670000,-0.00)(824.000000,4933.00)}
 
 \section{Bullish risk reversal (combo)}
 \cue{Position} Sell one OTM put at $K_p < S_0$ ($n_p = -1$) and buy one OTM call at
 $K_c > S_0$ ($n_c = +1$). Executable cashflow is $B = P_b(K_p, T) - C_a(K_c, T)$. When
 downside skew is steep, the sold put completely finances the purchased call and generates
-a small net credit.
+a net credit.
 
 \cue{Payoff, extrema, and breakevens} At expiration,
 \[
@@ -157,50 +200,62 @@ a small net credit.
 Between $K_p$ and $K_c$, both options expire worthless and PnL is flat at $+100 B$. Above
 $K_c$, profit rises with slope $+100$ (unlimited upside). Below $K_p$, loss accrues with
 slope $+100$ down to $S_T = 0$, giving maximum loss $\Pi_{\min} = -100(K_p - B)$---identical
-to unhedged stock downside below $K_p$. If $B > 0$, the sole executable breakeven sits below $K_p$ at $S_{\rm BE} = K_p - B$; if
-$B < 0$, it sits above $K_c$ at $S_{\rm BE} = K_c - B$; and if $B = 0$, the entire dead
-zone $[K_p, K_c]$ (here $[\$90, \$110]$) breaks even.
+to unhedged stock downside below $K_p$. If $B > 0$, the sole executable breakeven sits
+below $K_p$ at $S_{\rm BE} = K_p - B$; if $B < 0$, it sits above $K_c$ at
+$S_{\rm BE} = K_c - B$; and if $B = 0$, the entire dead zone $[K_p, K_c]$ breaks even.
 
 \cue{Suitability (general, theory, empirical, and execution)}
 A bullish risk reversal is the pure skew trade for an equity investor: it sells expensive
 downside put IV to purchase cheap upside call IV, constructing a leveraged bullish
-exposure with minimal cash outlay. Expected profit is
+exposure with minimal or negative cash outlay. Expected profit is
 \[
   \E[\Pi_{\rm RR}] = 100\,V_c(K_c) - 100\,V_p(K_p) + 100\big(P_b(K_p, T) - C_a(K_c, T)\big).
 \]
-Notice that long stock minus the collar reproduces the risk reversal's terminal option
-payoff (and as $K_p, K_c \to S_0$, the risk reversal converges to synthetic long stock),
-though bid/ask spreads separate their executable entries: algebraically negating the long
-collar's $-\$0.27$ natural debit gives $+\$0.27$/share, whereas executing the risk
-reversal directly at natural prices receives $+\$0.03$/share. Empirically, use it
-when bullish on drift, comfortable owning shares at $K_p$ on a sell-off, and seeing
-unusually steep downside skew ($\mathrm{RR}_{25}$ deeply negative relative to history).
-Execute at 20--25 delta strikes ($0.90 S_0$ put / $1.10 S_0$ call) with 30--60 DTE via an
-MLEG limit order, and size as an equity-equivalent position because margin risk below
-$K_p$ is substantial.
+Notice that on the same underlying and strikes, long stock minus a collar reproduces the
+risk reversal's terminal option payoff (and as $K_p, K_c \to S_0$, the risk reversal
+converges to synthetic long stock), though crossing opposite sides of the bid/ask spreads
+separates their executable option cashflows. Empirically, use a bullish risk reversal when
+bullish on drift, comfortable owning shares at $K_p$ on a sell-off, and seeing unusually
+steep downside skew ($\mathrm{RR}_{25}$ deeply negative relative to history). Execute at
+20--25 delta strikes with 30--60 DTE via an MLEG limit order, and size as an
+equity-equivalent position because margin risk below $K_p$ is substantial.
 
 \cue{Vol-aware note} A bullish risk reversal is \emph{short skew} (short put vega, long
 call vega). It gains if skew flattens (put IV falls relative to call IV) and loses if a
 market panic steepens downside skew while spot falls---a double adverse hit that requires
-strict margin discipline.
+strict margin discipline. Even when the two strikes are delta-matched, net parallel vega
+need not be positive: in our real SPY 673P/750C package below, net vega is slightly
+negative ($-\$0.53$/pt).
 
-\cue{Chain checklist} Check 25-delta risk reversal percentile, executable put bid IV
-against call ask IV (in Table~\ref{tab:chain30}, selling 44.26\% bid IV on the 90 put
-against buying 39.68\% ask IV on the 110 call gives a 4.58-point quoted IV differential
-across two different strikes---not a locked-in edge, since positive EV still depends on
-your joint payoff forecast and executable cashflows, and $S_T = 0$ loses $\$8{,}997$),
-wing spreads, and naked-put margin requirement.
+\cue{Chain checklist} Check 25-delta risk reversal ($\mathrm{RR}_{25} = -10.750$
+volatility points on SPY 36 DTE, from interpolated $17.57\%$ call IV minus $28.32\%$ put
+IV), executable put IV against call IV (selling $29.12\%$ archived IV on the 673 put
+against buying $17.19\%$ archived IV on the 750 call is a large cross-strike IV gap, not
+a locked-in edge: positive EV still depends on your joint payoff forecast and cashflows,
+and $S_T = 0$ loses $-\$66{,}900.00$), wing spreads and quote ages ($0.79\%$ and
+$1.32\text{ s}$ on the 673 put; $1.26\%$ and $1.32\text{ s}$ on the 750 call), displayed
+sizes on both sides (note that the 750 call displays $328$ contracts on the ask for entry
+but only $5$ contracts on the bid if you later sell to close), and naked-put margin
+requirement.
 
-\cue{Worked example} Sell the 30-day 90 put ($P_b = 1.37$) and buy the 30-day 110 call
-($C_a = 1.34$) from Table~\ref{tab:chain30}. Executable cashflow is
-$B = 1.37 - 1.34 = +0.03$ (a net credit of $+\$3$ versus $+\$15$ at mid; spread drag
-$\$12.00$). Profit is flat at $+\$3$ across $[90, 110]$, unlimited above $110$, and
-bounded below by maximum loss $-\$8{,}997$ at $S_T = 0$; executable breakeven is
-$\$89.97$. Entry Greeks are $\Delta = +40.2$ sh, $\Gamma = +0.50$ sh/\$,
-$\Theta_{\rm day} = +\$0.40$/day, and $\nu_{\rm pt} = +\$0.57$/pt---delivering 40 shares
-of directional upside with slightly positive gamma, theta, and vega simultaneously! Under
-$(\mu = 0.04, s = 0.11)$, $V_p(90) = 0.4119$, $V_c(110) = 2.5290$, and
-$\E[\Pi_{\rm RR}] = 100(2.5290 - 0.4119 + 0.03) = +\$214.71$.
+\cue{Worked example} From the archived 36-day SPY 2026-12-31 chain (summarized in
+Table~\ref{tab:real-spy-2026-12-31}, where 750 appears directly and 673 sits between
+tabulated 670 and 680), sell the 673 put (\texttt{SPY261231P00673000}, $P_b = 8.80$,
+$P_a = 8.87$, mid $8.835$, size $198 \times 61$, quote age $1.32\text{ s}$, spread
+$0.79\%$, IV $29.12\%$, $\Delta = -0.2237$) and buy the 750 call
+(\texttt{SPY261231C00750000}, $C_a = 4.80$, $C_b = 4.74$, mid $4.770$, size $5 \times 328$,
+quote age $1.32\text{ s}$, spread $1.26\%$, IV $17.19\%$, $\Delta = 0.2207$). Executable
+cashflow is a substantial credit $B = 8.80 - 4.80 = +4.00$ per share ($+\$400.00$ natural
+versus $+\$406.50$ at mid; spread drag $\$6.50$; credit equal to $5.19\%$ of the $\$77$
+strike width). Profit is flat at $+\$400.00$ across $[673, 750]$, unlimited above $750$,
+and bounded below by maximum loss $-\$66{,}900.00$ at $S_T = 0$; sole executable breakeven
+is $\$669.00$. Entry Greeks are $\Delta = +44.44$ sh, $\Gamma = +0.31$ sh/\$,
+$\Theta_{\rm day} = +\$7.68$/day, and $\nu_{\rm pt} = -\$0.53$/pt---delivering $+44.44$
+shares of directional upside with positive gamma and positive daily theta, alongside
+slightly \emph{negative} parallel vega. Under the bullish scenario
+($\mu = 0.039072, s = 0.063935$), $F = 745.7239$, $V_p(673) = 1.0402$ (put leg EV
+$+\$775.98$), $V_c(750) = 17.0102$ (call leg EV $+\$1{,}221.02$), and
+$\E[\Pi_{\rm RR}] = +\$1{,}997.00$.
 
-\paychart{Terminal spot $S_T$ (USD) --- Bullish risk reversal: short 90P + long 110C ($B=+0.03$)}{%
-  (70,-1997)(90,3)(110,3)(135,2503)}
+\paychart[xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}]{SPY horizon spot (USD)}{%
+  (608.000000,-6100.00)(669.000000,0.00)(673.000000,400.00)(750.000000,400.00)(824.000000,7800.00)}

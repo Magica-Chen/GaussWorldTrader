@@ -13,9 +13,9 @@ Every listed US equity or index option is addressed by a standardized OCC series
 encodes four fields: the option root, the expiration date in \texttt{YYMMDD} format, the
 contract type (\texttt{C} for call or \texttt{P} for put), and the strike price multiplied
 by 1{,}000 and zero-padded to eight digits. For instance, the 21-character identifier
-\texttt{XYZ\ \ \ 270115C00105000} denotes root \texttt{XYZ} padded to six characters,
-expiring 15 January 2027, a call with strike \$105.000. Many brokerage APIs strip the spaces
-and present \texttt{XYZ270115C00105000}, while some terminals display human-readable dates
+\texttt{SPY\ \ \ 261231C00716000} denotes root \texttt{SPY} padded to six characters,
+expiring 31 December 2026, a call with strike \$716.000. Many brokerage APIs strip the spaces
+and present \texttt{SPY261231C00716000}, while some terminals display human-readable dates
 and decimal strikes. Always normalize incoming symbols to a canonical key before joining
 quotes, positions, and fills.
 
@@ -69,8 +69,8 @@ the pricing or order-routing check ran). The refresh timer in a graphical dashbo
 you only when the screen repainted, not when the exchange last updated the contract.
 
 Cross-leg clock skew is a quiet source of phantom arbitrage and bad fills. Chains fetched
-via paginated REST calls or throttled snapshots can capture the 100 call before a fifty-cent
-jump in the underlying and the 105 call after it. Before evaluating a multi-leg spread,
+via paginated REST calls or throttled snapshots can capture the 716 call before a fifty-cent
+jump in the underlying and the 720 call after it. Before evaluating a multi-leg spread,
 compare the oldest quote timestamp among the candidate legs against the latest underlying
 quote timestamp. Reject the candidate package---or force a fresh snapshot---if the
 underlying moved materially since the oldest leg updated or if any leg exceeds a maximum
@@ -174,110 +174,142 @@ points rather than universal constants. Liquid index ETFs routinely quote one-ce
 ($<1\%$ of mid), whereas mid-cap single stocks may rarely dip below 4--6\%. Calibrate
 screening limits against the historical quote distribution of the names you actually trade.
 
-\section{One illustrative market}\label{sec:quotes}
-Every numeric example and payoff diagram in this book draws from a single, internally
-consistent illustrative option chain so that strategies can be compared directly on equal
-footing. All prices are hypothetical and constructed purely for worked calculation.
+\section{The archived market snapshots}\label{sec:quotes}
+Every archived option quote, chain table, and priced strategy example in this book uses
+real archived market data from a single synchronized minute: \textbf{25 November 2026 at
+15:30 Eastern time} (\texttt{2026-11-25 20:30:00 UTC}), recorded from the \textbf{Alpaca
+OPRA option feed} (archived 1-minute samples) alongside \textbf{SIP stock midpoints}.
+Realized volatility in Chapters~\ref{ch:surface}, \ref{ch:volatility},
+\ref{ch:selection}, and~\ref{ch:workflow} uses 61 separate daily SPY SIP closes through
+24~November 2026, while three explicitly labeled pedagogical illustrations remain stylized
+(the $S=K=100, \sigma=40\%$ BSM scaling curve in Chapter~\ref{ch:greeks}, the
+hypothetical 250-day IVR/IVP range in Chapter~\ref{ch:surface}, and the
+$\$100.20 / \$100 / \$1.20$ ex-dividend rule check in Chapter~\ref{ch:decay}). Later
+chapters refer back to this archived minute rather than repeating its provenance.
 
-Spot is $S_0 = 100.00$. Both expiration slices share one synchronized clock, zero
-risk-free rate ($r=0$), zero dividends ($q=0$), and standard 100-share contracts ($M=100$).
-The front expiration has $30$ calendar days remaining ($T_1 = 30/365 \approx 0.08219$ years)
-and the back expiration has $60$ calendar days remaining ($T_2 = 60/365 \approx 0.16438$
-years). Midpoint prices equal exact Black--Scholes European values computed from the stated
-strike implied volatility, rounded to the nearest cent, while delta and other Greeks use
-the unrounded model values. The front slice exhibits both downside equity skew (48.00\% IV
-at the 80 strike falling linearly to 36.00\% at the 120 strike) and term-structure
-backwardation (42.00\% ATM front IV versus 38.00\% ATM back IV, consistent with a scheduled
-near-term catalyst). Stock shares are assumed executable at \$100.00 without commission,
-and every single-package example fits inside displayed size.
+Two underlyings serve distinct roles throughout the book:
+\begin{itemize}
+  \item \textbf{SPY (main option chain):} SIP midpoint \$715.685 (stamped
+  \texttt{20:29:56.81 UTC}). The front expiration is \textbf{2026-12-31} (36 DTE, ATM
+  strike 716; Table~\ref{tab:real-spy-2026-12-31}) and the back expiration is
+  \textbf{2027-01-29} (65 DTE, ATM strike 716; Table~\ref{tab:real-spy-2027-01-29}). Quote
+  ages (min/median/max) depend on the slice population: the printed 17-row grids span
+  0.97/1.32/1.94~s (front) and 0.53/0.63/1.37~s (back); the retained archive file
+  (\texttt{theory/\allowbreak data/\allowbreak snapshot\_spy.csv}) spans 0.97/1.32/4.46~s across 68 front quotes
+  (maximum on the 752 put \texttt{SPY261231P00752000} at 4.46~s) and 0.53/0.63/1.37~s
+  across 42 back quotes; and the full OPRA 1-minute sample spans 0.60/1.33/4.46~s across
+  286 front quotes and 0.53/0.62/2.15~s across 250 back quotes. Both full SPY slices pass
+  a 5~s freshness ceiling, whereas both contain individual quotes above 2~s---so freshness
+  must always be verified leg by leg. SPY anchors every option-only strategy, surface
+  diagnostic, sizing study, and execution walk. The printed tables show a representative
+  17-strike grid from 645 to 785; several worked structures in Part~II also use strikes
+  omitted from that printed grid in the same retained 1-minute SPY chain (including 667,
+  673, 679, 708, 715, 739, 747, 751, 752, 781, and the above-grid 787 call).
+  \item \textbf{SOFI (stock-backed strategies):} SIP midpoint \$13.085 (stamped
+  \texttt{20:29:56.09 UTC}). The front expiration is \textbf{2026-12-24} (29 DTE, ATM
+  strike 13, quote ages 3.46/4.53/9.88~s; Table~\ref{tab:real-sofi-2026-12-24}) and the
+  back expiration is \textbf{2027-01-15} (51 DTE, ATM strike 13, ages 2.92/5.18/8.91~s;
+  Table~\ref{tab:real-sofi-2027-01-15}). SOFI anchors every stock-plus-option strategy
+  (covered call, cash-secured put, wheel, collar, protective put, short stock plus long
+  put, stock plus long call, and protective call), where 100-share stock notional
+  (\$1{,}308.50) fits a typical retail account whereas 100 shares of SPY (\$71{,}568.50)
+  would dwarf it.
+\end{itemize}
 
-\begin{table}[ht]
-\centering
-\scriptsize\setlength{\tabcolsep}{3.6pt}
-\begin{tabular}{r rrr rrr r rr}\toprule
-&\multicolumn{3}{c}{Call}&\multicolumn{3}{c}{Put}&IV&\multicolumn{2}{c}{Delta}\\
-$K$&Bid&Mid&Ask&Bid&Mid&Ask&(\%)&Call&Put\\\midrule
-80  & 20.21 & 20.27 & 20.33 &  0.21 &  0.27 &  0.33 & 48.00 & 0.95 & -0.05 \\
-85  & 15.61 & 15.66 & 15.71 &  0.61 &  0.66 &  0.71 & 46.50 & 0.90 & -0.10 \\
-90  & 11.37 & 11.43 & 11.49 &  1.37 &  1.43 &  1.49 & 45.00 & 0.81 & -0.19 \\
-95  &  7.70 &  7.75 &  7.80 &  2.70 &  2.75 &  2.80 & 43.50 & 0.68 & -0.32 \\
-100 &  4.74 &  4.80 &  4.86 &  4.74 &  4.80 &  4.86 & 42.00 & 0.52 & -0.48 \\
-105 &  2.61 &  2.66 &  2.71 &  7.61 &  7.66 &  7.71 & 40.50 & 0.36 & -0.64 \\
-110 &  1.22 &  1.28 &  1.34 & 11.22 & 11.28 & 11.34 & 39.00 & 0.21 & -0.79 \\
-115 &  0.47 &  0.52 &  0.57 & 15.47 & 15.52 & 15.57 & 37.50 & 0.11 & -0.89 \\
-120 &  0.12 &  0.18 &  0.24 & 20.12 & 20.18 & 20.24 & 36.00 & 0.04 & -0.96 \\
-\bottomrule\end{tabular}
-\caption{Illustrative front-month option chain (30 DTE, $S_0=100$, $r=q=0$, $M=100$). All
-prices are dollars per share.}
-\label{tab:chain30}
-\end{table}
+All contract quotes, displayed sizes, and vendor Greeks come from that archived minute,
+with standard $M=100$ American-style physically settled contracts. Sample quote age is
+measured from each exchange quote timestamp to the \texttt{20:30:00 UTC} sample label.
+Because the archive records no stock bid/ask or stock depth, stock legs use the SIP
+midpoint as an entry proxy. Natural option cash uses the ask for buys and the bid for
+sales, subject to displayed size; it is a quote benchmark rather than an observed fill.
+All dollar P/L figures are per 100-share package before commissions, exchange fees,
+financing carry, stock borrow fees, and dividends. Equally important, the archive does
+\emph{not} observe future fills, open interest, session volume, fee schedules, dividend
+declarations, short-stock borrow availability, Gaussian-process (GP) signals, or trailing
+252-day IV percentile; wherever a live rule depends on those fields, the text notes the
+limitation explicitly rather than inventing numbers.
 
-\begin{table}[ht]
-\centering
-\scriptsize\setlength{\tabcolsep}{3.6pt}
-\begin{tabular}{r rrr rrr r rr}\toprule
-&\multicolumn{3}{c}{Call}&\multicolumn{3}{c}{Put}&IV&\multicolumn{2}{c}{Delta}\\
-$K$&Bid&Mid&Ask&Bid&Mid&Ask&(\%)&Call&Put\\\midrule
-80  & 20.68 & 20.74 & 20.80 &  0.68 &  0.74 &  0.80 & 43.00 & 0.91 & -0.09 \\
-85  & 16.35 & 16.40 & 16.45 &  1.35 &  1.40 &  1.45 & 41.75 & 0.85 & -0.15 \\
-90  & 12.39 & 12.45 & 12.51 &  2.39 &  2.45 &  2.51 & 40.50 & 0.77 & -0.23 \\
-95  &  8.95 &  9.00 &  9.05 &  3.95 &  4.00 &  4.05 & 39.25 & 0.66 & -0.34 \\
-100 &  6.08 &  6.14 &  6.20 &  6.08 &  6.14 &  6.20 & 38.00 & 0.53 & -0.47 \\
-105 &  3.86 &  3.91 &  3.96 &  8.86 &  8.91 &  8.96 & 36.75 & 0.40 & -0.60 \\
-110 &  2.24 &  2.30 &  2.36 & 12.24 & 12.30 & 12.36 & 35.50 & 0.28 & -0.72 \\
-115 &  1.17 &  1.22 &  1.27 & 16.17 & 16.22 & 16.27 & 34.25 & 0.17 & -0.83 \\
-120 &  0.52 &  0.58 &  0.64 & 20.52 & 20.58 & 20.64 & 33.00 & 0.10 & -0.90 \\
-\bottomrule\end{tabular}
-\caption{Illustrative back-month option chain (60 DTE, $S_0=100$, $r=q=0$, $M=100$). All
-prices are dollars per share.}
-\label{tab:chain60}
-\end{table}
+\input{generated/chain_spy}
+\input{generated/chain_sofi}
 
 \section{Chain hygiene checks before pricing}
-Read across the 30-day $K=105$ row in Table~\ref{tab:chain30}. Buying the call at the offer
-costs \$2.71, selling at the bid brings \$2.61, and the midpoint is \$2.66. Its ten-cent
-spread equals 3.76\% of mid---easily inside a 10\% liquidity screen. Now inspect the 120
-call: its twelve-cent spread (\$0.12 by \$0.24, mid \$0.18) consumes 66.67\% of midpoint,
-and the 80 put (\$0.21 by \$0.33, mid \$0.27) consumes 44.44\%. Nearly identical dollar
-widths produce radically different fractional costs across the smile. Several catalogue
-examples in Part~II deliberately include these 80 and 120 wings (such as the 80/90/110/120
-iron condor) so you can see exactly how wing friction eats into net credit.
+Real quotes behave differently from textbook tables in both spread geometry and quote
+freshness. Read across the ATM $K=716$ row in Table~\ref{tab:real-spy-2026-12-31}:
+\texttt{SPY261231C00716000} quotes \$20.39 bid by \$20.49 ask (displayed size $45 \times 80$,
+midpoint \$20.440), so its \$0.10 spread equals only 0.49\% of midpoint. Now move out to
+the far upside wing: \texttt{SPY261231C00787000} from the same archived chain quotes \$0.36
+by \$0.38 (size $276 \times 276$, midpoint \$0.370), where a two-cent spread consumes
+5.41\% of midpoint (and the 785 call in Table~\ref{tab:real-spy-2026-12-31} is \$0.41 by
+\$0.44, or 7.06\% of its \$0.425 midpoint). Now compare SOFI in
+Table~\ref{tab:real-sofi-2026-12-24}: the ATM 13 call (\texttt{SOFI261224C00013000}) quotes
+\$0.94 by \$0.97 (size $147 \times 25$, mid \$0.955, 3.14\% spread), the 14 call
+(\texttt{SOFI261224C00014000}) quotes \$0.49 by \$0.51 (size $81 \times 30$, mid \$0.500,
+4.00\% spread), and the 13.5 call (\$0.67 by \$0.74, mid \$0.705) reaches 9.93\% of mid.
+Quote clocks also diverge by liquidity tier: every SPY quote in the printed 17-row grids
+is under two seconds old (while the full OPRA 1-minute sample reaches 4.46~s on the front
+and 2.15~s on the back), whereas SOFI's quote ages run from 2.92~s to 9.88~s across both
+expiries---exceeding a strict 5-second freshness screen on several strikes.
 
 Before trusting any live chain for surface fitting or strategy selection, run four
 no-arbitrage integrity checks across the quotes:
 \begin{enumerate}
   \item \textbf{Put--call parity within the spread.} At zero carry for European options,
-  the synthetic forward $C(K) - P(K)$ matches spot less strike. On a live chain where the
-  underlying itself trades at bid $S_b$ and ask $S_a$, executable no-arbitrage requires the
-  option and stock intervals to overlap:
+  the synthetic forward interval $[K + C_b(K) - P_a(K),\; K + C_a(K) - P_b(K)]$ must
+  contain spot (or overlap the stock bid/ask interval $[S_b, S_a]$):
   \[
     C_b(K) - P_a(K) \le S_a - K
     \qquad\text{and}\qquad
     C_a(K) - P_b(K) \ge S_b - K.
   \]
-  With our illustrative chain's explicitly frictionless shares ($S_b = S_a = S_0 = 100$),
-  this reduces to $C_b(K) - P_a(K) \le S_0 - K \le C_a(K) - P_b(K)$. At the 30-day 90
-  strike in Table~\ref{tab:chain30}, $C_b - P_a = 11.37 - 1.49 = 9.88$ and
-  $C_a - P_b = 11.49 - 1.37 = 10.12$; the exact difference $100 - 90 = 10.00$ sits dead
-  center inside $[9.88, 10.12]$. On a real chain, persistent parity violations point to a
-  stale leg, an unmodeled dividend, a hard-to-borrow stock fee, or early exercise value in
-  deep American puts.
+  On a real American equity or ETF chain with positive interest rates and dividends,
+  however, zero-carry spot routinely falls \emph{outside} that interval because the
+  market prices a forward above spot. Check both zero-carry spot and the ATM synthetic
+  forward midpoint (a unit-discount diagnostic):
+  \begin{itemize}
+    \item \emph{SPY 36 DTE (Table~\ref{tab:real-spy-2026-12-31}):} at $K=716$,
+    $716 + 20.39 - 20.16 = \$716.23$ and $716 + 20.49 - 20.00 = \$716.49$, centering the
+    ATM synthetic forward at \$716.360---\$0.675 above SIP spot \$715.685. Across all 34
+    checked strike pairs in the archived 36-day chain, \textbf{22 exclude zero-carry spot
+    \$715.685}, whereas \textbf{0 exclude the ATM synthetic forward \$716.360}; fitting
+    both prepaid forward (\$715.92) and discount factor (0.9994) across strikes requires
+    \$0.0000/share of extra spread slack.
+    \item \emph{SPY 65 DTE (Table~\ref{tab:real-spy-2027-01-29}):} across 21 checked pairs,
+    \textbf{20 exclude zero-carry spot}, and \textbf{5 pairs} (strikes 740, 750, 758, 760,
+    and 785) even exclude the fixed ATM synthetic forward \$718.765 (missing by \$0.015,
+    \$0.275, \$0.525, \$0.585, and \$0.185 respectively, so holding \$718.765 fixed
+    requires \$0.585/share of uniform extra slack). Jointly fitting the prepaid forward
+    (\$718.395) and discount factor (1.0000) across all 21 pairs reduces the minimum
+    uniform extra spread slack to \textbf{\$0.2150/share}. Because the archive does not
+    provide a dividend schedule, financing curve, or exercise premium, it cannot decompose
+    this residual; American early-exercise value on deep in-the-money puts, discrete
+    dividend expectations, financing carry, and sub-second asynchronous updates are
+    plausible explanations consistent with the observed intervals.
+    \item \emph{SOFI (Tables~\ref{tab:real-sofi-2026-12-24}--\ref{tab:real-sofi-2027-01-15}):}
+    1 of 5 front pairs (strike 14) and 3 of 3 back pairs exclude zero-carry spot \$13.085,
+    while 0 exclude their respective ATM synthetic forwards (\$13.120 and \$13.170, with
+    \$0.0000/share extra slack).
+  \end{itemize}
+  Report out-of-band parity intervals honestly as observed; never ``repair'' them silently
+  or mistake a carry- or exercise-driven offset for risk-free arbitrage.
   \item \textbf{Strike monotonicity.} Call prices must be nonincreasing in strike and put
   prices must be nondecreasing in strike, with slopes bounded by 1 in magnitude:
   $0 \le C(K_1) - C(K_2) \le K_2 - K_1$ for $K_1 < K_2$. (Strict monotonicity holds under
   the positive-volatility BSM model, while equality can appear on a discrete quoted grid.)
   \item \textbf{Butterfly convexity.} For equally spaced strikes $K_1 < K_2 < K_3$, the
   long call butterfly midpoint $C(K_1) - 2C(K_2) + C(K_3)$ must be non-negative; otherwise
-  the implied risk-neutral density turns negative. Checking Table~\ref{tab:chain30} around
-  $K=100$ gives $7.75 - 2(4.80) + 2.66 = 0.81 > 0$.
+  the implied risk-neutral density turns negative. Checking the equally spaced 700/710/720
+  calls in Table~\ref{tab:real-spy-2026-12-31} gives
+  $31.240 - 2(24.365) + 18.030 = \$0.540 > 0$.
   \item \textbf{Calendar monotonicity.} At zero carry, a longer-dated option at the same
   strike cannot be worth less than a shorter-dated option: $C(K, T_2) \ge C(K, T_1)$ and
-  $T_2\sigma_2^2(K) \ge T_1\sigma_1^2(K)$. Even though Table~\ref{tab:chain60} quotes lower
-  annualized IV than Table~\ref{tab:chain30}, total variance at $K=100$ increases from
-  $(30/365)(0.42)^2 = 0.01450$ to $(60/365)(0.38)^2 = 0.02374$, and every 60-day call mid
-  strictly exceeds its 30-day counterpart.
+  $T_2\sigma_2^2(K) \ge T_1\sigma_1^2(K)$. Even though SPY 65-day ATM vendor IV
+  (21.84\% mean) sits slightly below 36-day ATM IV (22.62\% mean), ATM total variance rises
+  cleanly from 0.005047 to 0.008498, and every 65-day call midpoint in
+  Table~\ref{tab:real-spy-2027-01-29} strictly exceeds its 36-day counterpart in
+  Table~\ref{tab:real-spy-2026-12-31} (likewise, SOFI ATM total variance rises from
+  0.029642 at 29 DTE to 0.048721 at 51 DTE even as ATM IV steps from 61.08\% to 59.05\%).
 \end{enumerate}
 
 When a live chain fails any of these four checks, do not patch the numbers downstream in
-your volatility solver. Stop and inspect the clocks, dividend schedule, borrow rate, and
-deliverable metadata first.
+your volatility solver. Stop and inspect the clocks, carry and dividend schedule, borrow
+rate, early-exercise premia, and deliverable metadata first.

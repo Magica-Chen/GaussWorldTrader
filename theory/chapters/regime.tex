@@ -11,7 +11,7 @@ conditional value-at-risk (CVaR) tail sizing.
 
 \section{GP regime + edge filter + tail-risk sizing}
 \cue{Position (dynamic rule)} At decision time $t$, choose a target horizon $T$ (weekly
-5--10 DTE or monthly 20--45 DTE), infer the predictive log-return distribution
+5--10~DTE or monthly 20--45~DTE), infer the predictive log-return distribution
 \[
   X_{t,T} = \log(S_T / S_t) \sim \mathcal{N}(\mu_t, s_t^2), \qquad S_T = S_t e^{X_{t,T}},
 \]
@@ -65,8 +65,9 @@ pass the \emph{bid/ask edge filter}: expected profit computed under the GP distr
 via \eqref{eq:ev}--\eqref{eq:lognormal-V} must exceed a minimum reserve $e_{\min}$ after
 executable spreads and fees. For a long call, $V_c^{\rm GP}(K) - C_a(K, T) \ge e_{\min}$;
 for a bull call spread, $[V_c^{\rm GP}(K_1) - V_c^{\rm GP}(K_2)] - [C_a(K_1) - C_b(K_2)]
-\ge e_{\min}$. If no candidate passes both the regime screen and the edge filter, hold
-cash---no trade is a valid regime decision.
+\ge e_{\min}$. If no candidate passes both the regime screen and the edge filter---or if
+risk sizing rounds down to zero affordable contracts---hold cash; no trade is a valid
+regime decision.
 
 \begin{table}[ht]
 \centering
@@ -101,10 +102,9 @@ Directional vertical spreads are an explicit exception: when strong directional 
 ($p_{\uparrow} \ge 0.60$) meets narrow width ($W \le W_{\rm imp}$), Table~\ref{tab:gp-regime-map}
 and the worked example below allow a defined-risk bull call spread (despite its modest
 positive entry gamma) whenever executable EV and lower debit/max loss favor it over a bull
-put spread. For execution,
-round quantile targets ($q_{0.10}$--$q_{0.20}$ and $q_{0.80}$--$q_{0.90}$) to the nearest
-liquid listed strikes, screen out wide spreads or zero bids, and submit an MLEG limit
-order near mid.
+put spread. For execution, round quantile targets ($q_{0.10}$--$q_{0.20}$ and
+$q_{0.80}$--$q_{0.90}$) to the nearest liquid listed strikes, screen out wide spreads or
+zero bids, and submit an MLEG limit order near mid.
 
 \cue{Vol-aware note} A GP regime model naturally separates \emph{epistemic uncertainty}
 (how confident the model is about the current state, inflating $s_t$ when market inputs
@@ -119,44 +119,67 @@ strikes nearest to $(q_{0.10}, q_{0.50}, q_{0.90})$ pass spread and OI screens, 
 executable $\E[\Pi] \ge 100 e_{\min}$, and compute stressed $\mathrm{CVaR}_{0.95}$ under
 both the base GP $s_t$ and a $1.5\times$ volatility shock.
 
-\cue{Worked example} Suppose at $S_0 = 100$ our GP model outputs a 30-day predictive
-distribution with $\mu_t = 0.04$ and $s_t = 0.09$ (annualized forecast vol $\approx
-31.4\%$, well below the chain's 42.0\% ATM IV). Compute the regime indicators:
+\cue{Worked example (scenario inputs on archived SPY quotes)}
+The 25~Nov~2026 15:30~ET archive introduced in Chapter~\ref{ch:chain} contains \emph{no}
+fitted Gaussian Process signals or IV percentile history; the predictive parameters below
+are scenario assumptions used to walk the complete mapping, edge-filter, and sizing
+pipeline on real 36-day SPY OPRA quotes (SIP midpoint $S_0 = \$715.685$, ATM mean IV
+$22.62\%$, 36-day horizon ATM volatility $\sigma_{\rm ATM}\sqrt{36/365} = 0.071039$).
+
+Suppose the scenario specifies a 36-day bullish, low-dispersion log-return distribution
+with $\mu_t = 0.039072$ and $s_t = 0.053279$ (physical mean spot $F = \$745.2584$). Its
+regime indicators are
 \begin{align*}
-  p_{\uparrow} &= \Phi(0.04 / 0.09) = \Phi(0.4444) = 0.6716, \\
-  q_{0.10} &= 100 e^{0.04 - 1.2816(0.09)} = 92.74, \qquad
-  q_{0.50} = 100 e^{0.04} = 104.08, \\
-  q_{0.90} &= 100 e^{0.04 + 1.2816(0.09)} = 116.81,
+  p_{\uparrow} &= 76.83\%, \\
+  q_{0.10} &= \$695.08, \qquad
+  q_{0.50} = \$744.20, \qquad
+  q_{0.90} = \$796.79.
 \end{align*}
-with log-width $W = \log(116.81 / 92.74) = 0.2307$, strictly smaller than the chain's
-implied width $W_{\rm imp} = 2.563(0.42)\sqrt{30/365} = 0.3086$. Because $p_{\uparrow} =
-0.672 > 0.60$ and the forecast distribution is narrow relative to implied dispersion, we
-evaluate the 30-day 100/110 bull call spread from Table~\ref{tab:chain30} to cap debit
-outlay and maximum loss: buy the 100 call ($C_a = 4.86$) and sell the 110 call
-($C_b = 1.22$) for executable debit $D = \$3.64$ ($\$364$; mid $\$3.52$, spread drag
-$\$12.00$).
+Because $p_{\uparrow} = 76.83\% \ge 60\%$ and the scenario log-return standard deviation
+$s_t = 0.053279$ is strictly narrower than the chain's 36-day implied horizon volatility
+$0.071039$ (so $W < W_{\rm imp}$), Table~\ref{tab:gp-regime-map} nominates a bull call
+spread anchored near spot ($K_1 = 716$) with the short strike nearest $q_{0.90} = \$796.79$.
+In the full archived SPY 2026-12-31 chain, the highest listed strike nearest $\$796.79$ is
+$K_2 = 787$ (beyond the condensed rows of Table~\ref{tab:real-spy-2026-12-31}, which stop
+at $785$). Buy one 36-day 716 call (\texttt{SPY261231C00716000}, ask $C_a = \$20.49$, bid
+$\$20.39$, mid $\$20.440$, $\Delta = 0.5333$, vendor IV $21.48\%$, spread $0.49\%$, size
+$45 \times 80$, quote age $1.34$\,s) and sell one 36-day 787 call
+(\texttt{SPY261231C00787000}, bid $C_b = \$0.36$, ask $\$0.38$, mid $\$0.370$,
+$\Delta = 0.0288$, vendor IV $15.10\%$, spread $5.41\%$, size $276 \times 276$, quote age
+$1.60$\,s). Executable net debit is $D = 20.49 - 0.36 = \$20.13$ ($\$2{,}013.00$; mid
+$\$20.07$ or $\$2{,}007.00$, spread drag $\$6.00$), equal to $28.35\%$ of the $\$71$
+strike width.
 
-Now run the bid/ask edge filter via \eqref{eq:lognormal-V}: $F = 104.5035$,
-$V_c^{\rm GP}(100) = 6.3525$, and $V_c^{\rm GP}(110) = 1.7087$. Notice the leg-by-leg
-trade-off under this strongly bullish forecast: the long 100 call carries standalone EV
-$100(6.3525 - 4.86) = +\$149.25$, while selling the 110 call at $\$1.22$ gives up
-$100(1.22 - 1.7087) = -\$48.87$ of right-tail EV. Capping upside does \emph{not} earn
-extra expected profit here---instead, it trims debit and worst-case loss by 25\% (from
-$\$486$ to $\$364$) and cuts net vega by more than 70\% (from $+\$11.42$/pt to
-$+\$3.09$/pt), leaving net expected profit
+Now inspect the bid/ask edge filter leg by leg via \eqref{eq:lognormal-V}:
+$V_c^{\rm GP}(716) = \$34.3472$/share and $V_c^{\rm GP}(787) = \$3.2534$/share. The long
+716 call carries standalone EV $+\$1{,}385.72$, while selling the far-OTM 787 call at
+$\$0.36$ gives up $-\$289.34$ of right-tail EV. Notice how the nearest quoted wing to the
+90th-percentile target ($\$796.79$)---at $\$787$, its actual physical percentile under the
+stated GP distribution is $85.30\%$---behaves differently from a compact synthetic spread:
+because the 787 call sits deep out of
+the money ($\Delta = 0.0288$, bid $\$0.36$, $5.41\%$ relative spread), selling it reduces
+debit by only $\$36$ (from $\$2{,}049.00$ to $\$2{,}013.00$) and trims vega only modestly
+(from $+\$89.34$/pt on the naked 716 call to $+\$74.57$/pt), leaving net expected profit
 \[
-  \E[\Pi] = 100(6.3525 - 1.7087 - 3.64) = +\$100.37\text{ per spread}
+  \E[\Pi] = 100(34.3472 - 3.2534 - 20.13) = +\$1{,}096.38\text{ per spread}
 \]
-(an edge of $\$1.00$ per share, passing an error reserve of $e_{\min} = \$0.25$/share).
-Maximum profit is $+\$636$ above $110$, maximum loss is $-\$364$ below $100$, and
-executable breakeven is $\$103.64$ (win probability $\mathbb{P}(S_T > 103.64) = 51.9\%$).
-Entry Greeks are $\Delta = +31.1$ sh, $\Gamma = +0.71$ sh/\$, $\Theta_{\rm day} = -\$2.58$/day,
-and $\nu_{\rm pt} = +\$3.09$/pt. Finally, apply CVaR sizing: because
-$\mathbb{P}(S_T \le 100) = 1 - p_{\uparrow} = 32.8\% > 5\%$, the entire worst 5\% tail
-realizes maximum loss, so $\mathrm{VaR}_{0.95} = \mathrm{CVaR}_{0.95} = -\$364.00$. On a
-$\$50{,}000$ account with a 2\% tail budget ($L_{\max} = \$1{,}000$), equation
-\eqref{eq:cvar-constraint} sizes the trade to $\lfloor 1{,}000 / 364 \rfloor = 2$ spreads
-(risking $\$728$).
+(an executable edge of $+\$10.96$/share, well above a $\$0.25$/share reserve). Maximum
+profit is $+\$5{,}087.00$ at $S_T \ge 787$, maximum loss is $-\$2{,}013.00$ at
+$S_T \le 716$, and executable breakeven is $\$736.13$. Entry Greeks are $\Delta = +50.45$
+sh, $\Gamma = +0.63$ sh/\$, $\Theta_{\rm day} = -\$27.34$/day, $\nu_{\rm pt} = +\$74.57$/pt,
+and $\rho = +\$33.63$/pt.
 
-\paychart{Terminal spot $S_T$ (USD) --- GP-selected 100/110 bull call spread ($D=3.64$)}{%
-  (70,-364)(100,-364)(110,636)(135,636)}
+Finally, apply CVaR and Kelly sizing---where real SPY contract notional produces a
+decisive operational rejection. Because
+$\mathbb{P}(S_T \le 716) > \mathbb{P}(S_T \le 715.685) = 1 - p_{\uparrow} = 23.17\% > 5\%$,
+the entire worst 5\% tail realizes maximum loss, so
+$\mathrm{VaR}_{0.95} = \mathrm{CVaR}_{0.95} = -\$2{,}013.00$. Even though unconstrained
+exact Kelly on this $\$2{,}013.00$ unit risk is $38.72\%$ (quarter Kelly $9.68\%$), a
+$\$50{,}000$ account enforcing a hard 2\% loss cap ($L_{\max} = \$1{,}000$) computes
+$\lfloor 1{,}000 / 2{,}013 \rfloor = \mathbf{0}$ spreads via \eqref{eq:cvar-constraint}.
+Never round up to one contract: at SPY's $\$716$ share price, a single 100-share ATM bull
+call spread risks more than twice the $\$1{,}000$ cap, so the pipeline holds cash (or
+narrows the spread / moves to a smaller-notional underlying) despite strong positive EV.
+
+\paychart[xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}]{SPY horizon spot (USD)}{%
+  (608.000000,-2013.00)(716.000000,-2013.00)(736.130000,-0.00)(787.000000,5087.00)(824.000000,5087.00)}

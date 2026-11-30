@@ -13,7 +13,9 @@ OCHRE = "#975127"
 BAND = "#54717c"
 GRID = "#dce5e8"
 PAIR = re.compile(r"\(([-.\d]+),([-.\d]+)\)")
-CHART = re.compile(r"\\paychart\{(.*?)\}\{\s*%?\s*((?:\s*\([-.\d]+,[-.\d]+\))+)\s*\}", re.S)
+CHART = re.compile(
+    r"\\paychart(?:\[([^\]]*)\])?\{([^{}]+)\}\{\s*%?\s*((?:\s*\([-.\d]+,[-.\d]+\))+)\s*\}"
+)
 FIGURE = re.compile(r"\\begin\{figure\}.*?\\end\{figure\}", re.S)
 
 
@@ -77,7 +79,7 @@ def plot_svg(key, title, xlabel, ylabel, curves, xlim, ylim, xticks, yticks, leg
     yscale = (bottom - top) / (ylim[0] - ylim[1])
     xoffset = left - xlim[0] * xscale
     yoffset = bottom - ylim[0] * yscale
-    height = 222 + bool(legends) * 62
+    height = 222 + len(legends) * 26
     desc = f"Horizontal axis: {xlabel}. Vertical axis: {ylabel}."
     if legends:
         desc += " Series: " + ", ".join(legends) + "."
@@ -111,7 +113,11 @@ def plot_svg(key, title, xlabel, ylabel, curves, xlim, ylim, xticks, yticks, leg
         )
     out.append(text_at((left + right) / 2, 208, xlabel, size=14))
     transform = f"matrix({xscale:.12g} 0 0 {yscale:.12g} {xoffset:.12g} {yoffset:.12g})"
-    out.append(f'<g transform="{transform}" fill="none">')
+    out.append(
+        f'<defs><clipPath id="{key}-plot"><rect x="{left}" y="{top}" '
+        f'width="{right - left}" height="{bottom - top}"/></clipPath></defs>'
+    )
+    out.append(f'<g clip-path="url(#{key}-plot)"><g transform="{transform}" fill="none">')
     for points, color, dashed in curves:
         data = " ".join(f"{x},{y}" for x, y in points)
         out += [
@@ -119,9 +125,9 @@ def plot_svg(key, title, xlabel, ylabel, curves, xlim, ylim, xticks, yticks, leg
             ' vector-effect="non-scaling-stroke"' + (' stroke-dasharray="5 4"' if dashed else ""),
             f' points="{data}"/>',
         ]
-    out.append("</g>")
+    out.append("</g></g>")
     for i, (label, (color, dashed)) in enumerate(legends.items()):
-        x, y = (left if i != 1 else 223), (233 if i < 2 else 263)
+        x, y = left, 234 + i * 26
         dash = ' stroke-dasharray="5 4"' if dashed else ""
         out += [
             f'<path d="M{x},{y}h18" stroke="{color}" stroke-width="2.5"{dash}/>',
@@ -138,9 +144,36 @@ def figure_html(key, caption, svg):
     )
 
 
-def payoff(match, key):
-    xlabel, title = plain(match[1]).split(" — ")
-    points = path_from_coords(match[2])
+def axis_options(raw):
+    options = {}
+    for part in re.split(r",\s*(?![^{}]*\})", raw.strip()):
+        key, sep, value = part.strip().partition("=")
+        if not sep or key in options:
+            raise ValueError(f"Invalid or duplicate axis option: {part}")
+        options[key] = value
+    return options
+
+
+def x_axis(options):
+    low, high = float(options["xmin"]), float(options["xmax"])
+    ticks = re.fullmatch(r"\{([^{}]+)\}", options["xtick"])
+    if not ticks:
+        raise ValueError(f"Unsupported x ticks: {options['xtick']}")
+    xs = [float(tick) for tick in ticks[1].split(",")]
+    if not low < high or not all(low <= x <= high for x in xs) or xs != sorted(set(xs)):
+        raise ValueError(f"Invalid x range or ticks: {options}")
+    return (low, high), xs
+
+
+def payoff(match, key, title, defaults):
+    options = axis_options(match[1]) if match[1] else {}
+    if extra := (defaults.keys() | options.keys()) - {"xmin", "xmax", "xtick"}:
+        raise ValueError(f"Unsupported payoff axis options: {sorted(extra)}")
+    xlim, xticks = x_axis(defaults | options)
+    xlabel = plain(match[2])
+    if " — " in xlabel:
+        xlabel, title = xlabel.split(" — ")
+    points = path_from_coords(match[3])
     ys = [float(y) for _, y in points] + [0]
     step = tick_step((max(ys) - min(ys)) / 4)
     ticks = [i * step for i in range(math.floor(min(ys) / step), math.ceil(max(ys) / step) + 1)]
@@ -150,9 +183,9 @@ def payoff(match, key):
         xlabel,
         "Profit / loss (USD)",
         [(points, TEAL, False)],
-        (70, 135),
+        xlim,
         (ticks[0], ticks[-1]),
-        range(70, 131, 10),
+        xticks,
         ticks,
         {},
     )
@@ -196,51 +229,60 @@ def workflow_svg(key, block):
 
 def tikz_figure(block):
     key = re.search(r"\\label\{([^}]+)\}", block)[1]
-    caption = plain(re.search(r"\\caption\{(.*?)\}\s*\\label", block, re.S)[1])
     if key == "fig:workflow":
-        return figure_html(key, caption, workflow_svg(key, block))
-    lists = [path_from_coords(s) for s in re.findall(r"coordinates\s*\{([^}]*)\};", block)]
-    if key == "fig:iv-surface":
-        labels = [(TEAL, False), (BAND, True), (BAND, True), (OCHRE, False)]
-        legends = dict(
-            zip(
-                ("30 DTE model IV", "30 DTE ask/bid band", "60 DTE model IV"),
-                (labels[0], labels[1], labels[3]),
-                strict=True,
-            )
-        )
-        setup = (
-            "IV by strike",
-            "Strike K",
-            "Implied volatility (%)",
-            (80, 120),
-            (31, 51),
-            range(80, 121, 5),
-            (32, 36, 40, 44, 48),
-        )
-    elif key == "fig:greeks-dte":
-        labels = [(TEAL, False), (OCHRE, False), (BAND, True)]
-        series = ("Gamma (shares/$)", "Vega ($/IV pt)", "|Daily theta| ($/day)")
-        legends = dict(zip(series, labels, strict=True))
-        setup = (
-            "ATM Greeks by time to expiration",
-            "Days to expiration (DTE)",
-            "Per-contract Greek magnitude",
-            (1, 60),
-            (0, 44),
-            (1, 10, 20, 30, 40, 50, 60),
-            (0, 10, 20, 30, 40),
-        )
-    else:
+        return figure_html(key, "GWTCAPTION", workflow_svg(key, block))
+    axis = re.search(r"\\begin\{axis\}\[(.*?)\]\s*(.*?)\\end\{axis\}", block, re.S)
+    if not axis or key not in {"fig:iv-surface", "fig:greeks-dte"}:
         raise ValueError(f"Unsupported TikZ figure: {key}")
-    curves = [
-        (points, color, dashed) for points, (color, dashed) in zip(lists, labels, strict=True)
-    ]
-    title, x, y, *axes = setup
-    return figure_html(key, caption, plot_svg(key, title, x, y, curves, *axes, legends))
+    opts = axis_options(axis[1])
+    layout = {
+        "width",
+        "height",
+        "grid",
+        "grid style",
+        "tick label style",
+        "label style",
+        "legend pos",
+        "legend style",
+    }
+    axes = {"xmin", "xmax", "xtick", "ymin", "ymax", "xlabel", "ylabel"}
+    if extra := opts.keys() - layout - axes:
+        raise ValueError(f"Unsupported figure axes in {key}: {sorted(extra)}")
+    xlim, xticks = x_axis(opts)
+    ymin, ymax = float(opts["ymin"]), float(opts["ymax"])
+    step = tick_step((ymax - ymin) / 4)
+    yticks = [i * step for i in range(math.ceil(ymin / step), math.floor(ymax / step) + 1)]
+    curves, legends = [], {}
+    plot = re.compile(
+        r"\\addplot\[([^\]]+)\]\s+coordinates\s*\{([^}]+)\};"
+        r"(?:\s*\\addlegendentry\{([^\n]+)\})?\s*"
+    )
+    rest = axis[2].strip()
+    while rest:
+        series = plot.match(rest)
+        if not series:
+            raise ValueError(f"Unsupported series in {key}: {rest[:100]}")
+        style = series[1].split(",")
+        color = {"pine": TEAL, "ochre": OCHRE, "pine!55": BAND}[style[0]]
+        style_pattern = (
+            r"dashed|very thick|no marks|forget plot|mark=(?:square|triangle)?\*|mark size=[\d.]+pt"
+        )
+        for option in style[1:]:
+            if not re.fullmatch(style_pattern, option):
+                raise ValueError(f"Unsupported plot style in {key}: {option}")
+        dashed = "dashed" in style
+        curves.append((path_from_coords(series[2]), color, dashed))
+        if series[3]:
+            legends[plain(series[3])] = (color, dashed)
+        rest = rest[series.end() :]
+    xlabel, ylabel = (
+        plain(opts[k].removeprefix("{").removesuffix("}")) for k in ("xlabel", "ylabel")
+    )
+    svg = plot_svg(key, ylabel, xlabel, ylabel, curves, xlim, (ymin, ymax), xticks, yticks, legends)
+    return figure_html(key, "GWTCAPTION", svg)
 
 
-def replace_figures(tex, chapter):
+def replace_figures(tex, chapter, defaults):
     chapter = Path(chapter).stem
     replaced = {}
 
@@ -257,10 +299,21 @@ def replace_figures(tex, chapter):
         )
         return f"\n\n{token}\n\n"
 
-    tex = CHART.sub(
-        lambda match: register(payoff(match, f"payoff-{chapter}-{len(replaced) + 1}")), tex
-    )
-    tex = FIGURE.sub(lambda match: register(tikz_figure(match[0])), tex)
+    def strategy(match):
+        headings = re.findall(r"^\\(?:sub)?section\{([^{}]+)\}", tex[: match.start()], re.M)
+        if not headings:
+            raise ValueError(f"Payoff chart without a strategy heading in {chapter}")
+        key = f"payoff-{chapter}-{len(replaced) + 1}"
+        return register(payoff(match, key, plain(headings[-1]), defaults))
+
+    def figure(match):
+        caption = re.search(r"\\caption\{(.*?)\}\s*\\label", match[0], re.S)
+        if not caption:
+            raise ValueError(f"Figure without a caption in {chapter}")
+        return register(tikz_figure(match[0])) + "GWTCAPTION " + caption[1] + "\n\n"
+
+    tex = CHART.sub(strategy, tex)
+    tex = FIGURE.sub(figure, tex)
     if r"\paychart" in tex or r"\begin{figure}" in tex:
         raise ValueError(f"Unconverted chart or figure in {chapter}")
     return tex, replaced

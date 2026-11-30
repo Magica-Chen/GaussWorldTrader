@@ -2,11 +2,15 @@
 \cue{Axis focus} Microstructure strategies trade execution quality and transaction-cost
 discipline. Even an accurate return or volatility forecast loses money when wide bid/ask
 spreads, shallow displayed size, early-assignment costs, or bad routing consume the
-forecast edge. On an option chain, liquidity varies dramatically across adjacent strikes
-and expirations: crossing the spread on one strike may cost 1.8\% of premium while
-crossing the spread two strikes higher costs 67\%. This chapter formalizes the
-\emph{edge-filtered, liquidity-aware entry} pattern using the edge-filtered long call as
-its canonical example, then extends the same microstructure screen to multi-leg packages.
+forecast edge. On an option chain, liquidity varies dramatically across strikes and across
+underlyings: in the 25~Nov~2026 15:30~ET archived snapshot introduced in
+Chapter~\ref{ch:chain}, crossing the spread costs $0.49\%$ of midpoint on the SPY 36-day
+$716$ call ($\$20.39 \times \$20.49$) and $0.55\%$ on the $720$ call, yet jumps to $5.41\%$
+on the far-OTM SPY $787$ call ($\$0.36 \times \$0.38$) and $3.14\%$--$4.00\%$ on SOFI
+29-day calls (Tables~\ref{tab:real-spy-2026-12-31} and~\ref{tab:real-sofi-2026-12-24}).
+This chapter formalizes the \emph{edge-filtered, liquidity-aware entry} pattern using the
+edge-filtered long call as its canonical example, then extends the same microstructure
+screen to multi-leg packages.
 
 \section{Edge-filtered long call (liquidity-aware entry)}
 \cue{Position} Buy one call at strike $K$ ($h=0, n_c=+1$), paying executable ask
@@ -42,60 +46,86 @@ $\rho_{\rm fric} = \frac{1}{2}(C_a - C_b) / [V_c(K) - C_m(K)]$ (or full round-tr
 $(C_a - C_b)$ divided by midpoint edge): if crossing the spread once absorbs more than
 25--35\% of midpoint edge, the trade is a microstructure coin flip rather than a scalable
 strategy. Empirically, require relative spread below 5--10\%, non-zero bid, sufficient
-displayed ask size ($Q_a \ge$ target contracts), and active volume/OI. Execute with limit
-orders pegged to midpoint (or microprice minus one tick), stepping cautiously toward the
-offer only while remaining strictly below the reservation price $V_c(K) - e_{\min}$; prefer
-20--45 DTE and avoid strikes with zero bids.
+displayed ask size ($Q_a \ge$ target contracts), and active volume/OI (note that OI and
+session volume are not recorded in the archived snapshot and must be verified on a live
+feed). Execute with limit orders pegged to midpoint (or microprice minus one tick),
+stepping cautiously toward the offer only while remaining strictly below the reservation
+price $V_c(K) - e_{\min}$; prefer 20--45~DTE and avoid strikes with zero bids.
 
 \cue{Vol-aware note} Recall Table~\ref{tab:iv-bands} from Chapter~\ref{ch:surface}:
-because vega shrinks rapidly in the wings, the same ten- or twelve-cent dollar spread
-creates a massive IV penalty on far-OTM calls. Measured against the inverted quoted
-midpoints (40.52\% at $K=105$ and 36.18\% at $K=120$), crossing from mid to ask costs
-only $0.47$ volatility points at $K=105$ (to 40.99\%) versus $2.07$ volatility points at
-$K=120$ (to 38.24\%; or $0.49$ vs $2.24$ points relative to the unrounded model IVs).
-Liquidity-aware strike selection therefore prevents you from accidentally buying expensive
-volatility in cheap-looking lottery strikes.
+because vega shrinks in the wings and on lower-priced stocks, even a narrow dollar spread
+can impose a sizable IV penalty. In the 36-day SPY archive
+(Table~\ref{tab:real-spy-2026-12-31}), the $720$ call ($\nu_{\rm pt} = \$89.65$/pt,
+$\$0.10$ spread) carries a razor-thin zero-carry IV band of $[22.31\%, 22.42\%]$ ($0.11$
+volatility points), whereas at $K=785$ ($\nu_{\rm pt} = \$16.34$/pt) a three-cent spread
+widens the IV band to $[15.54\%, 15.73\%]$ ($0.19$ points). On a smaller-notional single
+stock such as SOFI (29~DTE, Table~\ref{tab:real-sofi-2026-12-24}), where vega is only
+$\$1.40$--$\$1.47$/pt, modest nickel-sized spreads explode into multi-point IV bands:
+SOFI's $13.5$ call ($\$0.67 \times \$0.74$) spans $[57.71\%, 62.49\%]$ ($4.78$ volatility
+points) and its $14$ call ($\$0.49 \times \$0.51$) spans $[57.36\%, 58.79\%]$ ($1.44$
+points). Liquidity-aware strike selection prevents you from unknowingly paying expensive
+volatility in thin wings.
 
 \cue{Chain checklist} Check live OPRA quote age, bid $C_b > 0$, relative spread
 $(C_a - C_b)/C_m$, displayed ask size $Q_a$ and bid size $Q_b$ (compute microprice
-$m_\mu$), prior OI and session volume, tick increment (penny versus nickel/dime class),
-and executable reservation price $V_c(K) - e_{\min}$.
+$m_\mu$), prior OI and session volume (live-desk fields absent from the archive), tick
+increment (penny versus nickel/dime class), and executable reservation price
+$V_c(K) - e_{\min}$.
 
-\cue{Worked example: comparing two strikes under one forecast}
-Suppose your 30-day physical forecast is $(\mu = 0.06, s = 0.12)$ ($F = 106.9509$), with
-liquidity cap $s_{\max} = 10\%$ and minimum net edge $e_{\min} = \$0.25$ per share.
-Compare four candidate call strikes from Table~\ref{tab:chain30} in
-Table~\ref{tab:micro-compare}.
+\cue{Worked example: quote-quality screening and the SPY 720 call}
+Table~\ref{tab:micro-compare} compares four archived call quotes from the 25~Nov~2026
+15:30~ET snapshot across SPY (36~DTE) and SOFI (29~DTE) against a $s_{\max} = 5\%$
+relative-spread gate. Notice two real microstructure effects: first, the far-OTM SPY $787$
+call quotes a balanced two-cent market ($\$0.36 \times \$0.38$, $276 \times 276$) yet fails
+the $5\%$ spread gate at $5.41\%$ because its premium is tiny; second, displayed depth
+imbalance shifts the microprice $m_\mu = (b Q_a + a Q_b)/(Q_a + Q_b)$ meaningfully away
+from the midpoint---pulling SPY's ask-heavy $716$ call ($45 \times 80$) down from
+$\$20.440$ to $\$20.4260$, while pushing SOFI's bid-heavy $13$ call ($147 \times 25$) up
+from $\$0.955$ to $\$0.9656$, nearly onto the $\$0.97$ offer.
 
 \begin{table}[ht]
 \centering
-\scriptsize\setlength{\tabcolsep}{3.0pt}
-\begin{tabular}{@{}r rrr r r r l@{}}
+\scriptsize\setlength{\tabcolsep}{2.4pt}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}l rrr r r l@{}}
 \toprule
-$K$ & $C_b / C_a$ & Spr./mid & $V_c(K)$ & Mid edge & Ask edge & Drag/edge & Decision \\
+Contract & Bid / Ask & Size ($Q_b \times Q_a$) & Mid & Rel.\ spr. & Microprice $m_\mu$ & $s_{\max}=5\%$ gate \\
 \midrule
-100 & 4.74 / 4.86 &  2.50\% & 9.182 & $+4.382$ & $+4.322$ &  1.37\% & Pass (highest \$ edge) \\
-105 & 2.61 / 2.71 &  3.76\% & 6.105 & $+3.445$ & $+3.395$ &  1.45\% & Pass (selected OTM) \\
-110 & 1.22 / 1.34 &  9.38\% & 3.807 & $+2.527$ & $+2.467$ &  2.37\% & Pass (borderline spr.) \\
-120 & 0.12 / 0.24 & 66.67\% & 1.222 & $+1.042$ & $+0.982$ &  5.76\% & \textbf{Reject} ($>10\%$ spr.) \\
+\texttt{SPY261231C00716000} & 20.39 / 20.49 & $45 \times 80$ & 20.440 & 0.49\% & 20.4260 & Pass (ask-heavy) \\
+\texttt{SPY261231C00787000} &  0.36 / 0.38  & $276 \times 276$ &  0.370 & 5.41\% &  0.3700 & \textbf{Reject} ($>5\%$) \\
+\texttt{SOFI261224C00013000} & 0.94 / 0.97  & $147 \times 25$ &  0.955 & 3.14\% &  0.9656 & Pass (bid-heavy) \\
+\texttt{SOFI261224C00014000} & 0.49 / 0.51  & $81 \times 30$ &  0.500 & 4.00\% &  0.5046 & Pass (bid-heavy) \\
 \bottomrule
-\end{tabular}
-\caption{Microstructure screening across four 30-day call strikes from
-Table~\ref{tab:chain30} under forecast $(\mu=0.06, s=0.12)$ with $s_{\max}=10\%$ and
-$e_{\min}=0.25$. Notice that the 120 call fails the spread-ratio gate despite positive
-theoretical edge, because closing it early faces a 67\% round-trip liquidity tax.}
+\end{tabular}}
+\caption{Archived OPRA quote quality and microprice examples from the 25~Nov~2026 15:30~ET
+snapshot (Tables~\ref{tab:real-spy-2026-12-31} and~\ref{tab:real-sofi-2026-12-24}, plus
+full archived SPY strike $787C$). Open interest, session volume, and fills are absent from
+the archive and must be gated separately on a live desk.}
 \label{tab:micro-compare}
 \end{table}
 
-Selecting the 30-day 105 call ($C_a = 2.71$, mid $2.66$, relative spread $3.76\%$) gives
-maximum loss $-\$271$, unlimited upside, executable breakeven $\$107.71$, entry Greeks
-$\Delta = +35.9$ sh, $\Gamma = +3.22$ sh/\$, $\Theta_{\rm day} = -\$7.23$/day,
-$\nu_{\rm pt} = +\$10.71$/pt, and net executable expected profit
-$\E[\Pi] = 100(6.1053 - 2.71) = +\$339.53$---with one-way spread drag ($\$5.00$)
-consuming just $1.45\%$ of midpoint edge.
+Now evaluate the edge-filtered long call on SPY's 36-day $720$ call from
+Table~\ref{tab:real-spy-2026-12-31} (\texttt{SPY261231C00720000}, SIP midpoint
+$\$715.685$): bid $\$17.98$, ask $\$18.08$, mid $\$18.030$, displayed size $45 \times 146$,
+quote age $1.31$\,s, $\Delta = 0.4997$, vendor IV $20.96\%$, and relative spread $0.55\%$
+(easily clearing $s_{\max} = 5\%$ with $C_b > 0$). Under a bullish 36-day scenario
+($\mu = 0.042623$, $s = 0.063935$, physical mean spot $F = \$748.3774$) with reserve
+$e_{\min} = \$0.25$/share, the forecast expiry intrinsic value is $V_c(720) = \$36.232$/share,
+establishing a maximum executable debit (reservation price) of
+$V_c(720) - e_{\min} = \$35.982$/share---far above the $\$18.08$ offer. Buying one
+contract at the $\$18.08$ ask ($\$1{,}808.00$; mid $\$1{,}803.00$, one-way spread drag
+$\$5.00$ or $\$0.05$/share) yields maximum loss $-\$1{,}808.00$, unlimited upside,
+executable breakeven $\$738.08$, entry Greeks $\Delta = +49.97$ sh, $\Gamma = +0.85$
+sh/\$, $\Theta_{\rm day} = -\$29.88$/day, $\nu_{\rm pt} = +\$89.65$/pt, and
+$\rho = +\$33.49$/pt, and net executable expected profit
+$\E[\Pi_{\rm EFLC}] = +\$1{,}815.21$ before commissions. The one-way half-spread
+($\$0.05$) consumes only $0.27\%$ ($0.002747$) of the $\$18.202$/share midpoint edge.
+Remember the honest scope limit of the snapshot: because the archive records no open
+interest, session volume, or trade fills, this example demonstrates quote-spread, depth,
+and edge gating on real OPRA top-of-book data, while OI, volume, and live fill execution
+remain mandatory live-desk checks.
 
-\paychart{Terminal spot $S_T$ (USD) --- Edge-filtered long 105 call ($C_a=2.71$, spread $3.76\%$)}{%
-  (70,-271)(105,-271)(135,2729)}
+\paychart[xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}]{SPY horizon spot (USD)}{%
+  (608.000000,-1808.00)(720.000000,-1808.00)(738.080000,0.00)(824.000000,8592.00)}
 
 \section{General microstructure execution rules}
 Every structure in Part~II inherits five universal microstructure safeguards (expanded

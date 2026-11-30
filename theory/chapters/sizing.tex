@@ -20,10 +20,20 @@ capital-budgeting anchor:
   \[
     N_{\rm maxloss} = \left\lfloor \frac{f_{\rm loss}\,E}{|\Pi_{\min}|} \right\rfloor.
   \]
-  On a $\$50{,}000$ account with $f_{\rm loss} = 2\%$ ($\$1{,}000$ risk budget), our 30-day
-  100/110 bull call spread ($|\Pi_{\min}| = \$364$) sizes to
-  $\lfloor 1{,}000 / 364 \rfloor = 2$ spreads ($\$728$ max loss), while our 80/90/110/120
-  iron condor ($|\Pi_{\min}| = \$798$) sizes to $1$ contract.
+  Crucially, floor division may return \textbf{zero} contracts on high-priced underlyings:
+  \emph{never round up}. On a $\$50{,}000$ account with $f_{\rm loss} = 2\%$ ($\$1{,}000$
+  risk budget), our archived 25 Nov 2026 SPY structures (Table~\ref{tab:real-spy-2026-12-31})
+  illustrate this constraint immediately: the GP-selected 716/787 bull call spread
+  ($|\Pi_{\min}| = \$2{,}013.00$) sizes to $\lfloor 1{,}000 / 2{,}013 \rfloor = 0$ spreads,
+  the 645/679/747/781 iron condor ($|\Pi_{\min}| = \$2{,}447.00$) sizes to $0$ contracts,
+  and the 715/679 bull put spread ($|\Pi_{\min}| = \$2{,}630.00$) still sizes to $0$ spreads
+  even under a 3\% ($\$1{,}500$) budget. Only narrower or cheaper defined-risk structures---such
+  as the SPY 690/645 OTM put spread hedge ($|\Pi_{\min}| = \$692.00$, admitting 1 spread at
+  a $\$1{,}000$ cap) or lower-notional SOFI structures
+  (Tables~\ref{tab:real-sofi-2026-12-24} and~\ref{tab:real-sofi-2027-01-15}, where the 29-day
+  14C protective call risks $\$142.50$, the 51-day 12P/14C collar risks $\$99.50$, and the
+  51-day 12P protective put risks $\$175.50$)---fit cleanly inside a $\$1{,}000$ retail
+  per-trade risk cap.
   \item \textbf{Undefined-risk packages} (short straddles, short strangles, naked calls,
   short stock + long put) have infinite upside loss and/or equity-notional downside loss
   down to $S_T = 0$. Broker initial margin is \emph{never} a safe risk measure: standard
@@ -33,36 +43,44 @@ capital-budgeting anchor:
 
 For undefined-risk structures, replace $|\Pi_{\min}|$ with \emph{stressed tail loss}
 measured by either a historical/parametric scenario shock (for example, $\pm 20\%$ spot
-combined with $+15$ IV points) or Conditional Value-at-Risk $\mathrm{CVaR}_{0.95}$ computed
-under a \emph{stressed} volatility regime. Table~\ref{tab:strangle-stress} shows why using
-calm-regime CVaR alone is dangerous on our 30-day 90/110 short strangle
-($\mathrm{Cr} = \$259$).
+combined with $+15$ IV points) or Conditional Value-at-Risk $\mathrm{CVaR}_{0.95}$
+(95\% expected shortfall) computed under a \emph{stressed} volatility regime.
+Table~\ref{tab:strangle-stress} evaluates expiry tail losses across three horizon
+log-return standard deviations for one archived SPY 36-day 667P/752C short strangle
+(natural credit $\mathrm{Cr} = \$1{,}206.00$, breakevens $\$654.94$ and $\$764.06$; full
+retained chain in \texttt{theory/\allowbreak data/\allowbreak snapshot\_spy.csv}, strategy summary in
+Table~\ref{tab:vol-summary}, expiry context in Table~\ref{tab:real-spy-2026-12-31}).
 
 \begin{table}[ht]
 \centering
-\scriptsize\setlength{\tabcolsep}{3.6pt}
-\begin{tabular}{@{}l r r r r@{}}
+\small
+\begin{tabular}{@{}r r r r@{}}
 \toprule
-Horizon regime ($s$, ann.\ vol) & $\mathrm{VaR}_{0.95}$ (\$) & $\mathrm{CVaR}_{0.95}$ (\$)
-  & $|\mathrm{CVaR}_{0.95}| / \mathrm{Cr}$ & Max lots ($L_{\max}{=}\$2{,}500$) \\
+Horizon log SD ($s$) & 95\% VaR loss (\$) & 95\% ES loss (\$) & Lots on \$2{,}500 cap \\
 \midrule
-Calm ($s=0.09$, 31.4\% ann.)     &  $-513.44$ &  $-892.87$ & $3.45\times$ & 2 \\
-Elevated ($s=0.12$, 41.9\% ann.) & $-1{,}113.85$ & $-1{,}659.44$ & $6.41\times$ & 1 \\
-Stressed ($s=0.15$, 52.3\% ann.) & $-1{,}723.91$ & $-2{,}467.63$ & $9.53\times$ & 1 \\
+0.0533 & 2{,}190.34 &  3{,}784.77 & 0 \\
+0.0710 & 4{,}696.78 &  6{,}873.50 & 0 \\
+0.1066 & 9{,}776.50 & 13{,}278.39 & 0 \\
 \bottomrule
 \end{tabular}
-\caption{Exact tail-loss escalation for one 30-day 90/110 short strangle
-($\mathrm{Cr}=\$259$, $\mu=0$) from Table~\ref{tab:chain30}. Sizing off calm volatility
-alone doubles leverage right before a regime shift.}
+\caption{Exact expiry tail-loss escalation (unsigned USD loss, $\mu = 0$) for one SPY
+36-day 667P/752C short strangle ($\mathrm{Cr} = \$1{,}206.00$; full retained chain in
+\texttt{theory/\allowbreak data/\allowbreak snapshot\_spy.csv}, expiry context in Table~\ref{tab:real-spy-2026-12-31}).
+Even in the calmest regime, one contract's 95\% expected shortfall exceeds a $\$2{,}500$
+tail budget, admitting zero lots.}
 \label{tab:strangle-stress}
 \end{table}
 
-Look at the fourth column of Table~\ref{tab:strangle-stress}: when horizon volatility
-moves from calm ($31.4\%$) to stressed ($52.3\%$), expected shortfall in the worst 5\%
-tail jumps nearly threefold to $-\$2{,}468$---almost ten times the $\$259$ credit
-collected! Always size undefined-risk short options using the \emph{stressed} column, and
-keep ample unencumbered cash (commonly 40--60\% of total buying power) in reserve to absorb
-margin expansion without forced liquidation.
+Table~\ref{tab:strangle-stress} delivers a stark real-market lesson. Doubling horizon log
+standard deviation from $s = 0.0533$ to $s = 0.1066$ lifts 95\% expected shortfall from
+$\$3{,}784.77$ to $\$13{,}278.39$---more than eleven times the $\$1{,}206.00$ credit
+collected! Worse still, \emph{even in the calmest volatility regime ($s = 0.0533$), a
+single SPY short strangle's 95\% expected shortfall ($\$3{,}784.77$) already exceeds a
+$\$2{,}500$ tail-loss cap}, yielding \textbf{0 lots} across every row. Never round up to
+one contract: a $\$50{,}000$ desk that wants short-volatility exposure on a $\$715.685$
+index ETF must either cap the wings via a narrower defined-risk iron condor, move to a
+smaller-notional product, or stand aside, while keeping ample unencumbered cash (commonly
+40--60\% of total buying power) in reserve to absorb margin expansion.
 
 \section{Fractional Kelly sizing for asymmetric payoffs}
 The Kelly criterion maximizes the long-run expected logarithmic growth rate of wealth
@@ -78,26 +96,33 @@ $f^* \approx \E[R] / \E[R^2]$; replacing the second moment $\E[R^2] = \mathrm{Va
 with $\mathrm{Var}(R)$ produces the familiar mean-to-variance heuristic
 $f^* \approx \E[R] / \mathrm{Var}(R)$ whenever $\E[R]^2$ is small relative to $\mathrm{Var}(R)$.
 
-\cue{Worked Kelly calculation} Take our GP-selected 30-day 100/110 bull call spread
-($L = \$364$, max gain $\$636$, $\E[\Pi] = +\$100.37$) under $(\mu = 0.04, s = 0.09)$.
-The per-dollar-risked return has mean $\E[R] = 100.37 / 364 = 0.2757$, standard
-deviation $\mathrm{sd}(R) = 1.1672$ ($\mathrm{Var}(R) = 1.3624$), and second moment
-$\E[R^2] = 1.4385$ (computed from full-precision moments, $1.43847\dots$). Exact numerical maximization over the lognormal distribution yields
-$f^* = 21.86\%$ (compared with the quadratic approximation $\E[R]/\E[R^2] = 19.17\%$ and
-the mean/variance heuristic $\E[R]/\mathrm{Var}(R) = 20.24\%$).
+\cue{Worked Kelly calculation on the SPY GP-selected bull call spread}
+Take our archived SPY 36-day GP-selected 716/787 bull call spread (retained chain in
+\texttt{theory/\allowbreak data/\allowbreak snapshot\_spy.csv}, expiry context in Table~\ref{tab:real-spy-2026-12-31},
+Chapter~\ref{ch:regime}: unit loss $L = \$2{,}013.00$, max gain
+$\$5{,}087.00$, $\E[\Pi] = +\$1{,}096.38$) under the ledger's scenario
+$(\mu = 0.039072, s = 0.053279$; note that these are scenario assumptions, not a fitted GP
+forecast). The per-dollar-risked return has mean $\E[R] = 0.5446$ ($0.544649$) and second
+moment $\E[R^2] = 2.0148$ ($2.014774$). Exact numerical maximization over the lognormal
+distribution yields full Kelly $f^* = 38.72\%$.
 
-Never trade full Kelly in live options markets. Because your physical parameters
-$(\mu, s)$ carry substantial estimation error---and because full Kelly suffers brutal
-interim drawdowns even when parameters are exact---practitioners scale down to
+Never trade full Kelly in live options markets. Because physical parameters $(\mu, s)$
+carry substantial estimation error---and because full Kelly suffers brutal interim
+drawdowns even when parameters are exact---practitioners scale down to
 \emph{quarter-Kelly} ($f = 0.25 f^*$) or \emph{tenth-Kelly}, and take the minimum against
 a hard max-loss ceiling:
 \[
   f_{\rm trade} = \min\!\big(0.25\,f^*,\; f_{\rm cap}\big).
 \]
-Here quarter-Kelly is $0.25 \times 21.86\% = 5.47\%$ of equity; capping single-position
-defined risk at $f_{\rm cap} = 2\%$ (or $3\%$ on high-conviction trades) caps the
-$\$50{,}000$ account at 2--4 spreads rather than risking a catastrophic 22\% bet on one
-30-day forecast.
+Here quarter-Kelly is $9.68\%$ ($0.096793$), or $\$4{,}840$ of risk on a $\$50{,}000$
+account. Imposing a hard single-position defined-loss cap of $f_{\rm cap} = 2\%$
+($\$1{,}000$ on $\$50{,}000$) binds strictly tighter than quarter-Kelly and admits
+$\lfloor 1{,}000 / 2{,}013 \rfloor = \mathbf{0}$ spreads! Rather than violating the risk
+budget or rounding up to one spread, a $\$50{,}000$ desk has three disciplined choices:
+(1) tighten strike width on SPY until the net debit sits below $\$1{,}000$, (2) express
+the thesis in a smaller-notional underlying such as SOFI (where the 29-day 14C protective
+call risks $\$142.50$ and the 29-day 12P cash-secured put risks $\$1{,}155.00$, fitting a
+3\% cap though still standing aside at 2\%), or (3) pass on the trade altogether.
 
 \section{Portfolio Greeks limits and beta-weighted delta}
 Position-level risk controls fail when ten separate positions all lose on the exact same
@@ -106,8 +131,8 @@ macro shock. Aggregate risk across the entire book every day on a common scale:
   \item \textbf{Beta-weighted delta ($\Delta_{\rm SPY}$):} summing raw share delta across a
   $\$400$ software stock and a $\$30$ bank stock mixes unlike dollars and unlike market
   sensitivities. Convert every underlying $k$'s dollar delta into equivalent shares of a
-  benchmark index ETF (such as SPY at spot $S_{\rm SPY}$) using its historical beta
-  $\beta_k$:
+  benchmark index ETF (such as SPY at spot $S_{\rm SPY} = \$715.685$) using its historical
+  beta $\beta_k$:
   \[
     \Delta_{\rm SPY} = \sum_k \frac{\beta_k\,\Delta_k\,S_k}{S_{\rm SPY}}.
   \]
@@ -129,6 +154,59 @@ macro shock. Aggregate risk across the entire book every day on a common scale:
   simultaneously, the $(-15\%, +15\text{ IV})$ and $(-20\%, +15\text{ IV})$ cells are the
   most honest numbers on your risk sheet.
 \end{enumerate}
+
+Table~\ref{tab:stress-grid} displays the exact $6 \times 3$ instantaneous stress P/L grid
+for one archived SPY 36-day 715/679 bull put spread (natural credit $\$970.00$, midpoint
+credit $\$981.50$, defined expiry max loss $\$2{,}630.00$; full retained chain in
+\texttt{theory/\allowbreak data/\allowbreak snapshot\_spy.csv}, strategy summary in Table~\ref{tab:mixed-summary},
+expiry context in Table~\ref{tab:real-spy-2026-12-31}). Each cell is computed at entry with
+constant 36-day tenor by shifting each leg's zero-carry mid-implied IV in parallel (from
+base mid IVs of 22.36\% on \texttt{SPY261231P00715000} and 27.34\% on
+\texttt{SPY261231P00679000}) and adding the resulting zero-carry BSM mark change to the
+observed entry P/L at midpoint.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}r r r r@{}}
+\toprule
+Spot move & $-5$ IV points & Flat IV & $+15$ IV points \\
+\midrule
+$-20\%$ & $-2{,}619.18$ & $-2{,}583.83$ & $-2{,}323.14$ \\
+$-15\%$ & $-2{,}518.29$ & $-2{,}385.04$ & $-1{,}949.34$ \\
+$-10\%$ & $-2{,}062.93$ & $-1{,}838.75$ & $-1{,}409.58$ \\
+$+0\%$  &     $+89.47$  &       $-11.50$ &     $-195.05$ \\
+$+10\%$ &    $+938.77$  &      $+872.62$ &     $+600.29$ \\
+$+20\%$ &    $+970.14^*$ &     $+968.36$ &     $+893.93$ \\
+\bottomrule
+\end{tabular}
+\caption{Instantaneous stress P/L (USD) from natural entry for one SPY 36-day 715/679 bull
+put spread, constant tenor, parallel zero-carry mid-IV shifts from base mid IVs of 22.36\%
+(715P) and 27.34\% (679P), added to observed entry midpoint P/L. $^*$The $+20\%$/$-5$~IV
+cell ($+\$970.1358$ unrounded) exceeds the $\$970.00$ entry credit by $\$0.14$ because
+independent strike-by-strike IV pricing implies a negative closing debit of
+$-\$0.001358$/share (a model artifact; an economically consistent closing debit is at
+least zero).}
+\label{tab:stress-grid}
+\end{table}
+
+Notice four operational facts visible in Table~\ref{tab:stress-grid}: first, the
+$(+0\%, \text{Flat IV})$ cell equals $-\$11.50$---the exact natural-versus-midpoint entry
+spread drag ($\$970.00 - \$981.50$) incurred immediately upon crossing the market. Second,
+at unchanged spot, the spread behaves as short vega ($\nu = -\$17.96$/pt): \emph{total} P/L
+from natural entry reaches $-\$195.05$ on a $+15$ IV jump and $+\$89.47$ on a $-5$ IV drop,
+which correspond to isolated IV-shock changes of $-\$183.55$ and $+\$100.97$ relative to
+the $-\$11.50$ unchanged-spot, flat-IV baseline. Third, once spot crashes $-15\%$ or $-20\%$
+well below the long 679 put, instantaneous mark loss approaches the $\$2{,}630.00$ expiry
+cap under flat or falling volatility ($-\$2{,}583.83$ at $-20\%$/Flat IV), while a $+15$ IV
+spike actually softens the instantaneous mark loss ($-\$2{,}323.14$) because a vertical
+spread flips vega sign below its long strike, leaving modest pre-expiry recovery
+optionality. Fourth, in the extreme $(+20\%, -5\text{ IV})$ corner, the ledger model
+prints $+\$970.14$ (unrounded $\$970.1358$)---slightly above the $\$970.00$ expiry maximum
+profit---because pricing each strike independently at its own shifted IV (17.36\% on 715P
+versus 22.34\% on 679P) makes the deep-OTM 679 put slightly dearer than the 715 put
+(implying a $-\$0.001358$/share closing debit). Treat that excess as a strike-by-strike
+model artifact: an economically consistent closing debit cannot fall below zero.
 
 \section{Correlation and diversification traps}
 Selling cash-secured puts on five semiconductor stocks is one concentrated sector bet

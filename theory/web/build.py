@@ -15,11 +15,15 @@ from html import escape
 from pathlib import Path
 
 from bs4 import BeautifulSoup
-from figures import replace_figures
+from figures import axis_options, replace_figures
 
 site = Path("site")
 theory = Path("theory")
 main = (theory / "main.tex").read_text()
+payoff_axis = re.search(r"ylabel=\{Profit / loss \(USD\)\},(xmin=.*?),#1\]", main, re.S)
+if not payoff_axis:
+    raise ValueError("Could not read the default x axis from the LaTeX payoff macro")
+payoff_defaults = axis_options(payoff_axis[1])
 parts = []
 chapter_groups = {}
 for part, appendix, stem in re.findall(
@@ -36,7 +40,22 @@ part_numbers = re.findall(
 )
 if parts[-1] != "Appendices" or len(part_numbers) != len(parts) - 1:
     raise ValueError("Book parts disagree with the compiled table of contents")
-texts = {s: (theory / "chapters" / f"{s}.tex").read_text() for s in chapter_groups}
+
+
+def chapter_source(stem):
+    """Inline the generated TeX before collecting labels and passing text to Pandoc."""
+    source = (theory / "chapters" / f"{stem}.tex").read_text()
+    source = re.sub(
+        r"\\input\{(generated/[\w-]+)\}",
+        lambda m: (theory / (m[1] + ".tex")).read_text(),
+        source,
+    )
+    if re.search(r"\\(?:input|include)\b", source):
+        raise ValueError(f"Unsupported LaTeX include in {stem}")
+    return source
+
+
+texts = {s: chapter_source(s) for s in chapter_groups}
 front = main[main.index(r"\chapter*{Preface}") : main.index(r"\tableofcontents")]
 labels = dict(
     re.findall(r"^\\newlabel\{([^}]+)\}\{\{([^}]*)", (theory / "main.aux").read_text(), re.M)
@@ -58,17 +77,71 @@ chapterdata = {}
 strategy_links = []
 
 
-def convert(name, tex):
-    tex, figures = replace_figures(tex, name)
-    macro = r"\newcommand{\cue}[1]{\par\textbf{GWTCUE #1}\quad}" + "\n"
-    raw = subprocess.run(
-        ["pandoc", "--fail-if-warnings", "-f", "latex", "-t", "html5", "--wrap=none", "--katex"],
-        input=macro + tex,
-        stdout=subprocess.PIPE,
-        text=True,
-        check=True,
+def grouped_header(doc, table):
+    """Move the strike and contract-side labels into a two-level table header."""
+    first, row = table.find_all("tr")[:2]
+    head = table.thead
+    if head is None:
+        head = doc.new_tag("thead")
+        table.tbody.insert_before(head)
+        head.append(first.extract())
+    groups = first.find_all(["th", "td"])
+    columns = row.find_all("td")
+    if not (
+        len(groups) == 3
+        and not groups[0].get_text(strip=True)
+        and columns[0].get_text(strip=True) == "K"
+        and sum(int(group["colspan"]) for group in groups[1:]) == len(columns) - 1
+    ):
+        raise ValueError(f"Unsupported grouped strike headers: {groups}, {columns}")
+    for group in groups[1:]:
+        group.name = "th"
+        group["scope"] = "colgroup"
+    for cell in columns:
+        cell.name = "th"
+    columns[0]["rowspan"] = 2
+    groups[0].replace_with(columns[0].extract())
+    head.append(row.extract())
+
+
+def pandoc_html(tex):
+    # Permit page-layout markup explicitly. Reject raw commands Pandoc would discard.
+    tex = re.sub(r"\\allowbreak\s*", "", tex)
+    tex = re.sub(r"\\cmidrule\([lr]+\)\{\d+-\d+\}", "", tex)
+    tex = re.sub(r"\\setlength\{\\tabcolsep\}\{[\d.]+pt\}", "", tex)
+    tex = re.sub(r"\\(?:centering|scriptsize|small|noindent|addlinespace)\b", "", tex)
+    tex = re.sub(
+        r"\\resizebox\{\\linewidth\}\{!\}\{(\\begin\{tabular\}.*?\\end\{tabular\})\}",
+        r"\1",
+        tex,
+        flags=re.S,
     )
-    doc = soup(raw.stdout)
+    reader = ["pandoc", "--fail-if-warnings", "-f", "latex+raw_tex", "-t", "json"]
+    ast = subprocess.check_output(reader, input=tex, text=True)
+
+    def check_raw(node):
+        if node.get("t") in {"RawInline", "RawBlock"}:
+            command = node["c"][1].strip()
+            if not re.fullmatch(r"\\(?:quad|(?:cite|(?:eq)?ref)(?:\{[\w:,-]+\})?)", command):
+                raise ValueError(f"Unsupported LaTeX: {command}")
+        return node
+
+    json.loads(ast, object_hook=check_raw)
+    html = subprocess.check_output(
+        ["pandoc", "--fail-if-warnings", "-f", "latex", "-t", "html5", "--wrap=none", "--katex"],
+        input=tex,
+        text=True,
+    )
+    return soup(html)
+
+
+def convert(name, tex):
+    tex, figures = replace_figures(tex, name, payoff_defaults)
+    macro = r"\newcommand{\cue}[1]{\par\textbf{GWTCUE #1}\quad}" + "\n"
+    doc = pandoc_html(macro + tex)
+    expected_tables = len(re.findall(r"\\begin\{tabularx?\}", tex))
+    if len(doc.select("table")) != expected_tables:
+        raise ValueError(f"Table count disagrees with LaTeX in {name}: expected {expected_tables}")
     for item in doc.select("strong"):
         if item.get_text().startswith("GWTCUE "):
             item.contents[0].replace_with(item.contents[0][7:])
@@ -109,23 +182,8 @@ def convert(name, tex):
             box["aria-label"] = "Notation and units"
         else:
             raise ValueError(f"Table in {name} needs a caption")
-        if box.get("id") in ("tab:chain30", "tab:chain60"):
-            head = doc.new_tag("thead")
-            table.tbody.insert_before(head)
-            for row in table.tbody.select("tr")[:2]:
-                head.append(row.extract())
-                for cell in row.select("td"):
-                    cell.name = "th"
-                    cell["scope"] = "colgroup" if cell.has_attr("colspan") else "col"
-            groups, columns = (row.find_all("th") for row in head.find_all("tr"))
-            strike, units = columns[0], columns[7]
-            header = [cell.get_text(strip=True) for cell in (groups[0], strike, groups[3], units)]
-            if header != ["", "K", "IV", "(%)"]:
-                raise ValueError(f"Unexpected strike and IV headers in {key}: {header}")
-            strike["rowspan"] = groups[3]["rowspan"] = 2
-            groups[0].replace_with(strike.extract())
-            groups[3].append(" " + units.get_text(strip=True))
-            units.decompose()
+        if table.tr.select_one("[colspan]"):
+            grouped_header(doc, table)
         for cell in table.select("th,td"):
             if cell.name == "th" and not cell.has_attr("scope"):
                 cell["scope"] = "col"
@@ -143,6 +201,14 @@ def convert(name, tex):
         if 'id="payoff-' in markup:
             heading = found.find_previous(["h2", "h3"])
             strategy_links.append((name, heading["id"], heading.get_text(" ", strip=True)))
+        if "GWTCAPTION" in markup:
+            caption = found.parent.find_next_sibling("p")
+            if caption is None or not caption.get_text().startswith("GWTCAPTION "):
+                raise ValueError(f"Missing LaTeX figure caption for {token}")
+            figures[token] = markup.replace(
+                "GWTCAPTION", caption.decode_contents().removeprefix("GWTCAPTION ")
+            )
+            caption.decompose()
         found.parent.replace_with(token)
     markup = str(doc)
     for token, fig in figures.items():
@@ -405,6 +471,15 @@ def build():
     entry()
     for stem in chapterdata:
         chapter(stem)
+    index = site / "index.html"
+    markup, count = re.subn(
+        rf'(href="book/{re.escape(pdf)}" download>\s*Download PDF <span>· )[\d.]+ MB',
+        lambda m: m[1] + size,
+        index.read_text(),
+    )
+    if count != 1:
+        raise ValueError("Expected one book PDF size label on the home page")
+    index.write_text(markup)
 
 
 if __name__ == "__main__":

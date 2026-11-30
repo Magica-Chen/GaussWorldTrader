@@ -6,26 +6,34 @@ partial volatility insulation; iron condors and iron butterflies harvest time de
 implied volatility inside a hard maximum-loss box; broken-wing butterflies sculpt
 asymmetric skew and income with zero risk on one side. Every leg added to shape a payoff
 adds another bid/ask spread, so this chapter tracks both the midpoint price and the exact
-executable natural price for all seven structures.
+executable natural price for all seven structures using the 25~Nov~2026 15:30~ET archived
+SPY snapshot introduced in Chapter~\ref{ch:chain} (Alpaca OPRA feed, SIP midpoint
+$S_0 = \$715.685$, 2026-12-31 expiry at 36~DTE; Table~\ref{tab:real-spy-2026-12-31}
+prints representative strikes while intermediate strikes come from the full archived
+2026-12-31 chain at the same minute). Natural prices cross the ask on buys and the bid on
+sales, subject to displayed size and before fees, carry, borrow, and dividends.
 
 \begin{table}[ht]
 \centering
-\scriptsize\setlength{\tabcolsep}{2.9pt}
+\scriptsize\setlength{\tabcolsep}{2.6pt}
 \begin{tabular}{@{}l l r r r l@{}}
 \toprule
-Strategy & Legs (30 DTE) & $B_{\rm exec}$ (\$) & Max profit & Max loss & Exec.\ BE(s) \\
+Strategy & Legs (36 DTE) & $B_{\rm exec}$ (\$) & Max profit & Max loss & Exec.\ BE(s) \\
 \midrule
-Bull call spread & $+100C, -110C$ & $-3.64$ & $+\$636$ & $-\$364$ & 103.64 \\
-Bull put spread & $-100P, +90P$ & $+3.25$ & $+\$325$ & $-\$675$ & 96.75 \\
-Bear call spread & $-100C, +110C$ & $+3.40$ & $+\$340$ & $-\$660$ & 103.40 \\
-Bear put spread & $+100P, -90P$ & $-3.49$ & $+\$651$ & $-\$349$ & 96.51 \\
-Iron condor & $+80P, -90P, -110C, +120C$ & $+2.02$ & $+\$202$ & $-\$798$ & 87.98 / 112.02 \\
-Iron butterfly & $+90P, -100P, -100C, +110C$ & $+6.65$ & $+\$665$ & $-\$335$ & 93.35 / 106.65 \\
-Put BWB & $+105P, -2\times 100P, +90P$ & $+0.28$ & $+\$528$ & $-\$472$ & 94.72 \\
+Bull call spread & $+708C, -787C$ & $-25.51$ & $+\$5{,}349$ & $-\$2{,}551$ & 733.51 \\
+Bull put spread & $-715P, +679P$ & $+9.70$ & $+\$970$ & $-\$2{,}630$ & 705.30 \\
+Bear call spread & $-720C, +772C$ & $+16.88$ & $+\$1{,}688$ & $-\$3{,}512$ & 736.88 \\
+Bear put spread & $+715P, -645P$ & $-14.48$ & $+\$5{,}552$ & $-\$1{,}448$ & 700.52 \\
+Iron condor & $+645P, -679P, -747C, +781C$ & $+9.53$ & $+\$953$ & $-\$2{,}447$ & 669.47 / 756.53 \\
+Iron butterfly & $+663P, -716P, -716C, +769C$ & $+31.64$ & $+\$3{,}164$ & $-\$2{,}136$ & 684.36 / 747.64 \\
+Put BWB & $+726P, -2\times 716P, +691P$ & $+2.97$ & $+\$1{,}297$ & $-\$1{,}203$ & 703.03 \\
 \bottomrule
 \end{tabular}
-\caption{Defined-risk mixed strategies priced at executable bid/ask from
-Table~\ref{tab:chain30} ($S_0=100$). All maxima and minima are strictly bounded.}
+\caption{Defined-risk mixed strategies priced at executable OPRA bid/ask from the
+25~Nov~2026 15:30~ET archived SPY 2026-12-31 (36~DTE) chain (SIP midpoint $\$715.685$;
+condensed quotes in Table~\ref{tab:real-spy-2026-12-31}, intermediate strikes from the
+full archived slice). All dollar maxima and minima are per 100-share package and strictly
+bounded.}
 \label{tab:mixed-summary}
 \end{table}
 
@@ -34,11 +42,14 @@ A vertical spread pairs one long option and one short option of the same type an
 expiration at different strikes ($K_1$ and $K_2$). Debit verticals (bull call, bear put)
 seek directional follow-through toward the short strike with lower outlay and lower theta
 than outright options; credit verticals (bull put, bear call) collect upfront premium and
-profit if spot stays on the favorable side of the short strike. Notice an important parity
-check across Table~\ref{tab:mixed-summary}: at zero carry, the 100/110 bull call
-(debit $\$3.64$, max profit $\$636$) and the 100/110 bear call (credit $\$3.40$, max loss
-$\$660$) are exact mirror images separated only by the $\$0.24$ round-trip spread of the
-two strikes.
+profit if spot stays on the favorable side of the short strike. For any shared strike pair
+$(K_1, K_2)$ and expiration, a call debit spread and the reverse call credit spread are
+exact payoff mirror images whose executable entry prices differ only by the combined
+round-trip bid/ask spread of the two strikes. Across Table~\ref{tab:mixed-summary},
+however, each of the four archived SPY verticals selects its own strike pair and width
+(\$79, \$36, \$52, and \$70) to match its directional and delta criteria on a real
+downside-skewed surface ($\mathrm{RR}_{25} = -10.750$ vol points) rather than forcing
+artificial equal-width symmetry.
 
 \subsection{Bull call spread (call debit spread)}
 \cue{Position} Buy one lower-strike call at $K_1$ ($n_1 = +1$) and sell one higher-strike
@@ -61,25 +72,42 @@ Execute by buying $K_1$ near ATM ($\Delta \in [0.45, 0.60]$) and selling $K_2$ n
 target ($1.10 S_0$ to $1.20 S_0$) at 20--45 DTE via an MLEG debit limit order, keeping
 debit around 40--60\% of width.
 
-\cue{Vol-aware note} Near $K_1$, the spread is slightly long vega and negative theta; once
-spot rises past midpoint toward $K_2$, vega flips negative and theta flips positive.
-Because you sell the lower-IV upper strike on a downside-skewed curve, a steeper skew
-slightly increases debit cost relative to a flat surface.
+\cue{Vol-aware note} Near $K_1$, the spread is long vega and negative theta; once spot
+rises past the strike midpoint toward $K_2$, vega flips negative and theta flips positive.
+Because you sell the lower-IV upper strike on a downside-skewed curve---in the worked SPY
+example below, 22.53\% vendor IV on the 708 call versus 15.10\% on the 787 call---steep
+downside skew reduces the short call's credit and leaves the debit closer to an outright
+long call than a flat surface would.
 
 \cue{Chain checklist} Check MLEG net debit against 40--60\% of strike width, two-leg
-spread drag, ask/bid sizes $Q_a(K_1)$ and $Q_b(K_2)$, and ex-dividend dates if $K_2$
+spread drag, ask/bid sizes $Q_a(K_1)$ and $Q_b(K_2)$, relative spread on a far-OTM short
+cap, absolute dollar width against account risk limits, and ex-dividend dates if $K_2$
 moves in the money.
 
-\cue{Worked example} Buy the 30-day 100 call ($C_a = 4.86$) and sell the 110 call
-($C_b = 1.22$) from Table~\ref{tab:chain30}. Executable debit is $D = \$3.64$ ($\$364$;
-mid $\$3.52$, spread drag $\$12.00$). Maximum profit is $+\$636$ for $S_T \ge 110$;
-maximum loss is $-\$364$ for $S_T \le 100$; executable breakeven is $\$103.64$. Entry
-Greeks are $\Delta = +31.1$ sh, $\Gamma = +0.71$ sh/\$, $\Theta_{\rm day} = -\$2.58$/day,
-and $\nu_{\rm pt} = +\$3.09$/pt. Under $(\mu = 0.04, s = 0.09)$, $V_c(100) = 6.3525$,
-$V_c(110) = 1.7087$, and $\E[\Pi_{\rm BC}] = 100(6.3525 - 1.7087 - 3.64) = +\$100.37$.
+\cue{Worked example} Both strikes come from the full archived 25~Nov~2026 15:30~ET SPY
+2026-12-31 (36~DTE) chain beyond the condensed rows of Table~\ref{tab:real-spy-2026-12-31}.
+Buy one 708 call (\texttt{SPY261231C00708000}, $25.45 \times 25.87$, mid $25.660$, spread
+$1.64\%$, size $116 \times 159$, quote age $1.32$~s, $\Delta = 0.5955$, IV $22.53\%$) at
+$C_a = 25.87$ and sell one 787 call (\texttt{SPY261231C00787000}, $0.36 \times 0.38$, mid
+$0.370$, spread $5.41\%$, size $276 \times 276$, quote age $1.60$~s, $\Delta = 0.0288$, IV
+$15.10\%$) at $C_b = 0.36$. Executable debit is $D = \$25.51$ ($\$2{,}551.00$; mid
+$\$2{,}529.00$, spread drag $\$22.00$). Maximum profit is $+\$5{,}349.00$ for
+$S_T \ge 787$; maximum loss is $-\$2{,}551.00$ for $S_T \le 708$; executable breakeven is
+$\$733.51$. Two real-chain caveats stand out immediately: first, the highest listed strike
+in the archived slice (787) sits just below $110\%$ of $\$715.685$ and carries only
+$0.0288$ delta with a $5.41\%$ relative spread, offsetting just $\$36.00$ of the long call
+so debit/width drops to $32.29\%$ of the $\$79$ width---missing the 40--60\% guideline;
+second, a single $\$79$-wide spread risking $\$2{,}551.00$ already exceeds $5\%$ of a
+$\$50{,}000$ retail account (Chapter~\ref{ch:sizing}). Entry Greeks confirm how close the
+package stays to an outright long call: $\Delta = +56.67$~sh, $\Gamma = +0.58$~sh/\$,
+$\Theta_{\rm day} = -\$28.38$/day, $\nu_{\rm pt} = +\$72.30$/pt, and
+$\rho = +\$37.50$/rate~pt. Under the bullish scenario $(\mu = 0.039072, s = 0.060383,
+F = \$745.56)$, $V_c(708) = 42.3304$ (leg expected P/L $+\$1{,}646.04$) and
+$V_c(787) = 4.6795$ (leg expected P/L $-\$431.95$), giving
+$\E[\Pi_{\rm BC}] = +\$1{,}214.08$ at natural prices.
 
-\paychart{Terminal spot $S_T$ (USD) --- Bull call spread 100/110 ($D=3.64$)}{%
-  (70,-364)(100,-364)(110,636)(135,636)}
+\paychart[xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}]{SPY horizon spot (USD)}{%
+  (608.000000,-2551.00)(708.000000,-2551.00)(733.510000,-0.00)(787.000000,5349.00)(824.000000,5349.00)}
 
 \subsection{Bull put spread (put credit spread)}
 \cue{Position} Sell one higher-strike put at $K_1$ ($n_1 = -1$) and buy one lower-strike
@@ -95,7 +123,7 @@ $\Pi_{\min} = -100(K_1 - K_2 - \mathrm{Cr})$ for $S_T \le K_2$; executable break
 $S_{\rm BE} = K_1 - \mathrm{Cr}$.
 
 \cue{Suitability (general, theory, empirical, and execution)}
-Moderately bullish or neutral view harvesting theta with defined downside risk (a capped
+Moderately bullish or neutral view harvesting premium with defined downside risk (a capped
 alternative to a cash-secured put). Expected profit is
 $\E[\Pi_{\rm BP}] = -100(V_p(K_1) - V_p(K_2)) + 100\,\mathrm{Cr}$. Empirically, enter when
 expected drawdown is under 5--8\% and IV percentile exceeds 60. Execute by selling an ATM
@@ -103,28 +131,41 @@ or OTM put ($0.90 S_0$ to $1.00 S_0$, $|\Delta| \in [0.20, 0.50]$) and buying a 
 5--10\% lower at 20--45 DTE via an MLEG credit limit order, targeting credit of at least
 25--40\% of strike width.
 
-\cue{Vol-aware note} Short vega and positive theta at entry; benefits when IV compresses
-and spot stays above $K_1$. Note that steep downside skew makes the protective lower put
-$K_2$ more expensive in IV terms than $K_1$, slightly narrowing net credit compared to a
-flat smile.
+\cue{Vol-aware note} Short vega and negative gamma at entry, benefiting when IV compresses
+and spot stays above $K_1$. Crucially, steep downside equity skew can overturn the textbook
+assumption that a put credit spread starts with positive theta: buying a much higher-IV
+protective put at $K_2$ narrows net credit relative to a flat smile and can make the long
+wing decay \emph{faster} per day than the near-ATM short put. In the archived SPY example
+below, net entry theta is slightly negative ($-\$0.26$/day) until spot moves favorably or
+the lower wing's time value shrinks.
 
-\cue{Chain checklist} Check net credit-to-width ratio ($\ge 25$--$33\%$), relative spread
-on the protective lower put $K_2$, bid/ask sizes, earnings calendar, and pin risk near
-$K_1$ into expiration week.
+\cue{Chain checklist} Check net credit-to-width ratio ($\ge 25$--$33\%$), verify entry
+theta sign on steeply skewed chains, inspect relative spread on the protective lower put
+$K_2$, bid/ask sizes, event calendar, and pin risk near $K_1$ into expiration week.
 
-\cue{Worked example} Sell the 30-day 100 put ($P_b = 4.74$) and buy the 90 put
-($P_a = 1.49$) from Table~\ref{tab:chain30}. Executable credit is $\mathrm{Cr} = \$3.25$
-($\$325$; mid $\$3.37$, spread drag $\$12.00$), or $32.5\%$ of the \$10 width. Maximum
-profit is $+\$325$ for $S_T \ge 100$; maximum loss is $-\$675$ for $S_T \le 90$;
-executable breakeven is $\$96.75$. Entry Greeks are $\Delta = +28.7$ sh,
-$\Gamma = -1.21$ sh/\$, $\Theta_{\rm day} = +\$2.17$/day, and $\nu_{\rm pt} = -\$3.66$/pt.
-Under $(\mu = 0.03, s = 0.09)$, $V_p(100) = 2.1777$, $V_p(90) = 0.2272$, and
-$\E[\Pi_{\rm BP}] = 100(3.25 - 2.1777 + 0.2272) = +\$129.96$. (An OTM 95/85 bull put
-from the same chain collects $\$2.70 - \$0.71 = \$1.99$, lowering breakeven to $\$93.01$
-for max loss $-\$801$.)
+\cue{Worked example} Both strikes come from the full archived 2026-12-31 (36~DTE) SPY
+chain, sitting immediately beside the 716 and 680 rows of
+Table~\ref{tab:real-spy-2026-12-31}. Sell one 715 put (\texttt{SPY261231P00715000},
+$19.62 \times 19.77$, mid $19.695$, spread $0.76\%$, size $177 \times 61$, quote age
+$1.32$~s, $\Delta = -0.4598$, IV $23.88\%$) at $P_b = 19.62$ and buy one 679 put
+(\texttt{SPY261231P00679000}, $9.84 \times 9.92$, mid $9.880$, spread $0.81\%$, size
+$134 \times 59$, quote age $1.31$~s, $\Delta = -0.2488$, IV $28.35\%$) at $P_a = 9.92$.
+Executable credit is $\mathrm{Cr} = \$9.70$ ($\$970.00$; mid $\$981.50$, spread drag
+$\$11.50$), or $26.94\%$ of the $\$36$ strike width---inside the 25--40\% screen though
+below a tighter 30--33\% heuristic. Maximum profit is $+\$970.00$ for $S_T \ge 715$;
+maximum loss is $-\$2{,}630.00$ for $S_T \le 679$; executable breakeven is $\$705.30$.
+Entry Greeks from the archived snapshot are $\Delta = +21.10$~sh, $\Gamma = -0.24$~sh/\$,
+$\Theta_{\rm day} = -\$0.26$/day, $\nu_{\rm pt} = -\$17.96$/pt, and
+$\rho = +\$15.86$/rate~pt. Notice the real-data flip in $\Theta_{\rm day}$: because SPY's
+downside skew prices the protective 679 put at $28.35\%$ vendor IV versus $23.88\%$ on the
+short 715 put, the long 679 put carries a slightly larger daily decay ($-\$25.96$/day per
+contract) than the short 715 put earns ($+\$25.70$/day), leaving net entry theta slightly
+negative at $-\$0.26$/day! Under $(\mu = 0.028416, s = 0.053279, F = \$737.36)$,
+$V_p(715) = 6.7611$ (leg expected P/L $+\$1{,}285.89$) and $V_p(679) = 0.9902$ (leg
+expected P/L $-\$892.98$), yielding $\E[\Pi_{\rm BP}] = +\$392.91$ at natural prices.
 
-\paychart{Terminal spot $S_T$ (USD) --- Bull put spread 100/90 ($\mathrm{Cr}=3.25$)}{%
-  (70,-675)(90,-675)(100,325)(135,325)}
+\paychart[xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}]{SPY horizon spot (USD)}{%
+  (608.000000,-2630.00)(679.000000,-2630.00)(705.300000,-0.00)(715.000000,970.00)(824.000000,970.00)}
 
 \subsection{Bear call spread (call credit spread)}
 \cue{Position} Sell one lower-strike call at $K_1$ ($n_1 = -1$) and buy one higher-strike
@@ -147,28 +188,38 @@ selling $K_1$ at $1.00 S_0$ to $1.10 S_0$ ($\Delta \in [0.20, 0.50]$) and buying
 5--10\% higher at 20--45 DTE via an MLEG credit limit order, targeting credit of 25--40\%
 of width.
 
-\cue{Vol-aware note} Short vega and positive theta at entry, AND favored by normal
-downside equity skew: you sell higher model IV at $K_1$ (42.00\%, executing at 41.47\%
-bid IV) and buy lower model IV at $K_2$ (39.00\%, executing at 39.68\% ask IV). That skew
-tailwind explains why our 100/110 bear call collects $\$3.40$ credit
-while the equidistant 100/90 bull put collects $\$3.25$.
+\cue{Vol-aware note} Short vega and strongly positive theta at entry, reinforced by normal
+downside equity skew: in the worked SPY example below, you sell $20.96\%$ vendor IV at
+$K_1 = 720$ (zero-carry bid/ask IV band $22.31\%$--$22.42\%$) and buy $15.40\%$ vendor IV
+at $K_2 = 772$. That skew tailwind explains why the 720/772 bear call captures $32.46\%$ of
+its $\$52$ width and $+\$22.76$/day of theta, whereas the 715/679 bull put---fighting skew
+in the opposite direction---captures $26.94\%$ of its $\$36$ width with slightly negative
+entry theta ($-\$0.26$/day).
 
 \cue{Chain checklist} Check credit-to-width ratio, relative spread on the upper wing
 $K_2$, ex-dividend date (short call early-assignment risk if $K_1$ goes ITM), and bid/ask
-sizes on both legs.
+sizes on both legs (especially the short call bid size).
 
-\cue{Worked example} Sell the 30-day 100 call ($C_b = 4.74$) and buy the 110 call
-($C_a = 1.34$) from Table~\ref{tab:chain30}. Executable credit is $\mathrm{Cr} = \$3.40$
-($\$340$; mid $\$3.52$, spread drag $\$12.00$), or $34.0\%$ of width. Maximum profit is
-$+\$340$ for $S_T \le 100$; maximum loss is $-\$660$ for $S_T \ge 110$; executable
-breakeven is $\$103.40$. Entry Greeks are $\Delta = -31.1$ sh, $\Gamma = -0.71$ sh/\$,
-$\Theta_{\rm day} = +\$2.58$/day, and $\nu_{\rm pt} = -\$3.09$/pt. Under
-$(\mu = -0.03, s = 0.09)$, $V_c(100) = 2.4087$, $V_c(110) = 0.3830$, and
-$\E[\Pi_{\rm BCall}] = 100(3.40 - 2.4087 + 0.3830) = +\$137.43$. (An OTM 105/115 bear
-call collects $\$2.61 - \$0.57 = \$2.04$, lifting breakeven to $\$107.04$.)
+\cue{Worked example} Sell the 36-day 720 call (\texttt{SPY261231C00720000}, printed in
+Table~\ref{tab:real-spy-2026-12-31}: $17.98 \times 18.08$, mid $18.030$, spread $0.55\%$,
+size $45 \times 146$, quote age $1.31$~s, $\Delta = 0.4997$, IV $20.96\%$) at
+$C_b = 17.98$ and buy the 772 call from the full archived 2026-12-31 chain
+(\texttt{SPY261231C00772000}, $1.06 \times 1.10$, mid $1.080$, spread $3.70\%$, size
+$150 \times 618$, quote age $1.40$~s, $\Delta = 0.0716$, IV $15.40\%$) at $C_a = 1.10$.
+Executable credit is $\mathrm{Cr} = \$16.88$ ($\$1{,}688.00$; mid $\$1{,}695.00$, tight
+two-leg spread drag $\$7.00$), or $32.46\%$ of the $\$52$ width. Maximum profit is
+$+\$1{,}688.00$ for $S_T \le 720$; maximum loss is $-\$3{,}512.00$ for $S_T \ge 772$;
+executable breakeven is $\$736.88$. Note that displayed bid size on the 720 call ($45$
+contracts) is the binding top-of-book limit if scaling up. Entry Greeks are
+$\Delta = -42.81$~sh, $\Gamma = -0.46$~sh/\$, $\Theta_{\rm day} = +\$22.76$/day
+($+\$29.88$/day from the short 720 call minus $\$7.12$/day on the long 772 call),
+$\nu_{\rm pt} = -\$58.94$/pt, and $\rho = -\$28.54$/rate~pt. Under
+$(\mu = -0.024864, s = 0.053279, F = \$699.10)$, $V_c(720) = 6.8775$ (leg expected P/L
+$+\$1{,}110.25$) and $V_c(772) = 0.4776$ (leg expected P/L $-\$62.24$), giving
+$\E[\Pi_{\rm BCall}] = +\$1{,}048.00$ at natural prices.
 
-\paychart{Terminal spot $S_T$ (USD) --- Bear call spread 100/110 ($\mathrm{Cr}=3.40$)}{%
-  (70,340)(100,340)(110,-660)(135,-660)}
+\paychart[xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}]{SPY horizon spot (USD)}{%
+  (608.000000,1688.00)(720.000000,1688.00)(736.880000,0.00)(772.000000,-3512.00)(824.000000,-3512.00)}
 
 \subsection{Bear put spread (put debit spread)}
 \cue{Position} Buy one higher-strike put at $K_1$ ($n_1 = +1$) and sell one lower-strike
@@ -191,25 +242,39 @@ forecasting a 5--15\% decline in a low-to-mid IV percentile regime. Execute by b
 $K_1$ near $0.95 S_0$ to $1.00 S_0$ and selling $K_2$ near $0.85 S_0$ to $0.90 S_0$ at
 20--45 DTE via an MLEG debit limit order, targeting a debit around 35--55\% of width.
 
-\cue{Vol-aware note} Downside skew works in favor of a bear put spread: you buy 42.00\%
-model IV at $K_1=100$ (42.52\% ask IV) and sell richer 45.00\% model IV at $K_2=90$
-(44.27\% bid IV), discounting the net debit to
-$\$3.49$ versus $\$3.64$ for the symmetric 100/110 bull call spread!
+\cue{Vol-aware note} Downside skew works strongly in favor of a bear put spread: in our
+SPY snapshot you buy $23.88\%$ vendor IV at $K_1 = 715$ and sell much richer $32.80\%$
+vendor IV at $K_2 = 645$ (zero-carry bid/ask IV band $31.94\%$--$32.06\%$). Selling that
+steep downside wing discounts the net debit to $\$14.48$ ($20.69\%$ of its $\$70$ width)
+and cuts daily time decay to $-\$4.48$/day---compared with $\$25.51$ ($32.29\%$ of width)
+and $-\$28.38$/day on the $\$79$-wide 708/787 bull call spread.
 
 \cue{Chain checklist} Check net debit-to-width ratio, executable skew advantage
 $\sigma_{\rm bid}(K_2) - \sigma_{\rm ask}(K_1)$, wing liquidity at $K_2$, and MLEG order
 routing.
 
-\cue{Worked example} Buy the 30-day 100 put ($P_a = 4.86$) and sell the 90 put
-($P_b = 1.37$) from Table~\ref{tab:chain30}. Executable debit is $D = \$3.49$ ($\$349$;
-mid $\$3.37$, spread drag $\$12.00$). Maximum profit is $+\$651$ for $S_T \le 90$;
-maximum loss is $-\$349$ for $S_T \ge 100$; executable breakeven is $\$96.51$. Entry
-Greeks are $\Delta = -28.7$ sh, $\Gamma = +1.21$ sh/\$, $\Theta_{\rm day} = -\$2.17$/day,
-and $\nu_{\rm pt} = +\$3.66$/pt. Under $(\mu = -0.05, s = 0.11)$, $V_p(100) = 6.7794$,
-$V_p(90) = 1.8403$, and $\E[\Pi_{\rm BPut}] = 100(6.7794 - 1.8403 - 3.49) = +\$144.92$.
+\cue{Worked example} Buy one 36-day 715 put from the full archived 2026-12-31 SPY chain
+(\texttt{SPY261231P00715000}, $19.62 \times 19.77$, mid $19.695$, spread $0.76\%$, size
+$177 \times 61$, quote age $1.32$~s, $\Delta = -0.4598$, IV $23.88\%$) at $P_a = 19.77$
+and sell one 645 put (\texttt{SPY261231P00645000}, printed in
+Table~\ref{tab:real-spy-2026-12-31}: $5.29 \times 5.35$, mid $5.320$, spread $1.13\%$,
+size $222 \times 292$, quote age $1.32$~s, $\Delta = -0.1362$, IV $32.80\%$) at
+$P_b = 5.29$. Executable debit is $D = \$14.48$ ($\$1{,}448.00$; mid $\$1{,}437.50$,
+spread drag $\$10.50$). Maximum profit is $+\$5{,}552.00$ for $S_T \le 645$; maximum loss
+is $-\$1{,}448.00$ for $S_T \ge 715$; executable breakeven is $\$700.52$. As the archive
+notes, 645 is the lowest listed strike in the slice (just above $90\%$ of $\$715.685$),
+and selling its rich $32.80\%$ IV compresses debit/width to $20.69\%$ of the $\$70$
+width---well below the 35--55\% textbook band, giving a higher max-reward-to-risk ratio at
+the cost of requiring a deeper sell-off to hit full profit. Entry Greeks are
+$\Delta = -32.36$~sh, $\Gamma = +0.44$~sh/\$, $\Theta_{\rm day} = -\$4.48$/day
+($-\$25.70$/day on the long 715 put largely offset by $+\$21.22$/day on the short 645
+put), $\nu_{\rm pt} = +\$40.12$/pt, and $\rho = -\$24.26$/rate~pt. Under
+$(\mu = -0.046175, s = 0.060383, F = \$684.64)$, $V_p(715) = 36.2100$ (leg expected P/L
+$+\$1{,}644.00$) and $V_p(645) = 3.4215$ (leg expected P/L $+\$186.85$), giving
+$\E[\Pi_{\rm BPut}] = +\$1{,}830.85$ at natural prices.
 
-\paychart{Terminal spot $S_T$ (USD) --- Bear put spread 100/90 ($D=3.49$)}{%
-  (70,651)(90,651)(100,-349)(135,-349)}
+\paychart[xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}]{SPY horizon spot (USD)}{%
+  (608.000000,5552.00)(645.000000,5552.00)(700.520000,0.00)(715.000000,-1448.00)(824.000000,-1448.00)}
 
 \section{Winged premium (iron condor, iron butterfly, and broken-wing butterfly)}
 Adding long protective wings outside a short strangle or short straddle converts unlimited
@@ -246,34 +311,49 @@ seeking net credit of at least 20--35\% of wing width (taking profit near 50\% o
 
 \cue{Vol-aware note} Short vega and positive theta; thrives in elevated IV percentile
 regimes with normal or steep smile (avoid overpaying for far-OTM wings when $\mathrm{BF}_{25}$
-is extreme).
+is extreme---here SPY's 36-day $\mathrm{BF}_{25}$ is a mild $+0.32$ vol points, while
+$\mathrm{RR}_{25} = -10.750$ vol points is steep). Note a subtle real-skew effect: even
+when the short put and short call are matched at 25~delta, buying equal-dollar wings
+produces a materially higher delta magnitude on the high-IV put wing than on the low-IV
+call wing, imparting a negative net entry delta.
 
-\cue{Chain checklist} Check \emph{all four} leg spreads---especially the outer wings
-($K_{p2}, K_{c2}$), where relative spreads often exceed 40\%! Verify four-leg MLEG credit
-versus midpoint credit, total wing width $w$, earnings dates, and minimum displayed size
-across all four rows.
+\cue{Chain checklist} Check \emph{all four} leg spreads---especially cheap far-OTM call
+or single-stock wings, where percentage spreads widen quickly even at penny dollar widths!
+Verify four-leg MLEG credit versus midpoint credit, equal wing width $w$ against strike
+grid constraints, event dates, and minimum displayed size across all four rows.
 
-\cue{Worked example} Sell the 30-day 90 put ($1.37$) and 110 call ($1.22$), and buy the
-80 put ($0.33$) and 120 call ($0.24$) from Table~\ref{tab:chain30} ($w = 10$). Executable
-credit is $\mathrm{Cr} = 1.37 - 0.33 + 1.22 - 0.24 = \$2.02$ ($\$202$ per package) versus
-$\$2.26$ at mid---a four-leg spread drag of $\$24.00$ ($11.88\%$ of executable credit).
-Because each of the four legs carries a $\$0.12$ bid/ask spread, each contributes exactly
-$\$6.00$ to the $\$24.00$ entry drag---the two outer wings cost $\$12.00$ in dollars,
-matching the two shorts, while showing observed entry full spreads of 44.44\% and 66.67\%
-of midpoint (one-way midpoint-to-touch costs of 22.22\% and 33.33\%, or $\$6.00$ per wing
-contract; future exit spreads are unknown and can widen further if the wings decay).
-Maximum profit is $+\$202$ on
-$[90, 110]$; maximum loss is $-\$798$ outside $[80, 120]$; executable breakevens are
-$\$87.98$ and $\$112.02$. Entry Greeks are $\Delta = -2.6$ sh, $\Gamma = -3.11$ sh/\$,
-$\Theta_{\rm day} = +\$7.46$/day, and $\nu_{\rm pt} = -\$10.72$/pt. Under
-$(\mu = 0, s = 0.09)$, $V_p(80) = 0.0150, V_p(90) = 0.4644, V_c(110) = 0.7667,
-V_c(120) = 0.0882$ (their full-precision net expected liability rounds to $1.1280$ per
-share), giving
-$\E[\Pi_{\rm IC}] = 100(2.02 - 1.1280) = +\$89.20$ at natural prices (versus $+\$113.20$
-at mid).
+\cue{Worked example} Using the 25~Nov~2026 15:30~ET archived SPY 2026-12-31 (36~DTE) chain
+(the 645 put appears in Table~\ref{tab:real-spy-2026-12-31}, while 679, 747, and 781 come
+from the full archived slice), assemble equal $\$34$ wings around 25-delta shorts: buy one
+645 put (\texttt{SPY261231P00645000}, $5.29 \times 5.35$, mid $5.320$, spread $1.13\%$,
+size $222 \times 292$, age $1.32$~s, $\Delta = -0.1362$, IV $32.80\%$), sell one 679 put
+(\texttt{SPY261231P00679000}, $9.84 \times 9.92$, mid $9.880$, spread $0.81\%$, size
+$134 \times 59$, age $1.31$~s, $\Delta = -0.2488$, IV $28.35\%$), sell one 747 call
+(\texttt{SPY261231C00747000}, $5.62 \times 5.70$, mid $5.660$, spread $1.41\%$, size
+$120 \times 294$, age $1.32$~s, $\Delta = 0.2480$, IV $17.54\%$), and buy one 781 call
+(\texttt{SPY261231C00781000}, $0.54 \times 0.58$, mid $0.560$, spread $7.14\%$, size
+$567 \times 602$, age $1.54$~s, $\Delta = 0.0413$, IV $15.12\%$). Executable credit is
+$\mathrm{Cr} = 9.84 - 5.35 + 5.62 - 0.58 = \$9.53$ ($\$953.00$ per package, or $28.03\%$
+of the $\$34$ wing width---squarely inside the 20--35\% screen) versus $\$966.00$ at mid,
+a four-leg spread drag of only $\$13.00$. Liquid SPY wings are far tighter than
+thin single-stock wings: the 645 put quotes a $1.13\%$ spread, and even the cheapest leg
+(the $\$0.56$-mid 781 call) has a $7.14\%$ full spread ($\$0.04$ wide, $\$2.00$
+half-spread, $602$ contracts offered). Notice the strike-grid caveat recorded in the
+archive: because equal $\$34$ wings place 781 under $5\%$ above 747, no archived equal
+width satisfies both 5--10\% wing distances simultaneously with both shorts in 15--25
+delta. Maximum profit is $+\$953.00$ on $[679, 747]$; maximum loss is $-\$2{,}447.00$
+outside $[645, 781]$; executable breakevens are $\$669.47$ and $\$756.53$. Entry Greeks
+are $\Delta = -9.41$~sh, $\Gamma = -0.74$~sh/\$, $\Theta_{\rm day} = +\$19.47$/day,
+$\nu_{\rm pt} = -\$73.37$/pt, and $\rho = -\$5.68$/rate~pt. Observe how the two shorts are
+nearly delta-neutral ($+24.88 - 24.80 = +0.08$~sh), yet steep skew makes the 645 put wing
+carry $-13.62$~sh of delta against $+4.13$~sh on the 781 call wing, tilting this
+``neutral'' condor to $-9.41$~sh bearish delta! Under $(\mu = 0.000000, s = 0.046175,
+F = \$716.45)$, $V_p(645) = 0.1236$ (leg P/L $-\$522.64$), $V_p(679) = 1.9494$ (leg P/L
+$+\$789.06$), $V_c(747) = 3.3650$ (leg P/L $+\$225.50$), and $V_c(781) = 0.4144$ (leg P/L
+$-\$16.56$), giving $\E[\Pi_{\rm IC}] = +\$475.35$ at natural prices.
 
-\paychart{Terminal spot $S_T$ (USD) --- Iron condor 80/90/110/120 ($\mathrm{Cr}=2.02$)}{%
-  (70,-798)(80,-798)(90,202)(110,202)(120,-798)(135,-798)}
+\paychart[xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}]{SPY horizon spot (USD)}{%
+  (608.000000,-2447.00)(645.000000,-2447.00)(669.470000,0.00)(679.000000,953.00)(747.000000,953.00)(756.530000,0.00)(781.000000,-2447.00)(824.000000,-2447.00)}
 
 \subsection{Iron butterfly}
 \cue{Position} Sell an ATM straddle at center strike $K$ ($n_{c0}=-1, n_{p0}=-1$) and buy
@@ -303,31 +383,51 @@ early at 20--35\% of max credit rather than holding into peak pin gamma.
 
 \cue{Vol-aware note} Short ATM vega dominates long wing vega, giving strong negative net
 vega; works best when ATM IV is rich relative to both realized volatility and the wings
-(flat or inverted smile).
+(flat or inverted smile). On a steeply skewed equity index smile, buying the symmetric
+downside put wing costs dramatically more than buying the equidistant call wing, trimming
+credit-to-width and pulling net entry delta meaningfully negative.
 
 \cue{Chain checklist} Check four-leg MLEG credit versus wing width $w$, combined four-leg
-spread drag, ATM bid liquidity, wing ask spreads, and pin/assignment plan if spot hovers
-near $K$ during final week.
+spread drag, ATM bid liquidity, wing ask spreads, tenor against the 7--30 DTE sweet spot,
+and pin/assignment plan if spot hovers near $K$ during final week.
 
-\cue{Worked example} Sell the 30-day 100 call ($4.74$) and 100 put ($4.74$), and buy the
-110 call ($1.34$) and 90 put ($1.49$) from Table~\ref{tab:chain30} ($w = 10$). Executable
-credit is $\mathrm{Cr} = 9.48 - 2.83 = \$6.65$ ($\$665$; mid $\$6.89$, four-leg spread
-drag $\$24.00$), representing a remarkable $66.5\%$ of wing width! Maximum profit is
-$+\$665$ at $S_T = 100$; maximum loss is $-\$335$ outside $[90, 110]$ (nearly a $2:1$
-max-reward-to-risk ratio); executable breakevens are $\$93.35$ and $\$106.65$. Entry
-Greeks are $\Delta = -2.4$ sh, $\Gamma = -1.92$ sh/\$, $\Theta_{\rm day} = +\$4.75$/day,
-and $\nu_{\rm pt} = -\$6.75$/pt. Under a tight forecast $(\mu = 0, s = 0.07)$,
-$V_p(90) = 0.1776, V_p(100) = 2.6745, V_c(100) = 2.9198, V_c(110) = 0.3161$, giving
-$\E[\Pi_{\rm IB}] = 100(6.65 - 5.1006) = +\$154.94$.
+\cue{Worked example} Center the iron butterfly on the 36-day 716 ATM straddle from
+Table~\ref{tab:real-spy-2026-12-31} and add symmetric $\$53$ wings ($K_p = 663,
+K_c = 769$, both from the full archived 2026-12-31 SPY chain; note that 36~DTE sits
+slightly beyond the preferred 7--30~DTE window): buy one 663 put
+(\texttt{SPY261231P00663000}, $7.31 \times 7.38$, mid $7.345$, spread $0.95\%$, size
+$90 \times 217$, age $1.34$~s, $\Delta = -0.1873$, IV $30.42\%$), sell one 716 put
+(\texttt{SPY261231P00716000}, $20.00 \times 20.16$, mid $20.080$, spread $0.80\%$, size
+$182 \times 62$, age $1.32$~s, $\Delta = -0.4672$, IV $23.76\%$), sell one 716 call
+(\texttt{SPY261231C00716000}, $20.39 \times 20.49$, mid $20.440$, spread $0.49\%$, size
+$45 \times 80$, age $1.34$~s, $\Delta = 0.5333$, IV $21.48\%$), and buy one 769 call
+(\texttt{SPY261231C00769000}, $1.32 \times 1.37$, mid $1.345$, spread $3.72\%$, size
+$130 \times 564$, age $1.36$~s, $\Delta = 0.0855$, IV $15.55\%$). Executable credit is
+$\mathrm{Cr} = 20.00 + 20.39 - 7.38 - 1.37 = \$31.64$ ($\$3{,}164.00$; mid $\$3{,}183.00$,
+four-leg spread drag $\$19.00$), representing $59.70\%$ of the $\$53$ wing width---squarely
+inside the 50--70\% screen. Notice the skew asymmetry hidden inside symmetric $\$53$ wings:
+the 663 put wing costs $\$7.38$ ($30.42\%$ IV) whereas the equidistant 769 call wing costs
+only $\$1.37$ ($15.55\%$ IV), leaving a max profit of $+\$3{,}164.00$ at $S_T = 716$
+against a symmetric maximum loss of $-\$2{,}136.00$ outside $[663, 769]$ (roughly a
+$1.5:1$ max-reward-to-risk ratio); executable breakevens are $\$684.36$ and $\$747.64$,
+and the 716 call's $45$-contract bid size is the top-of-book depth bottleneck. Entry
+Greeks are $\Delta = -16.79$~sh, $\Gamma = -0.72$~sh/\$, $\Theta_{\rm day} = +\$23.99$/day,
+$\nu_{\rm pt} = -\$83.13$/pt, and $\rho = -\$8.71$/rate~pt: both the short 716 straddle
+($-6.61$~sh) and the skewed $\$53$ wings ($-18.73 + 8.55 = -10.18$~sh) combine to make
+this centered iron butterfly noticeably bearish at entry. Under
+$(\mu = 0.000000, s = 0.046175, F = \$716.45)$, $V_p(663) = 0.6122$ (leg P/L $-\$676.78$),
+$V_p(716) = 12.9696$ (leg P/L $+\$703.04$), $V_c(716) = 13.4180$ (leg P/L $+\$697.20$),
+and $V_c(769) = 0.9312$ (leg P/L $-\$43.88$), giving $\E[\Pi_{\rm IB}] = +\$679.58$ at
+natural prices.
 
-\paychart{Terminal spot $S_T$ (USD) --- Iron butterfly 90/100/110 ($\mathrm{Cr}=6.65$)}{%
-  (70,-335)(90,-335)(100,665)(110,-335)(135,-335)}
+\paychart[xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}]{SPY horizon spot (USD)}{%
+  (608.000000,-2136.00)(663.000000,-2136.00)(684.360000,0.00)(716.000000,3164.00)(747.640000,0.00)(769.000000,-2136.00)(824.000000,-2136.00)}
 
 \subsection{Put broken-wing butterfly (skip-strike butterfly)}
 \cue{Position} Buy one upper put at $K_1$ ($n_1 = +1$), sell two body puts at $K_2 < K_1$
 ($n_2 = -2$), and buy one lower wing put at $K_3 < K_2$ ($n_3 = +1$) where the lower wing
 is \emph{wider} than the upper wing: $w_{\rm lo} = K_2 - K_3 > w_{\rm hi} = K_1 - K_2$.
-Executable option cashflow is $B = 2 P_b(K_2) - P_a(K_1) - P_a(K_3)$. Skipping a strike
+Executable option cashflow is $B = 2 P_b(K_2) - P_a(K_1) - P_a(K_3)$. Skipping strikes
 on the lower wing reduces debit relative to a symmetric butterfly and can often turn entry
 into a \emph{net credit} ($B > 0$), though unequal wings do not guarantee a credit---always
 verify the sign of $B$ at executable quotes.
@@ -359,37 +459,65 @@ below $S_{\rm BE}$. Expected profit is
 \]
 Empirically, deploy in elevated IV regimes with a mild upward or flat bias when you want
 positive theta without upside call-breach risk. Execute via a single three-strike (four
-contract) MLEG credit limit order at 20--45 DTE, ensuring $B > 0$ (or near zero) after
-spreads, and close early if spot approaches $K_2$ with 25--50\% of potential peak value
-captured.
+contract) MLEG credit limit order at 20--45 DTE, ensuring $B > 0$ after spreads \emph{and}
+checking that expected P/L survives four-contract bid/ask friction, and close early if
+spot approaches $K_2$ with 25--50\% of potential peak value captured.
 
-\cue{Vol-aware note} Short net vega and positive theta at entry benefit from a parallel IV
-decline, but non-parallel skew shifts require checking each strike's signed vega. For the
-worked 105/100/90 put BWB below, holding the two short 100 puts at 42.0\% while flattening
-both long wings to 42.0\% ($-3.0$ pts on the 90 put, $+1.5$ pts on the 105 put) produces a
-first-order vega loss of $7.76(-3.0) + 10.71(+1.5) \approx -\$7.20$ per package---flattening
-downside skew does \emph{not} automatically help. Because four option contracts are
-traded, bid/ask friction is critical: always inspect executable $B$ versus midpoint $B$
-before entering.
+\cue{Vol-aware note} Short net vega ($-\$10.65$/pt below) and modest positive theta
+($+\$0.88$/day) benefit from a parallel IV decline, but non-parallel skew shifts require
+checking each strike's signed vega. On the worked 726/716/691 SPY put BWB, the archived
+legs carry $+\$89.08$/pt vega on the long 726 put ($22.60\%$ IV), $-\$89.35$/pt each on
+the two short 716 puts ($23.76\%$ IV), and $+\$78.97$/pt on the long 691 put ($26.83\%$
+IV). Because the lower 691 wing sits much farther above the 716 body in implied volatility
+($26.83\%$ vs.\ $23.76\%$) than the upper 726 wing sits below it ($22.60\%$ vs.\
+$23.76\%$), a skew flattening that pulls both wings toward the body hurts the long 691 put
+far more than it helps the long 726 put---flattening downside skew does \emph{not}
+automatically help. Because four option contracts are traded, bid/ask friction is
+critical: as the real-market example below demonstrates, crossing the spread can flip a
+marginally positive-midpoint butterfly into negative expected value.
 
-\cue{Chain checklist} Verify four-contract MLEG net credit $B > 0$, check displayed bid
-size $Q_b(K_2) \ge 2\times$ package count on the doubled short strike, verify worst-case
-downside loss $100(w_{\rm lo} - w_{\rm hi} - B)$, and avoid holding into final-week pin
-risk at $K_2$.
+\cue{Chain checklist} Verify four-contract MLEG net credit $B > 0$, compare executable
+expected P/L directly against midpoint expected P/L (do not cross the spread when friction
+exceeds edge), check dollar bid/ask width on the in-the-money upper put $K_1$, verify
+displayed bid size $Q_b(K_2) \ge 2\times$ package count on the doubled short strike,
+verify worst-case downside loss $100(w_{\rm lo} - w_{\rm hi} - B)$, and avoid holding into
+final-week pin risk at $K_2$.
 
-\cue{Worked example} Buy one 30-day 105 put ($P_a = 7.71$), sell two 100 puts
-($P_b = 4.74$ each), and buy one 90 put ($P_a = 1.49$) from Table~\ref{tab:chain30}
-($w_{\rm hi} = 5, w_{\rm lo} = 10$). Executable cashflow is
-$B = 2(4.74) - 7.71 - 1.49 = +\$0.28$ (a $+\$28$ credit) versus $+\$0.51$ at mid---notice
-how crossing four spreads consumes $\$23.00$ (nearly half of the midpoint credit!), making
-limit-order execution essential. Above $105$, profit is guaranteed at $+\$28$; peak profit
-at $S_T = 100$ is $100(5 + 0.28) = +\$528$; maximum loss for $S_T \le 90$ is
-$-100(10 - 5 - 0.28) = -\$472$; sole executable breakeven is $\$94.72$. Entry Greeks are
-$\Delta = +12.2$ sh, $\Gamma = -1.30$ sh/\$, $\Theta_{\rm day} = +\$2.94$/day, and
-$\nu_{\rm pt} = -\$4.36$/pt. Under $(\mu = 0.01, s = 0.08)$, $V_p(105) = 5.4475,
-V_p(100) = 2.5911, V_p(90) = 0.2331$, yielding
-$\E[\Pi_{\rm BWB}] = 100(5.4475 - 5.1822 + 0.2331 + 0.28) = +\$77.84$ at natural prices
-($\$100.84$ at mid).
+\cue{Worked example} Using the 25~Nov~2026 15:30~ET archived SPY 2026-12-31 (36~DTE) chain
+(the ATM 716 put appears in Table~\ref{tab:real-spy-2026-12-31}, while 726 and 691 come
+from the full archived slice), construct an ATM-body broken-wing butterfly with a $\$10$
+upper wing and a $\$25$ lower wing ($w_{\rm hi} = 10, w_{\rm lo} = 25$), requiring a
+positive natural credit: buy one 726 put (\texttt{SPY261231P00726000},
+$24.15 \times 24.58$, mid $24.365$, spread $1.76\%$, size $84 \times 83$, age $1.65$~s,
+$\Delta = -0.5448$, IV $22.60\%$) at $P_a = 24.58$, sell two 716 puts
+(\texttt{SPY261231P00716000}, $20.00 \times 20.16$, mid $20.080$, spread $0.80\%$, size
+$182 \times 62$, age $1.32$~s, $\Delta = -0.4672$, IV $23.76\%$) at $P_b = 20.00$ each,
+and buy one 691 put (\texttt{SPY261231P00691000}, $12.36 \times 12.45$, mid $12.405$,
+spread $0.73\%$, size $153 \times 55$, age $1.33$~s, $\Delta = -0.3072$, IV $26.83\%$) at
+$P_a = 12.45$. Executable cashflow is
+$B = 2(20.00) - 24.58 - 12.45 = +\$2.97$ (a $+\$297.00$ natural credit, or $11.88\%$ of
+the $\$25$ lower wing width) versus $+\$3.39$ ($\$339.00$) at midpoint. Above $\$726$,
+profit is guaranteed at $+\$297.00$ with zero upside risk; peak profit at $S_T = 716$ is
+$100(10 + 2.97) = +\$1{,}297.00$; maximum loss for $S_T \le 691$ is
+$-100(25 - 10 - 2.97) = -\$1{,}203.00$; sole executable breakeven is $\$703.03$. Entry
+Greeks are $\Delta = +8.24$~sh, $\Gamma = -0.12$~sh/\$, $\Theta_{\rm day} = +\$0.88$/day,
+$\nu_{\rm pt} = -\$10.65$/pt, and $\rho = +\$6.15$/rate~pt.
 
-\paychart{Terminal spot $S_T$ (USD) --- Put broken-wing butterfly 105/100/90 ($B=+0.28$)}{%
-  (70,-472)(90,-472)(100,528)(105,28)(135,28)}
+Now examine what four-contract execution friction does to expected value---the centerpiece
+lesson of this chapter. Even on liquid SPY with every leg under $1.8\%$ relative spread,
+the in-the-money 726 put quotes a $\$0.43$-wide dollar market ($\$21.50$ half-spread),
+the two short 716 puts add $\$16.00$ of half-spread, and the 691 put adds $\$4.50$,
+creating a combined four-contract spread drag of $\$42.00$ ($14.14\%$ of natural credit).
+Under the mild bullish/range scenario $(\mu = 0.007104, s = 0.053279, F = \$721.81)$,
+$V_p(726) = 17.5702$ (leg P/L $-\$700.98$), $V_p(716) = 12.5487$ (combined short-leg P/L
+$+\$1{,}490.25$), and $V_p(691) = 4.3745$ (leg P/L $-\$807.55$). At midpoint pricing
+($+\$339.00$ credit), the structure appears mildly attractive with expected profit
+$+\$23.72$; crossing the bid/ask on all four contracts subtracts $\$42.00$ and
+\emph{flips expected P/L negative to $\E[\Pi_{\rm BWB}] = -\$18.28$ at natural prices}!
+A positive natural credit and an appealing payoff diagram do not guarantee positive edge:
+unless an MLEG limit order achieves enough price improvement inside the spread to recover
+that $\$18.28$ deficit plus commissions and model reserve, the disciplined decision is to
+pass.
+
+\paychart[xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}]{SPY horizon spot (USD)}{%
+  (608.000000,-1203.00)(691.000000,-1203.00)(703.030000,-0.00)(716.000000,1297.00)(726.000000,297.00)(824.000000,297.00)}

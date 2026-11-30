@@ -74,7 +74,7 @@ call)</a>
 <div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
 Chain</a>
 <a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
-PDF · 1.05 MB</a>
+PDF · 1.19 MB</a>
 </div>
 <p class="chapter-label">Chapter 11 <span> / </span> Strategies by axis</p>
 <h1 id="ch:relative">Relative value (mispricing)</h1>
@@ -87,20 +87,26 @@ tenor <span class="math inline">\tau = T_2 - T_1</span> and must be marked using
 assumption <span class="math inline">\sigma_{\rm mark}</span>. You profit when front-month time
 decay outpaces back-month decay, when front-to-back term structure normalizes, or when back-month
 implied volatility rises. This chapter covers the horizontal call calendar spread and the bullish
-call diagonal spread using both slices of our illustrative chain (Tables <a
-href="chain.html#tab:chain30">1.2</a> and <a href="chain.html#tab:chain60">1.3</a>).</p>
+call diagonal spread using both SPY expiration slices from the 25 Nov 2026 15:30 ET archived
+snapshot introduced in Chapter <a href="chain.html#ch:chain">1</a> (Tables <a
+href="chain.html#tab:real-spy-2026-12-31">1.2</a> and <a
+href="chain.html#tab:real-spy-2027-01-29">1.3</a>; SIP midpoint <span class="math
+inline">\$715.685</span>).</p>
 <div aria-labelledby="tab:rv-summary-caption" class="table-scroll" id="tab:rv-summary" role="region"
 tabindex="0">
 <table>
 <caption id="tab:rv-summary-caption">Table 11.1. Cross-expiry relative-value structures priced from
-Tables <a href="chain.html#tab:chain30">1.2</a> and <a href="chain.html#tab:chain60">1.3</a> (<span
-class="math inline">S_0=100</span>). *Marked at front expiry <span class="math inline">T_1</span>
-(<span class="math inline">\tau = 30/365</span>) at <span class="math inline">\sigma_{\rm mark} =
-33.53\%</span> (the rounded ATM forward-volatility benchmark).</caption>
+the 25 Nov 2026 15:30 ET SPY archive (Tables <a href="chain.html#tab:real-spy-2026-12-31">1.2</a>
+and <a href="chain.html#tab:real-spy-2027-01-29">1.3</a>, plus full archived strike <span
+class="math inline">739C</span>; SIP midpoint <span class="math inline">\$715.685</span>). *Marked
+at front expiry <span class="math inline">T_1</span> (<span class="math inline">\tau =
+29/365</span>, zero carry) conditional on the same-strike forward call volatility <span class="math
+inline">\sigma_{\rm mark} = 20.4115\%</span> holding at <span class="math
+inline">T_1</span>.</caption>
 <thead>
 <tr>
 <th scope="col">Strategy</th>
-<th scope="col">Position</th>
+<th scope="col">Position (SPY 36d / 65d)</th>
 <th scope="col">Net debit</th>
 <th class="num" scope="col">Est. max at <span class="math inline">T_1</span>*</th>
 <th class="num" scope="col">Max loss</th>
@@ -110,27 +116,27 @@ class="math inline">S_0=100</span>). *Marked at front expiry <span class="math i
 <tbody>
 <tr>
 <td>Call calendar</td>
-<td>Short 30d <span class="math inline">100C</span> + long 60d <span class="math inline">100C</span>
+<td>Short 36d <span class="math inline">716C</span> + long 65d <span class="math inline">716C</span>
 </td>
-<td><span class="math inline">D=1.46</span>
+<td><span class="math inline">D{=}7.37</span>
 </td>
-<td class="num"><span class="math inline">+\$237.35</span>
+<td class="num"><span class="math inline">+\$906.20</span>
 </td>
-<td class="num"><span class="math inline">-\$146</span>
+<td class="num"><span class="math inline">-\$737.00</span>
 </td>
-<td>93.99 / 106.78</td>
+<td>693.56 / 740.03</td>
 </tr>
 <tr>
 <td>Call diagonal</td>
-<td>Short 30d <span class="math inline">105C</span> + long 60d <span class="math inline">100C</span>
+<td>Short 36d <span class="math inline">739C</span> + long 65d <span class="math inline">716C</span>
 </td>
-<td><span class="math inline">D=3.59</span>
+<td><span class="math inline">D{=}19.26</span>
 </td>
-<td class="num"><span class="math inline">+\$333.43</span>
+<td class="num"><span class="math inline">+\$1{,}139.45</span>
 </td>
-<td class="num"><span class="math inline">-\$359</span>
+<td class="num"><span class="math inline">-\$1{,}926.00</span>
 </td>
-<td>99.52 (upside floor <span class="math inline">+\$141</span>)</td>
+<td>721.27 (upside <span class="math inline">+\$374.00</span>)</td>
 </tr>
 </tbody>
 </table>
@@ -170,11 +176,9 @@ value, collapsing the calendar value toward zero at zero carry).</p>
 Cal}(S_{T_1}; \sigma_{\rm mark}) = 0</span>. There are two breakevens only when the surviving ATM
 call exceeds the entry debit (<span class="math inline">C^{\rm BS}(K, K, \tau, \sigma_{\rm mark})
 &gt; D</span>); they widen when <span class="math inline">\sigma_{\rm mark}</span> rises and tighten
-as it falls. For our <span class="math inline">\$1.46</span> debit and 30-day remaining tenor, the
-surviving ATM call equals <span class="math inline">\$1.46</span> at <span class="math
-inline">\sigma_{\rm mark} \approx 12.766\%</span> (one single breakeven at <span class="math
-inline">S_{T_1} = 100</span>); below <span class="math inline">12.766\%</span> there are no
-breakevens at all, so a sufficiently severe IV crush turns every horizon outcome into a loss.</p>
+as it falls. Below the critical volatility where <span class="math inline">C^{\rm BS}(K, K, \tau,
+\sigma_{\rm mark}) = D</span>, there are no breakevens at all, so a sufficiently severe IV crush
+turns every horizon outcome into a loss.</p>
 </li>
 </ul>
 <p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> A call
@@ -187,7 +191,7 @@ while buying cheaper back IV). Under a joint forecast of <span class="math inlin
 <span class="math inline">K</span> (move within roughly <span class="math inline">\pm 3</span>–<span
 class="math inline">5\%</span>) and front-month realized volatility to come in below front implied
 volatility, or when front IV sits in backwardation above back IV (provided the back month will not
-suffer an even larger post-event IV crush). Execute by selling 7–30 DTE and buying 30–60 DTE at the
+suffer an even larger post-event IV crush). Execute by selling 7–30 DTE and buying 30–60 DTE at the
 ATM or slightly OTM strike via an MLEG calendar limit order, and close or roll before the front leg
 enters final-day pin risk.</p>
 <p><strong class="cue">Vol-aware note</strong> A calendar is <em>short front vega, long back
@@ -195,12 +199,17 @@ vega</em>, yielding positive net parallel vega (<span class="math inline">\nu_{\
 0</span>). However, remember our warning in Chapter <a href="greeks.html#ch:greeks">4</a>: front IV
 moves faster than back IV. A calendar placed ahead of earnings can <em>lose</em> on post-earnings IV
 crush if back-month IV drops below the implied forward benchmark <span class="math
-inline">\sigma_{\rm fwd}</span>. Use <span class="math inline">\sigma_{\rm fwd}</span> from <a
-href="surface.html#eq:fwd-var">(3.5)</a> as one natural conditional stress mark alongside a
-constant-IV mark (such as today’s 38% back IV), rather than treating any single <span class="math
-inline">\sigma_{\rm mark}</span> as a compulsory forecast across all spots; an unconditional
-physical EV requires a joint forecast of <span class="math inline">(S_{T_1}, \sigma_{\rm
-mark})</span>.</p>
+inline">\sigma_{\rm fwd}</span>. In the archived SPY snapshot, backwardation is <em>mild</em>:
+36-day ATM mean IV is <span class="math inline">22.62\%</span> versus <span class="math
+inline">21.84\%</span> at 65 DTE (a <span class="math inline">0.78</span>-point slope, giving ATM
+forward IV <span class="math inline">20.843\%</span>), and at the <span class="math
+inline">716</span> call strike vendor IV moves only from <span class="math inline">21.48\%</span> to
+<span class="math inline">21.01\%</span>, giving a same-strike 29-day forward call IV of <span
+class="math inline">20.4115\%</span>. Use that forward benchmark as one natural conditional mark
+alongside a constant-IV stress test (such as today’s <span class="math inline">21.01\%</span>
+back-call IV) rather than treating any single <span class="math inline">\sigma_{\rm mark}</span> as
+guaranteed; an unconditional physical EV requires a joint forecast of <span class="math
+inline">(S_{T_1}, \sigma_{\rm mark})</span>.</p>
 <p><strong class="cue">Chain checklist</strong> Compute implied forward volatility <span class="math
 inline">\sigma_{\rm fwd}</span> between <span class="math inline">T_1</span> and <span class="math
 inline">T_2</span>; verify both front and back bid/ask widths and timestamps; check whether an
@@ -208,77 +217,123 @@ earnings date falls between today and <span class="math inline">T_1</span> (caus
 crush in both slices) or between <span class="math inline">T_1</span> and <span class="math
 inline">T_2</span> (inflates back IV and helps the long leg); verify ex-dividend dates (short front
 ITM calls can be assigned early, leaving you short stock against the back call).</p>
-<p><strong class="cue">Worked example</strong> Sell the 30-day 100 call from Table <a
-href="chain.html#tab:chain30">1.2</a> (<span class="math inline">C_b = 4.74</span>, 42.00% model IV,
-executing at 41.47% bid IV) and buy the 60-day 100 call from Table <a
-href="chain.html#tab:chain60">1.3</a> (<span class="math inline">C_a = 6.20</span>, 38.00% model IV,
-executing at 38.37% ask IV). Executable net debit is <span class="math inline">D = 6.20 - 4.74 =
-\$1.46</span> (<span class="math inline">\$146</span> per package; mid <span class="math
-inline">\$1.34</span>, two-leg spread drag <span class="math inline">\$12.00</span> or <span
-class="math inline">8.22\%</span> of debit). Maximum loss is <span class="math
-inline">-\$146</span>. Entry Greeks are <span class="math inline">\Delta = +0.7</span> sh, <span
-class="math inline">\Gamma = -0.73</span> sh/$, <span class="math inline">\Theta_{\rm day} =
-+\$2.88</span>/day, and <span class="math inline">\nu_{\rm pt} = +\$4.71</span>/pt. Now mark the
-surviving 30-day call at <span class="math inline">T_1</span> using the rounded forward-volatility
-benchmark <span class="math inline">\sigma_{\rm mark} = 0.3353</span> from <a
-href="surface.html#eq:fwd-var">(3.5)</a>: at <span class="math inline">S_{T_1} = 100</span>, <span
-class="math inline">C^{\rm BS}(100, 100, 30/365, 0.3353) = \$3.8335</span>, yielding peak profit
-<span class="math inline">+\$237.35</span> and breakevens at <span class="math
-inline">\$93.99</span> and <span class="math inline">\$106.78</span> (using the unrounded forward IV
-<span class="math inline">0.335261\dots</span> shifts the peak by five cents to <span class="math
-inline">+\$237.30</span> with the same rounded roots). If back-month IV instead holds steady at
-<span class="math inline">38.00\%</span>, peak profit expands to <span class="math
-inline">+\$288.40</span> and breakevens widen to <span class="math inline">\$92.51</span> and <span
-class="math inline">\$108.64</span>.</p>
+<p><strong class="cue">Worked example</strong> From Tables <a
+href="chain.html#tab:real-spy-2026-12-31">1.2</a> and <a
+href="chain.html#tab:real-spy-2027-01-29">1.3</a> (25 Nov 2026 15:30 ET, SIP midpoint <span
+class="math inline">\$715.685</span>), sell one 36-day 716 call (<code>SPY261231C00716000</code>,
+bid <span class="math inline">\$20.39</span>, ask <span class="math inline">\$20.49</span>, mid
+<span class="math inline">\$20.440</span>, <span class="math inline">\Delta = 0.5333</span>, vendor
+IV <span class="math inline">21.48\%</span>, zero-carry bid IV <span class="math
+inline">22.91\%</span>, spread <span class="math inline">0.49\%</span>, size <span class="math
+inline">45 \times 80</span>, quote age <span class="math inline">1.34</span> s) and buy one 65-day
+716 call (<code>SPY270129C00716000</code>, ask <span class="math inline">\$27.76</span>, bid <span
+class="math inline">\$27.58</span>, mid <span class="math inline">\$27.670</span>, <span class="math
+inline">\Delta = 0.5476</span>, vendor IV <span class="math inline">21.01\%</span>, zero-carry ask
+IV <span class="math inline">23.17\%</span>, spread <span class="math inline">0.65\%</span>, size
+<span class="math inline">44 \times 78</span>, quote age <span class="math inline">0.54</span> s).
+Note two practical realities of the real archive: the mandated 36/65 DTE tenors exceed the preferred
+7–30 / 30–60 DTE bands, and SPY’s backwardation is mild (<span class="math inline">0.78</span> ATM
+points, <span class="math inline">0.47</span> call points) rather than a steep event inversion—in
+fact, under zero-carry inversion on the executable sides (retaining bid/ask width), the back call
+ask IV (<span class="math inline">23.17\%</span>) sits <span class="math inline">0.26</span> points
+above the front call bid IV (<span class="math inline">22.91\%</span>). Executable net debit is
+<span class="math inline">D = 27.76 - 20.39 = \$7.37</span> (<span class="math
+inline">\$737.00</span> per package; mid <span class="math inline">\$7.23</span> or <span
+class="math inline">\$723.00</span>, two-leg spread drag <span class="math inline">\$14.00</span>).
+Maximum loss is <span class="math inline">-\$737.00</span> (with the high-spot asymptote likewise
+converging to <span class="math inline">-\$737.00</span> at zero carry). Entry Greeks are <span
+class="math inline">\Delta = +1.43</span> sh, <span class="math inline">\Gamma = -0.20</span> sh/$,
+<span class="math inline">\Theta_{\rm day} = +\$7.21</span>/day, <span class="math inline">\nu_{\rm
+pt} = +\$30.26</span>/pt, and <span class="math inline">\rho = +\$29.23</span>/pt. Marking the
+surviving 29-day 716 call at <span class="math inline">T_1</span> (<span class="math inline">\tau =
+29/365</span>, zero carry) conditional on the same-strike forward call IV <span class="math
+inline">\sigma_{\rm mark} = 20.4115\%</span> yields conditional peak profit <span class="math
+inline">+\$906.20</span> at <span class="math inline">S_{T_1} = 716</span> and conditional
+breakevens at <span class="math inline">\$693.56</span> and <span class="math
+inline">\$740.03</span>. Under a calm 36-day pinning scenario (<span class="math inline">\mu =
+0.000000</span>, <span class="math inline">s = 0.046175</span>, mean spot <span class="math
+inline">F = \$716.4484</span>) with residual IV holding at <span class="math
+inline">20.4115\%</span>, the short 36-day call has expected terminal value <span class="math
+inline">\$13.4180</span>/share (leg EV <span class="math inline">+\$697.20</span>) and the surviving
+back call has expected 29-day mark <span class="math inline">\$21.2993</span>/share (leg EV <span
+class="math inline">-\$646.07</span>), leaving a modest conditional expected profit of <span
+class="math inline">\mathbb{E}[\Pi_{\rm Cal}] = +\$51.13</span> before fees and closing spread.</p>
 <figure class="book-figure" id="payoff-relative-1">
 <svg viewBox="0 0 420 222" width="100%" role="img"
 aria-labelledby="payoff-relative-1-title payoff-relative-1-desc"
 xmlns="http://www.w3.org/2000/svg">
-<title id="payoff-relative-1-title">100 call calendar (D=1.46, mark IV=33.53%)</title>
-<desc id="payoff-relative-1-desc">Horizontal axis: Spot at front expiry Sₜ₁ (USD). Vertical axis:
-Profit / loss (USD). Plotted (spot, P/L) pairs: (70, -145.98), (75, -145.67), (80, -143.05), (85,
--129.43), (90, -82.98), (92, -47.81), (93.9914, 0), (96, 63.02), (98, 141.86), (100, 237.35),
-(102, 149.36), (104, 77.08), (106.7844, 0), (110, -60.70), (115, -112.50), (120, -134.27), (125,
--142.31), (130, -144.95), (135, -145.72).</desc>
+<title id="payoff-relative-1-title">Call calendar spread (horizontal spread)</title>
+<desc id="payoff-relative-1-desc">Horizontal axis: SPY horizon spot (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (608.000000, -734.49), (611.375000, -733.53), (614.750000,
+-732.24), (618.125000, -730.54), (621.500000, -728.31), (624.875000, -725.41), (628.250000,
+-721.69), (631.625000, -716.95), (635.000000, -710.98), (638.375000, -703.50), (641.750000,
+-694.22), (645.125000, -682.82), (648.500000, -668.92), (651.875000, -652.10), (655.250000,
+-631.92), (658.625000, -607.90), (662.000000, -579.52), (665.375000, -546.24), (668.750000,
+-507.50), (672.125000, -462.71), (675.500000, -411.29), (678.875000, -352.67), (682.250000,
+-286.26), (685.625000, -211.52), (689.000000, -127.92), (692.375000, -34.99), (693.561897, 0.00),
+(695.750000, 67.73), (699.125000, 180.60), (702.500000, 303.96), (705.875000, 438.05),
+(709.250000, 583.06), (712.625000, 739.10), (716.000000, 906.20), (719.375000, 746.82),
+(722.750000, 598.35), (726.125000, 460.60), (729.500000, 333.32), (732.875000, 216.21),
+(736.250000, 108.91), (739.625000, 11.01), (740.025319, -0.00), (743.000000, -77.94), (746.375000,
+-158.41), (749.750000, -230.90), (753.125000, -295.92), (756.500000, -353.99), (759.875000,
+-405.63), (763.250000, -451.37), (766.625000, -491.69), (770.000000, -527.10), (773.375000,
+-558.05), (776.750000, -585.00), (780.125000, -608.36), (783.500000, -628.53), (786.875000,
+-645.87), (790.250000, -660.72), (793.625000, -673.38), (797.000000, -684.13), (800.375000,
+-693.22), (803.750000, -700.87), (807.125000, -707.30), (810.500000, -712.67), (813.875000,
+-717.13), (817.250000, -720.84), (820.625000, -723.90), (824.000000, -726.41).</desc>
 <g font-family="system-ui, sans-serif" fill="#183448">
 <text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
-<path d="M54.000,33V166" stroke="#dce5e8"/>
-<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
-<path d="M106.923,33V166" stroke="#dce5e8"/>
-<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
-<path d="M159.846,33V166" stroke="#dce5e8"/>
-<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
-<path d="M212.769,33V166" stroke="#dce5e8"/>
-<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
-<path d="M265.692,33V166" stroke="#dce5e8"/>
-<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
-<path d="M318.615,33V166" stroke="#dce5e8"/>
-<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
-<path d="M371.538,33V166" stroke="#dce5e8"/>
-<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M81.074,33V166" stroke="#dce5e8"/>
+<text x="81.0741" y="186" text-anchor="middle" font-size="13">625</text>
+<path d="M120.889,33V166" stroke="#dce5e8"/>
+<text x="120.889" y="186" text-anchor="middle" font-size="13">650</text>
+<path d="M160.704,33V166" stroke="#dce5e8"/>
+<text x="160.704" y="186" text-anchor="middle" font-size="13">675</text>
+<path d="M200.519,33V166" stroke="#dce5e8"/>
+<text x="200.519" y="186" text-anchor="middle" font-size="13">700</text>
+<path d="M240.333,33V166" stroke="#dce5e8"/>
+<text x="240.333" y="186" text-anchor="middle" font-size="13">725</text>
+<path d="M280.148,33V166" stroke="#dce5e8"/>
+<text x="280.148" y="186" text-anchor="middle" font-size="13">750</text>
+<path d="M319.963,33V166" stroke="#dce5e8"/>
+<text x="319.963" y="186" text-anchor="middle" font-size="13">775</text>
+<path d="M359.778,33V166" stroke="#dce5e8"/>
+<text x="359.778" y="186" text-anchor="middle" font-size="13">800</text>
 <path d="M54,166.000H398" stroke="#dce5e8"/>
-<text x="46" y="170" text-anchor="end" font-size="13">−200</text>
-<path d="M54,139.400H398" stroke="#dce5e8"/>
-<text x="46" y="143.4" text-anchor="end" font-size="13">−100</text>
-<path d="M54,112.800H398" stroke="#dce5e8"/>
-<text x="46" y="116.8" text-anchor="end" font-size="13">0</text>
-<path d="M54,86.200H398" stroke="#dce5e8"/>
-<text x="46" y="90.2" text-anchor="end" font-size="13">100</text>
-<path d="M54,59.600H398" stroke="#dce5e8"/>
-<text x="46" y="63.6" text-anchor="end" font-size="13">200</text>
+<text x="46" y="170" text-anchor="end" font-size="13">−1,000</text>
+<path d="M54,132.750H398" stroke="#dce5e8"/>
+<text x="46" y="136.75" text-anchor="end" font-size="13">−500</text>
+<path d="M54,99.500H398" stroke="#dce5e8"/>
+<text x="46" y="103.5" text-anchor="end" font-size="13">0</text>
+<path d="M54,66.250H398" stroke="#dce5e8"/>
+<text x="46" y="70.25" text-anchor="end" font-size="13">500</text>
 <path d="M54,33.000H398" stroke="#dce5e8"/>
-<text x="46" y="37" text-anchor="end" font-size="13">300</text>
-<path d="M54,112.800H398" stroke="#54717c" stroke-dasharray="4 3"/>
-<text x="226" y="208" text-anchor="middle" font-size="14">Spot at front expiry Sₜ₁ (USD)</text>
-<g transform="matrix(5.29230769231 0 0 -0.266 -316.461538462 112.8)" fill="none">
+<text x="46" y="37" text-anchor="end" font-size="13">1,000</text>
+<path d="M54,99.500H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">SPY horizon spot (USD)</text>
+<defs><clipPath id="payoff-relative-1-plot"><rect x="54" y="33" width="344"
+height="133"/></clipPath></defs>
+<g clip-path="url(#payoff-relative-1-plot)"><g transform="matrix(1.59259259259 0 0 -0.0665
+-914.296296296 99.5)" fill="none">
 <polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
 vector-effect="non-scaling-stroke"
-points="70,-145.98 75,-145.67 80,-143.05 85,-129.43 90,-82.98 92,-47.81 93.9914,0 96,63.02
-98,141.86 100,237.35 102,149.36 104,77.08 106.7844,0 110,-60.70 115,-112.50 120,-134.27
-125,-142.31 130,-144.95 135,-145.72"/>
-</g>
+points="608.000000,-734.49 611.375000,-733.53 614.750000,-732.24 618.125000,-730.54
+621.500000,-728.31 624.875000,-725.41 628.250000,-721.69 631.625000,-716.95 635.000000,-710.98
+638.375000,-703.50 641.750000,-694.22 645.125000,-682.82 648.500000,-668.92 651.875000,-652.10
+655.250000,-631.92 658.625000,-607.90 662.000000,-579.52 665.375000,-546.24 668.750000,-507.50
+672.125000,-462.71 675.500000,-411.29 678.875000,-352.67 682.250000,-286.26 685.625000,-211.52
+689.000000,-127.92 692.375000,-34.99 693.561897,0.00 695.750000,67.73 699.125000,180.60
+702.500000,303.96 705.875000,438.05 709.250000,583.06 712.625000,739.10 716.000000,906.20
+719.375000,746.82 722.750000,598.35 726.125000,460.60 729.500000,333.32 732.875000,216.21
+736.250000,108.91 739.625000,11.01 740.025319,-0.00 743.000000,-77.94 746.375000,-158.41
+749.750000,-230.90 753.125000,-295.92 756.500000,-353.99 759.875000,-405.63 763.250000,-451.37
+766.625000,-491.69 770.000000,-527.10 773.375000,-558.05 776.750000,-585.00 780.125000,-608.36
+783.500000,-628.53 786.875000,-645.87 790.250000,-660.72 793.625000,-673.38 797.000000,-684.13
+800.375000,-693.22 803.750000,-700.87 807.125000,-707.30 810.500000,-712.67 813.875000,-717.13
+817.250000,-720.84 820.625000,-723.90 824.000000,-726.41"/>
+</g></g>
 </g></svg>
-<figcaption>100 call calendar (D=1.46, mark IV=33.53%)</figcaption>
+<figcaption>Call calendar spread (horizontal spread)</figcaption>
 </figure>
 <h2 id="call-diagonal-spread-poor-mans-covered-call">Call diagonal spread (poor man’s covered
 call)</h2>
@@ -305,101 +360,176 @@ strictly below the strike width (<span class="math inline">D &lt; K_1 - K_2</spa
 possible. Doing so guarantees that a sudden upside breakout remains profitable rather than turning
 into a surprise upside loss!</p>
 <p><strong class="cue">Suitability (general, theory, empirical, and execution)</strong> A call
-diagonal blends a bullish directional stance with positive theta and positive vega, requiring far
-less capital than a 100-share covered call while capping downside loss at the net debit. Expected
-profit at <span class="math inline">T_1</span> is <span class="math display">\mathbb{E}[\Pi_{\rm
-Diag}] = 100\,\mathbb{E}\Big[C^{\rm BS}(S_{T_1}, K_2, \tau, \sigma_{\rm mark})\Big]
+diagonal seeks to blend a bullish directional stance with positive vega and favorable time decay
+while requiring far less capital than a 100-share covered call and capping downside loss at the net
+debit. However, as the real SPY numbers below illustrate, when steep equity skew and an ATM back leg
+are paired with a lower-IV OTM front call, net entry theta can turn flat or even slightly negative,
+and expected profit can fail a standard edge reserve. Expected profit at <span class="math
+inline">T_1</span> is <span class="math display">\mathbb{E}[\Pi_{\rm Diag}] =
+100\,\mathbb{E}\Big[C^{\rm BS}(S_{T_1}, K_2, \tau, \sigma_{\rm mark})\Big]
 - 100\,V_c^{(T_1)}(K_1) - 100 D.</span> Empirically, deploy diagonals when mildly bullish (expecting
 spot to drift toward <span class="math inline">K_1</span> over <span class="math inline">T_1</span>)
-and front-month IV is elevated relative to back-month IV. Execute by buying a 60–90 DTE ATM or
-0.65–0.80 delta ITM call and selling a 20–35 DTE OTM call (<span class="math inline">\Delta
+and front-month IV is elevated relative to back-month IV. Execute by buying a 60–90 DTE ATM or
+0.65–0.80 delta ITM call and selling a 20–35 DTE OTM call (<span class="math inline">\Delta
 \approx 0.25</span>–<span class="math inline">0.40</span>) via an MLEG diagonal limit order,
-verifying <span class="math inline">D &lt; K_1 - K_2</span>.</p>
+verifying <span class="math inline">D &lt; K_1 - K_2</span> and positive executable EV after an edge
+reserve.</p>
 <p><strong class="cue">Vol-aware note</strong> Like a calendar, a diagonal is long back vega and
 short front vega, benefiting from backwardation normalizing or back-month IV rising. Because the
 back strike <span class="math inline">K_2</span> sits lower than <span class="math
-inline">K_1</span>, downside equity skew also means you buy a higher-strike-skew point on the back
-curve while selling a lower-strike-skew point on the front curve—check both legs’ executable IVs
-explicitly.</p>
+inline">K_1</span>, downside equity skew works <em>against</em> the IV comparison: you buy a
+higher-skew point on the back curve while selling a lower-skew point on the front curve. In the
+archived SPY chain, SPY’s mild term backwardation (<span class="math inline">0.78</span> ATM points)
+is completely overwhelmed by skew across strikes: the long 65-day 716 call trades at <span
+class="math inline">21.01\%</span> vendor IV while the short 36-day 739 call trades at <span
+class="math inline">18.53\%</span>—so the diagonal buys <span class="math inline">2.48</span>
+volatility points <em>higher</em> IV than it sells. Always check both legs’ executable IVs and net
+Greeks explicitly.</p>
 <p><strong class="cue">Chain checklist</strong> Check the structural safety inequality <span
 class="math inline">D &lt; K_1 - K_2</span> at executable prices; compute <span class="math
 inline">\sigma_{\rm fwd}</span> on the back strike; check bid/ask spreads on both expiries; check
-ex-dividend dates before <span class="math inline">T_1</span> (short 105 call assignment risk); and
-verify MLEG diagonal order support.</p>
-<p><strong class="cue">Worked example</strong> Sell the 30-day 105 call from Table <a
-href="chain.html#tab:chain30">1.2</a> (<span class="math inline">C_b = 2.61</span>, 40.50% model IV,
-executing at 40.06% bid IV) and buy the 60-day 100 call from Table <a
-href="chain.html#tab:chain60">1.3</a> (<span class="math inline">C_a = 6.20</span>, 38.00% model IV,
-executing at 38.37% ask IV). Executable net debit is <span class="math inline">D = 6.20 - 2.61 =
-\$3.59</span> (<span class="math inline">\$359</span>; mid <span class="math inline">\$3.48</span>,
-spread drag <span class="math inline">\$11.00</span>). Crucially, <span class="math inline">D = 3.59
-&lt; K_1 - K_2 = 5.00</span>, so an upside blowout asymptotes to a guaranteed profit of <span
-class="math inline">100(5.00 - 3.59) = +\$141.00</span>! Maximum loss on a crash is <span
-class="math inline">-\$359</span>. Entry Greeks are <span class="math inline">\Delta = +17.2</span>
-sh, <span class="math inline">\Gamma = -0.64</span> sh/$, <span class="math inline">\Theta_{\rm day}
-= +\$2.12</span>/day, and <span class="math inline">\nu_{\rm pt} = +\$5.42</span>/pt. Marking the
-surviving 30-day 100 call at <span class="math inline">T_1</span> at <span class="math
-inline">\sigma_{\rm mark} = 0.3353</span> yields peak profit <span class="math
-inline">+\$333.43</span> at <span class="math inline">S_{T_1} = 105</span> and a single downside
-breakeven at <span class="math inline">\$99.52</span> (the unrounded forward IV <span class="math
-inline">0.335261\dots</span> gives peak <span class="math inline">+\$333.39</span> and the same
-<span class="math inline">\$99.52</span> root). At constant 38.00% IV, peak profit rises to <span
-class="math inline">+\$380.13</span> and breakeven improves to <span class="math
-inline">\$98.47</span>.</p>
+net entry theta and back-leg delta against your stock-replacement target; check ex-dividend dates
+before <span class="math inline">T_1</span> (short 739 call assignment risk); and verify MLEG
+diagonal order support.</p>
+<p><strong class="cue">Worked example</strong> Using SPY from the 25 Nov 2026 15:30 ET archive, sell
+one 36-day 739 call (<code>SPY261231C00739000</code>, drawn from the full archived 2026-12-31 chain
+beyond the condensed rows of Table <a href="chain.html#tab:real-spy-2026-12-31">1.2</a>; bid <span
+class="math inline">\$8.50</span>, ask <span class="math inline">\$8.58</span>, mid <span
+class="math inline">\$8.540</span>, <span class="math inline">\Delta = 0.3240</span>, vendor IV
+<span class="math inline">18.53\%</span>, spread <span class="math inline">0.94\%</span>, size <span
+class="math inline">54 \times 246</span>, quote age <span class="math inline">1.32</span> s) and buy
+one 65-day 716 call from Table <a href="chain.html#tab:real-spy-2027-01-29">1.3</a>
+(<code>SPY270129C00716000</code>, ask <span class="math inline">\$27.76</span>, bid <span
+class="math inline">\$27.58</span>, mid <span class="math inline">\$27.670</span>, <span class="math
+inline">\Delta = 0.5476</span>, vendor IV <span class="math inline">21.01\%</span>, spread <span
+class="math inline">0.65\%</span>, size <span class="math inline">44 \times 78</span>, quote age
+<span class="math inline">0.54</span> s). Executable net debit is <span class="math inline">D =
+27.76 - 8.50 = \$19.26</span> (<span class="math inline">\$1{,}926.00</span>; mid <span class="math
+inline">\$19.13</span> or <span class="math inline">\$1{,}913.00</span>, spread drag <span
+class="math inline">\$13.00</span>). The structural safety rule holds: <span class="math inline">D =
+\$19.26 &lt; K_1 - K_2 = 739 - 716 = \$23.00</span>, so a runaway rally asymptotes to a guaranteed
+profit of <span class="math inline">100(23.00 - 19.26) = +\$374.00</span>. Maximum loss on a deep
+sell-off is <span class="math inline">-\$1{,}926.00</span>.</p>
+<p>Yet real-market quotes immediately surface three important warnings that a flat synthetic chain
+can hide:</p>
+<ol>
+<li>
+<p><strong>Slightly negative entry theta:</strong> entry Greeks under archived vendor values are
+<span class="math inline">\Delta = +22.36</span> sh, <span class="math inline">\Gamma = -0.24</span>
+sh/$, <span class="math inline">\Theta_{\rm day} = -\$0.18</span>/day, <span class="math
+inline">\nu_{\rm pt} = +\$38.82</span>/pt, and <span class="math inline">\rho = +\$42.83</span>/pt.
+Because the long 716 call sits ATM at higher IV (<span class="math inline">21.01\%</span>) while the
+short 739 call sits OTM at lower IV (<span class="math inline">18.53\%</span>), entry theta is
+slightly negative rather than positive.</p>
+</li>
+<li>
+<p><strong>Razor-thin conditional expected P/L:</strong> marking the surviving 29-day 716 call at
+<span class="math inline">T_1</span> (<span class="math inline">\tau = 29/365</span>, zero carry)
+conditional on <span class="math inline">\sigma_{\rm mark} = 20.4115\%</span> yields conditional
+peak profit <span class="math inline">+\$1{,}139.45</span> at <span class="math inline">S_{T_1} =
+739</span> and a single downside breakeven at <span class="math inline">\$721.27</span>. Under a
+mildly bullish 36-day scenario (<span class="math inline">\mu = 0.024864</span>, <span class="math
+inline">s = 0.056831</span>, mean spot <span class="math inline">F = \$734.8884</span>), the short
+739 call carries expected horizon value <span class="math inline">\$14.7307</span>/share (leg EV
+<span class="math inline">-\$623.07</span>) and the surviving 716 call marks to an expected <span
+class="math inline">\$34.0443</span>/share (leg EV <span class="math inline">+\$628.43</span>),
+leaving net conditional expected P/L of <em>only</em> <span class="math inline">\mathbb{E}[\Pi_{\rm
+Diag}] = +\$5.36</span>—smaller than the <span class="math inline">\$13.00</span> entry spread drag
+and well below a <span class="math inline">\$0.25</span>/share (<span class="math
+inline">\$25</span>) reserve.</p>
+</li>
+<li>
+<p><strong>Tenor and delta screens:</strong> the 36-day front leg sits slightly above a 20–35 DTE
+screen, and the 65-day 716 back call (<span class="math inline">\Delta = 0.5476</span>) sits below a
+typical 0.65–0.80 delta ITM stock-replacement target.</p>
+</li>
+</ol>
+<p>At these archived quotes, passing on the diagonal—or moving the long leg deeper in the money
+while checking whether skew-adjusted EV clears the reserve—is the disciplined desk decision.</p>
 <figure class="book-figure" id="payoff-relative-2">
 <svg viewBox="0 0 420 222" width="100%" role="img"
 aria-labelledby="payoff-relative-2-title payoff-relative-2-desc"
 xmlns="http://www.w3.org/2000/svg">
-<title id="payoff-relative-2-title">100/105 call diagonal (D=3.59, mark IV=33.53%)</title>
-<desc id="payoff-relative-2-desc">Horizontal axis: Spot at front expiry Sₜ₁ (USD). Vertical axis:
-Profit / loss (USD). Plotted (spot, P/L) pairs: (70, -358.98), (75, -358.67), (80, -356.05), (85,
--342.43), (90, -295.98), (95, -183.31), (97.5, -92.40), (99.5219, 0), (101.5, 106.84), (103,
-198.33), (105, 333.43), (107.5, 271.12), (110, 226.30), (115, 174.50), (120, 152.73), (125,
-144.69), (130, 142.05), (135, 141.28).</desc>
+<title id="payoff-relative-2-title">Call diagonal spread (poor man&#x27;s covered call)</title>
+<desc id="payoff-relative-2-desc">Horizontal axis: SPY horizon spot (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (608.000000, -1923.49), (611.375000, -1922.53),
+(614.750000, -1921.24), (618.125000, -1919.54), (621.500000, -1917.31), (624.875000, -1914.41),
+(628.250000, -1910.69), (631.625000, -1905.95), (635.000000, -1899.98), (638.375000, -1892.50),
+(641.750000, -1883.22), (645.125000, -1871.82), (648.500000, -1857.92), (651.875000, -1841.10),
+(655.250000, -1820.92), (658.625000, -1796.90), (662.000000, -1768.52), (665.375000, -1735.24),
+(668.750000, -1696.50), (672.125000, -1651.71), (675.500000, -1600.29), (678.875000, -1541.67),
+(682.250000, -1475.26), (685.625000, -1400.52), (689.000000, -1316.92), (692.375000, -1223.99),
+(695.750000, -1121.27), (699.125000, -1008.40), (702.500000, -885.04), (705.875000, -750.95),
+(709.250000, -605.94), (712.625000, -449.90), (716.000000, -282.80), (719.375000, -104.68),
+(721.267803, -0.00), (722.750000, 84.35), (726.125000, 284.10), (729.500000, 494.32), (732.875000,
+714.71), (736.250000, 944.91), (739.000000, 1139.45), (739.625000, 1122.01), (743.000000,
+1033.06), (746.375000, 952.59), (749.750000, 880.10), (753.125000, 815.08), (756.500000, 757.01),
+(759.875000, 705.37), (763.250000, 659.63), (766.625000, 619.31), (770.000000, 583.90),
+(773.375000, 552.95), (776.750000, 526.00), (780.125000, 502.64), (783.500000, 482.47),
+(786.875000, 465.13), (790.250000, 450.28), (793.625000, 437.62), (797.000000, 426.87),
+(800.375000, 417.78), (803.750000, 410.13), (807.125000, 403.70), (810.500000, 398.33),
+(813.875000, 393.87), (817.250000, 390.16), (820.625000, 387.10), (824.000000, 384.59).</desc>
 <g font-family="system-ui, sans-serif" fill="#183448">
 <text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
-<path d="M54.000,33V166" stroke="#dce5e8"/>
-<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
-<path d="M106.923,33V166" stroke="#dce5e8"/>
-<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
-<path d="M159.846,33V166" stroke="#dce5e8"/>
-<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
-<path d="M212.769,33V166" stroke="#dce5e8"/>
-<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
-<path d="M265.692,33V166" stroke="#dce5e8"/>
-<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
-<path d="M318.615,33V166" stroke="#dce5e8"/>
-<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
-<path d="M371.538,33V166" stroke="#dce5e8"/>
-<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M81.074,33V166" stroke="#dce5e8"/>
+<text x="81.0741" y="186" text-anchor="middle" font-size="13">625</text>
+<path d="M120.889,33V166" stroke="#dce5e8"/>
+<text x="120.889" y="186" text-anchor="middle" font-size="13">650</text>
+<path d="M160.704,33V166" stroke="#dce5e8"/>
+<text x="160.704" y="186" text-anchor="middle" font-size="13">675</text>
+<path d="M200.519,33V166" stroke="#dce5e8"/>
+<text x="200.519" y="186" text-anchor="middle" font-size="13">700</text>
+<path d="M240.333,33V166" stroke="#dce5e8"/>
+<text x="240.333" y="186" text-anchor="middle" font-size="13">725</text>
+<path d="M280.148,33V166" stroke="#dce5e8"/>
+<text x="280.148" y="186" text-anchor="middle" font-size="13">750</text>
+<path d="M319.963,33V166" stroke="#dce5e8"/>
+<text x="319.963" y="186" text-anchor="middle" font-size="13">775</text>
+<path d="M359.778,33V166" stroke="#dce5e8"/>
+<text x="359.778" y="186" text-anchor="middle" font-size="13">800</text>
 <path d="M54,166.000H398" stroke="#dce5e8"/>
-<text x="46" y="170" text-anchor="end" font-size="13">−400</text>
+<text x="46" y="170" text-anchor="end" font-size="13">−2,000</text>
 <path d="M54,132.750H398" stroke="#dce5e8"/>
-<text x="46" y="136.75" text-anchor="end" font-size="13">−200</text>
+<text x="46" y="136.75" text-anchor="end" font-size="13">−1,000</text>
 <path d="M54,99.500H398" stroke="#dce5e8"/>
 <text x="46" y="103.5" text-anchor="end" font-size="13">0</text>
 <path d="M54,66.250H398" stroke="#dce5e8"/>
-<text x="46" y="70.25" text-anchor="end" font-size="13">200</text>
+<text x="46" y="70.25" text-anchor="end" font-size="13">1,000</text>
 <path d="M54,33.000H398" stroke="#dce5e8"/>
-<text x="46" y="37" text-anchor="end" font-size="13">400</text>
+<text x="46" y="37" text-anchor="end" font-size="13">2,000</text>
 <path d="M54,99.500H398" stroke="#54717c" stroke-dasharray="4 3"/>
-<text x="226" y="208" text-anchor="middle" font-size="14">Spot at front expiry Sₜ₁ (USD)</text>
-<g transform="matrix(5.29230769231 0 0 -0.16625 -316.461538462 99.5)" fill="none">
+<text x="226" y="208" text-anchor="middle" font-size="14">SPY horizon spot (USD)</text>
+<defs><clipPath id="payoff-relative-2-plot"><rect x="54" y="33" width="344"
+height="133"/></clipPath></defs>
+<g clip-path="url(#payoff-relative-2-plot)"><g transform="matrix(1.59259259259 0 0 -0.03325
+-914.296296296 99.5)" fill="none">
 <polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
 vector-effect="non-scaling-stroke"
-points="70,-358.98 75,-358.67 80,-356.05 85,-342.43 90,-295.98 95,-183.31 97.5,-92.40 99.5219,0
-101.5,106.84 103,198.33 105,333.43 107.5,271.12 110,226.30 115,174.50 120,152.73 125,144.69
-130,142.05 135,141.28"/>
-</g>
+points="608.000000,-1923.49 611.375000,-1922.53 614.750000,-1921.24 618.125000,-1919.54
+621.500000,-1917.31 624.875000,-1914.41 628.250000,-1910.69 631.625000,-1905.95
+635.000000,-1899.98 638.375000,-1892.50 641.750000,-1883.22 645.125000,-1871.82
+648.500000,-1857.92 651.875000,-1841.10 655.250000,-1820.92 658.625000,-1796.90
+662.000000,-1768.52 665.375000,-1735.24 668.750000,-1696.50 672.125000,-1651.71
+675.500000,-1600.29 678.875000,-1541.67 682.250000,-1475.26 685.625000,-1400.52
+689.000000,-1316.92 692.375000,-1223.99 695.750000,-1121.27 699.125000,-1008.40 702.500000,-885.04
+705.875000,-750.95 709.250000,-605.94 712.625000,-449.90 716.000000,-282.80 719.375000,-104.68
+721.267803,-0.00 722.750000,84.35 726.125000,284.10 729.500000,494.32 732.875000,714.71
+736.250000,944.91 739.000000,1139.45 739.625000,1122.01 743.000000,1033.06 746.375000,952.59
+749.750000,880.10 753.125000,815.08 756.500000,757.01 759.875000,705.37 763.250000,659.63
+766.625000,619.31 770.000000,583.90 773.375000,552.95 776.750000,526.00 780.125000,502.64
+783.500000,482.47 786.875000,465.13 790.250000,450.28 793.625000,437.62 797.000000,426.87
+800.375000,417.78 803.750000,410.13 807.125000,403.70 810.500000,398.33 813.875000,393.87
+817.250000,390.16 820.625000,387.10 824.000000,384.59"/>
+</g></g>
 </g></svg>
-<figcaption>100/105 call diagonal (D=3.59, mark IV=33.53%)</figcaption>
+<figcaption>Call diagonal spread (poor man&#x27;s covered call)</figcaption>
 </figure>
 <nav class="page-turns" aria-label="Chapter navigation"><a
 href="convexity.html"><small>Previous</small>Convexity (tail risk)</a>
 <a href="regime.html"><small>Next</small>Regime (state changes)</a>
 </nav>
 <div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
-pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.05 MB</a>
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.19 MB</a>
 </div>
 </article>
 </div>

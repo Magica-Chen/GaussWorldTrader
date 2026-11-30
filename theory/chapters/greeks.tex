@@ -7,38 +7,39 @@ budget or hedging action on the trading desk \cite{natenberg,taleb}.
 
 \section{Delta and gamma: directional exposure and curvature}
 Delta ($\Delta$) measures the local sensitivity of an option's value to a one-dollar change
-in the underlying price. In our 30-day chain (Table~\ref{tab:chain30}), the 105 call has
-per-share delta $\Delta_c = 0.359$. Because one contract controls $M = 100$ shares, buying
-one 105 call creates a share-equivalent directional exposure of $+35.9$ shares: a small
-one-dollar rally in spot adds roughly \$35.90 to the position, and selling 36 shares of
-stock neutralizes that local directional risk.
+in the underlying price. In SPY's 36-day chain (Table~\ref{tab:real-spy-2026-12-31}), the
+720 call has per-share delta $\Delta_c = 0.4997$. Because one contract controls $M = 100$
+shares, buying one 720 call creates a share-equivalent directional exposure of $+49.97$
+shares: a small one-dollar rally in SPY adds roughly \$49.97 to the position, and selling
+50 shares of SPY neutralizes that local directional risk.
 
 Under the constant-volatility Black--Scholes model, call delta is $e^{-qT}\Phi(d_1)$ and
 the risk-neutral probability of expiring in the money is $\Phi(d_2)$. Because $d_1$ and
 $d_2 = d_1 - \sigma\sqrt{T}$ are close for moderate maturities and volatilities, traders
 use absolute delta as a quick strike locator: in normal-delta coordinates at zero carry,
 a 25-delta put sits at $|\Phi^{-1}(0.25)| \approx 0.674$ standard deviations below spot
-(around $K \approx 92.36$ on our 30-day smile, roughly $0.63$ of the \$12.04 ATM
-one-sigma move), whereas a one-standard-deviation locator sits closer to 16 delta. Guard
-against two common misreadings:
+(around $K_p \approx \$679.27$ on SPY's 36-day smile, roughly 0.72 of the \$50.842 ATM
+one-sigma move below spot \$715.685 because downside skew lifts put IV), whereas a
+one-standard-deviation locator sits closer to 16 delta. Guard against two common
+misreadings:
 \begin{enumerate}
   \item \textbf{Delta is not a physical probability.} Even $\Phi(d_2)$ is a
   \emph{risk-neutral} probability assuming lognormal diffusion with drift $r-q$ and
   volatility $\sigma_{\rm imp}$, not your physical forecast probability.
-  \item \textbf{Finishing in the money is not breaking even.} The 30-day 105 call has
-  $\Delta = 0.359$ ($\Phi(d_2) = 0.316$), yet because you paid \$2.71 at the ask, expiry
-  P/L is zero at \$107.71 and positive strictly above \$107.71---a strictly smaller
-  probability than finishing above \$105.
+  \item \textbf{Finishing in the money is not breaking even.} SPY's 36-day 720 call has
+  $\Delta = 0.4997$, yet because you pay \$18.08 at the ask, expiry P/L is zero only at
+  \$738.08 and positive strictly above \$738.08---a substantially smaller probability than
+  merely finishing above \$720.
 \end{enumerate}
 
 Delta is not constant. Gamma ($\Gamma = \partial \Delta / \partial S$) measures how many
 shares of delta you gain or lose for each one-dollar move in spot. Every long vanilla call
-or put has positive gamma; every short vanilla option has negative gamma. For the 30-day
-105 call, per-share gamma is $0.0322$, or $+3.22$ shares per dollar for one contract. If
-spot rallies from \$100 to \$101, your share-equivalent exposure rises from $+35.9$ to
-roughly $+39.1$ shares; if spot falls to \$99, your exposure shrinks to $+32.7$ shares.
-Positive gamma automatically makes you longer on rallies and less long on sell-offs,
-whereas negative gamma works against you in both directions.
+or put has positive gamma; every short vanilla option has negative gamma. For SPY's 36-day
+720 call (Table~\ref{tab:greeks30}), per-contract gamma is $+0.85$ shares per dollar. If
+SPY rallies one dollar from \$715.685 to \$716.685, your share-equivalent exposure rises
+from $+49.97$ to roughly $+50.82$ shares; if SPY falls one dollar, your exposure shrinks to
+roughly $+49.12$ shares. Positive gamma automatically makes you longer on rallies and less
+long on sell-offs, whereas negative gamma works against you in both directions.
 
 \section{Units and portfolio aggregation}
 Greeks become dangerous when traders mix per-share quotes, per-contract dollars, annual
@@ -53,51 +54,80 @@ of $M$ shares and $n_i$ contracts on option legs $i$:
 \end{align}
 Always verify your data vendor's conventions before summing. Many analytical libraries
 return theta per year (365 times larger than daily theta) and vega per unit volatility
-(100 times larger than per-point vega). Table~\ref{tab:greeks30} collects the exact
-per-contract Greeks for every strike in our 30-day illustrative chain so you can verify
-every position-Greek number in Part~II by simple addition.
+(100 times larger than per-point vega). Table~\ref{tab:greeks30} collects the archived
+vendor per-contract Greeks across SPY's 36-day strike grid so you can verify multi-leg
+position Greeks in Part~II by direct addition.
 
 \begin{table}[ht]
 \centering
-\small
-\begin{tabular}{@{}r r r r r r@{}}
+\scriptsize\setlength{\tabcolsep}{2.4pt}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}r rrrr rrrr@{}}
 \toprule
-$K$ & Call $\Delta$ (sh) & Put $\Delta$ (sh) & $\Gamma$ (sh/\$)
-    & $\Theta_{\rm day}$ (\$/day) & $\nu_{\rm pt}$ (\$/pt) \\
+& \multicolumn{4}{c}{Call (per contract, $M=100$)} & \multicolumn{4}{c}{Put (per contract, $M=100$)} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+$K$ & $\Delta$ (sh) & $\Gamma$ (sh/\$) & $\Theta_{\rm day}$ (\$/d) & $\nu_{\rm pt}$ (\$/pt)
+    & $\Delta$ (sh) & $\Gamma$ (sh/\$) & $\Theta_{\rm day}$ (\$/d) & $\nu_{\rm pt}$ (\$/pt) \\
 \midrule
- 80 &  95.5 &  $-4.5$ & 0.69 & $-2.19$ &  2.74 \\
- 85 &  90.1 &  $-9.9$ & 1.31 & $-3.88$ &  5.00 \\
- 90 &  81.1 & $-18.9$ & 2.10 & $-5.82$ &  7.76 \\
- 95 &  68.2 & $-31.8$ & 2.86 & $-7.41$ & 10.22 \\
-100 &  52.4 & $-47.6$ & 3.31 & $-7.99$ & 11.42 \\
-105 &  35.9 & $-64.1$ & 3.22 & $-7.23$ & 10.71 \\
-110 &  21.3 & $-78.7$ & 2.60 & $-5.41$ &  8.33 \\
-115 &  10.6 & $-89.4$ & 1.71 & $-3.29$ &  5.26 \\
-120 &   4.3 & $-95.7$ & 0.89 & $-1.58$ &  2.63 \\
+645 & 88.56 & 0.29 & $-24.09$ & 43.45 & $-13.62$ & 0.30 & $-21.22$ & 49.07 \\
+650 & 87.26 & 0.32 & $-25.12$ & 46.88 & $-14.86$ & 0.32 & $-21.97$ & 52.06 \\
+660 & 84.29 & 0.38 & $-27.05$ & 54.03 & $-17.75$ & 0.38 & $-23.52$ & 58.45 \\
+670 & 79.85 & 0.45 & $-30.34$ & 63.19 & $-21.21$ & 0.44 & $-24.92$ & 65.15 \\
+680 & 76.35 & 0.53 & $-30.42$ & 69.29 & $-25.33$ & 0.50 & $-26.06$ & 71.90 \\
+690 & 71.20 & 0.62 & $-31.52$ & 76.67 & $-30.19$ & 0.58 & $-26.80$ & 78.36 \\
+700 & 65.12 & 0.70 & $-31.97$ & 83.13 & $-35.87$ & 0.65 & $-26.96$ & 83.97 \\
+710 & 58.04 & 0.78 & $-31.58$ & 87.82 & $-42.40$ & 0.71 & $-26.36$ & 88.02 \\
+716 & 53.33 & 0.82 & $-30.66$ & 89.34 & $-46.72$ & 0.74 & $-25.54$ & 89.35 \\
+720 & 49.97 & 0.85 & $-29.88$ & 89.65 & $-49.75$ & 0.76 & $-24.81$ & 89.65 \\
+730 & 40.98 & 0.88 & $-26.99$ & 87.35 & $-57.72$ & 0.78 & $-22.24$ & 87.97 \\
+740 & 31.44 & 0.86 & $-22.79$ & 79.76 & $-65.93$ & 0.77 & $-18.71$ & 82.40 \\
+750 & 22.07 & 0.77 & $-17.62$ & 66.65 & $-73.50$ & 0.70 & $-14.93$ & 73.61 \\
+760 & 13.97 & 0.61 & $-12.31$ & 49.94 & $-80.37$ & 0.61 & $-10.57$ & 62.21 \\
+770 &  8.06 & 0.43 &  $-7.86$ & 33.61 & $-84.80$ & 0.50 &  $-7.93$ & 52.85 \\
+780 &  4.39 & 0.27 &  $-4.73$ & 20.87 & $-86.67$ & 0.42 &  $-7.73$ & 48.35 \\
+785 &  3.25 & 0.21 &  $-3.68$ & 16.34 & $-87.48$ & 0.39 &  $-7.57$ & 46.31 \\
 \bottomrule
-\end{tabular}
-\caption{Per-contract ($M=100$) Black--Scholes Greeks for the 30-day illustrative chain
-(Table~\ref{tab:chain30}, $r=q=0$). Because $r=q=0$, calls and puts at the same strike
-share identical $\Gamma$, $\Theta_{\rm day}$, and $\nu_{\rm pt}$.}
+\end{tabular}}
+\caption{Archived vendor per-contract ($M=100$) Greeks for SPY 2026-12-31 (36 DTE,
+Table~\ref{tab:real-spy-2026-12-31}). Unlike a zero-carry textbook chain, calls and puts at
+the same strike do \emph{not in general} share identical $\Gamma$, $\Theta_{\rm day}$, or
+$\nu_{\rm pt}$ because vendor IVs, interest carry, dividends, and American exercise can
+differ across sides (even where isolated rounded entries coincide, such as $\Gamma = 0.32$
+at $K=650$ or $\nu_{\rm pt} = \$89.65$/pt at $K=720$).}
 \label{tab:greeks30}
 \end{table}
 
-Watch how quickly aggregation clarifies a multi-leg trade. For our 30-day 100/110 bull call
-spread ($n_{100}=+1, n_{110}=-1$), subtracting the 110 row from the 100 row in
-Table~\ref{tab:greeks30} yields
+Notice an important reality visible in Table~\ref{tab:greeks30}: unlike a zero-carry
+European textbook chain, calls and puts at the same strike do \emph{not in general} share
+identical gamma, theta, or vega (even though isolated rounded values happen to match, such
+as $\Gamma = 0.32$ at $K=650$ and $\nu_{\rm pt} = \$89.65$/pt at $K=720$). At $K=716$, the
+call carries $\Gamma = 0.82$ and $\Theta_{\rm day} = -\$30.66$/day while the put carries
+$\Gamma = 0.74$ and $\Theta_{\rm day} = -\$25.54$/day; at $K=785$, the deep in-the-money
+American put carries $1.86\times$ the call's gamma ($0.39$ versus $0.21$) and $2.83\times$
+its vega ($\$46.31$/pt versus $\$16.34$/pt)---only vega exceeds twice the call's
+value---reflecting its higher vendor IV (23.79\% versus 15.10\%) and American exercise
+dynamics. Always read the Greeks of the actual contract side you intend to trade.
+
+Watch how quickly aggregation clarifies a multi-leg trade. For the 36-day SPY 690/645 OTM
+put spread hedge in Chapter~\ref{ch:convexity} ($n_{690P}=+1, n_{645P}=-1$), subtracting
+the 645 put columns from the 690 put columns in Table~\ref{tab:greeks30} yields
 \[
-  \Delta_{\rm pos} = +31.1\text{ sh}, \quad
-  \Gamma_{\rm pos} = +0.71\text{ sh/\$}, \quad
-  \Theta_{\rm day} = -\$2.58/\text{day}, \quad
-  \nu_{\rm pt} = +\$3.09/\text{pt}.
+  \Delta_{\rm pos} = -16.57\text{ sh}, \quad
+  \Gamma_{\rm pos} = +0.28\text{ sh/\$}, \quad
+  \Theta_{\rm day} = -\$5.58/\text{day}, \quad
+  \nu_{\rm pt} = +\$29.29/\text{pt}.
 \]
-At entry ($S_0=100$), the bull call spread is slightly long gamma and long vega because
-the long 100 call sits right at the money while the short 110 call sits out of the money.
-If spot rallies to \$108, however, the short 110 call moves near the money and dominates
-the position: gamma and vega flip \emph{negative}, and theta flips \emph{positive}. A
-vertical spread that begins life wanting higher volatility finishes life wanting calm
-passage of time. Always recompute Greeks at the current spot, remaining time, and live
-surface---never rely on entry-day Greeks halfway through a trade.
+The archived snapshot provides these entry Greeks at $S_0 = \$715.685$ only, where the
+spread is long gamma and long vega because the long 690 put sits much closer to spot than
+the short 645 put. As SPY moves sharply lower toward the short 645 strike, the short leg
+increasingly dominates the exposure, yet the exact sign flip depends on remaining time and
+the evolved volatility surface: as a zero-carry BSM countercheck at $S = \$655$ holding
+36~DTE and each strike's archived IV (26.95\% on 690P, 32.80\% on 645P) fixed, vega flips
+negative ($-\$10.77$/pt) and theta flips positive ($+\$10.57$/day), while net gamma remains
+slightly positive ($+0.0313$ sh/\$) until spot moves closer to 645 or time decays further.
+A vertical spread that begins life wanting higher volatility can finish life near its short
+strike wanting calm passage of time, which is why you must always recompute Greeks at the
+current spot, remaining tenor, and live surface rather than projecting signs from entry-day
+rules of thumb.
 
 \section{The gamma--theta trade-off and local PnL attribution}
 Combining the first- and second-order Taylor terms in spot, time, and implied volatility
@@ -124,14 +154,17 @@ strike- and tenor-specific IVs gives
 \]
 where $\Gamma_i$ are per-share leg gammas. Because $\sigma_i^2$ stays inside the sum, a
 skewed package can carry positive net gamma and positive daily theta simultaneously---as
-the worked 90P/110C bullish risk reversal in Chapter~\ref{ch:skew} does
-($\Gamma \approx +0.50$ sh/\$ and $\Theta_{\rm day} \approx +\$0.40$/day, selling higher-IV
-downside gamma against lower-IV upside gamma). When all active legs share one common
-implied volatility $\sigma_{\rm imp}$ (such as a single-strike straddle), the identity
-simplifies to $\Theta_{\rm day} = -\tfrac{1}{2}\Gamma_{\rm pos} S^2 \sigma_{\rm imp}^2/365$.
-Substituting that common-IV identity into \eqref{eq:pnl-approx} for a delta-neutral
-position ($\Delta_{\rm pos}=0$) over one calendar day ($\Delta t_{\rm days}=1$) at constant
-IV gives
+the worked SPY 673P/750C bullish risk reversal in Chapter~\ref{ch:skew} does
+($\Gamma_{\rm pos} = +0.31$ sh/\$ and $\Theta_{\rm day} = +\$7.68$/day, selling higher-IV
+downside put gamma at 29.12\% IV against lower-IV upside call gamma at 17.19\% IV).
+Similarly, steep downside skew can pull a bull put spread's entry theta slightly negative
+even when net gamma is negative (Chapter~\ref{ch:mixed}).
+
+When all active legs share one common implied volatility $\sigma_{\rm imp}$ (approximately
+true for an ATM straddle), the identity simplifies to
+$\Theta_{\rm day} = -\tfrac{1}{2}\Gamma_{\rm pos} S^2 \sigma_{\rm imp}^2/365$. Substituting
+that common-IV identity into \eqref{eq:pnl-approx} for a delta-neutral position
+($\Delta_{\rm pos}=0$) over one calendar day ($\Delta t_{\rm days}=1$) at constant IV gives
 \[
   \Delta P_{\rm hedged} \approx \frac{1}{2}\,\Gamma_{\rm pos}\,S^2
   \left[\left(\frac{\Delta S}{S}\right)^2 - \frac{\sigma_{\rm imp}^2}{365}\right].
@@ -141,11 +174,16 @@ The bracket captures the local second-order mechanics of volatility trading
 approximation turns positive when the realized daily move $|\Delta S|/S$ exceeds the
 daily breakeven threshold $\sigma_{\rm imp}/\sqrt{365}$ (or roughly
 $\sigma_{\rm imp}/\sqrt{252} = \sigma_{\rm imp}/15.87$ per trading day, the classic ``rule
-of 16''). At 42\% ATM IV, the implied one-day trading move is $42\% / 15.87 \approx 2.65\%$.
-Check this directly against Table~\ref{tab:greeks30}: the 30-day 100 straddle has
-$\Gamma_{\rm pos} = +6.61$ and $\Theta_{\rm day} = -\$15.98/\text{day}$; solving
-$\frac{1}{2}(6.61)(\Delta S)^2 = 15.98$ gives $|\Delta S| = \$2.20$ per calendar day (or
-$\sqrt{365/252}\times 2.20 = \$2.65$ per trading day).
+of 16''). At SPY's 22.62\% 36-day ATM IV, the implied one-trading-day move is
+$22.62\% / 15.87 \approx 1.425\%$, or about \$10.20 on \$715.685. Check this directly
+against Table~\ref{tab:greeks30}: adding the 716 call and 716 put rows gives SPY's 36-day
+straddle Greeks $\Gamma_{\rm pos} = +1.560$ sh/\$ and $\Theta_{\rm day} = -\$56.20$/day;
+solving $\frac{1}{2}(1.560)(\Delta S)^2 = 56.20$ yields a delta-hedged one-calendar-day
+breakeven move of \textbf{\$8.488} (or $\sqrt{365/252}\times 8.488 \approx \$10.22$ per
+trading day). At 65 DTE, SPY's 716 straddle carries $\Gamma_{\rm pos} = +1.200$ and
+$\Theta_{\rm day} = -\$40.37$/day (one-calendar-day breakeven \$8.203); on SOFI 29 DTE,
+the 13 straddle carries $\Gamma_{\rm pos} = +35.030$ and $\Theta_{\rm day} = -\$3.06$/day
+(one-calendar-day breakeven \$0.418).
 
 In live markets, discrete re-hedging introduces two extra costs absent from the continuous
 PDE: crossing the stock spread each time you rebalance, and unhedged overnight gaps where
@@ -162,9 +200,9 @@ sensitivities obey clean scaling laws in remaining time $T$:
   |\Theta_{\rm ATM}| \propto \frac{1}{\sqrt{T}}, \qquad
   \nu_{\rm ATM} \propto \sqrt{T}.
 \]
-Figure~\ref{fig:greeks-dte} plots exact per-contract ATM gamma, vega, and daily theta
-magnitude for a 100-strike option at $\sigma = 40\%$ as DTE runs from 60 days down to
-1 day.
+Figure~\ref{fig:greeks-dte} plots these analytical scaling laws for a stylized
+unit-scale constant-volatility ATM option ($S=K=100$, $\sigma = 40\%$, $r=q=0$) as DTE
+runs from 60 days down to 1 day.
 
 \begin{figure}[ht]
 \centering
@@ -192,33 +230,37 @@ magnitude for a 100-strike option at $\sigma = 40\%$ as DTE runs from 60 days do
 \addlegendentry{$|\Theta_{\rm day}|$ (\$/day)}
 \end{axis}
 \end{tikzpicture}
-\caption{Divergence of ATM gamma, vega, and daily theta magnitude ($S=K=100, \sigma=40\%$,
-one contract) as expiration approaches. Short-dated ATM options concentrate gamma and
-theta; longer-dated options concentrate vega.}
+\caption{Analytical Black--Scholes scaling of ATM gamma, vega, and daily theta magnitude
+(stylized zero-carry reference $S=K=100, \sigma=40\%$, one contract) as expiration
+approaches. Short-dated ATM options concentrate gamma and theta; longer-dated options
+concentrate vega.}
 \label{fig:greeks-dte}
 \end{figure}
 
-Three practical rules follow immediately from Figure~\ref{fig:greeks-dte}:
+Three practical rules follow immediately from Figure~\ref{fig:greeks-dte} and appear directly
+in our archived SPY chains:
 \begin{enumerate}
-  \item \textbf{Vega lives in the back; gamma and theta live in the front.} In a 30/60-day
-  ATM calendar spread (short 30-day 100 call, long 60-day 100 call), the short front leg
-  dominates gamma ($\Gamma = -0.73$ sh/\$) and theta ($\Theta_{\rm day} = +\$2.88/\text{day}$),
-  while the long back leg dominates vega ($\nu_{\rm pt} = +\$4.71/\text{pt}$).
+  \item \textbf{Vega lives in the back; gamma and theta live in the front.} In SPY's
+  36/65-day 716 ATM call calendar spread (short 36-day 716 call, long 65-day 716 call;
+  Chapter~\ref{ch:relative}), the short front leg dominates gamma ($\Gamma_{\rm pos} =
+  -0.20$ sh/\$) and theta ($\Theta_{\rm day} = +\$7.21$/day), while the long back leg
+  dominates vega ($\nu_{\rm pt} = +\$30.26$/pt).
   \item \textbf{Beware parallel-vega illusions across expiries.} Summing vega across two
   different maturities assumes both slices move by the same number of volatility points.
   As a common desk stress convention, traders often scale IV shocks inversely with
   $\sqrt{T}$---giving \emph{time-weighted vega} weighted by $\sqrt{30/\mathrm{DTE}}$ (a
-  $\sqrt{2} \approx 1.41$ front-to-back shock ratio for 30 vs 60 DTE). Under an equal
-  additive total-variance shock $\Delta w$, differential IV changes instead scale as
-  $1/(T\sigma)$, which gives $(60/30)(0.38/0.42) \approx 1.81$ on our illustrative slices.
-  Always bucket vega by expiration and stress-test front and back shocks separately.
+  $\sqrt{65/36} \approx 1.34$ front-to-back shock ratio between SPY's 36-day and 65-day
+  slices). Under an equal additive total-variance shock $\Delta w$, differential IV changes
+  instead scale as $1/(T\sigma)$, giving $(65/36)(0.2184/0.2262) \approx 1.74$ on SPY's
+  archived slices. Always bucket vega by expiration and stress-test front and back shocks
+  separately.
   \item \textbf{Gamma risk explodes near expiration.} Notice the steep climb in ATM gamma
-  and daily theta below 10 DTE. With the parameters in Figure~\ref{fig:greeks-dte} (40\%
-  IV, $K=100$), a one-dollar move from \$100 to \$101 swings one call's delta by about
-  7.1 shares at 7 DTE and by roughly 18.2 shares at 1 DTE---and even more on expiration
-  afternoon. Holding a short ATM option into expiration day exposes the account to violent
-  delta flips (pin risk), which is why Part~III emphasizes closing or rolling short-premium
-  positions well before expiration day.
+  and daily theta below 10 DTE in Figure~\ref{fig:greeks-dte}. Under those stylized
+  parameters (40\% IV, $K=100$), a one-dollar move from \$100 to \$101 swings one call's
+  delta by about 7.1 shares at 7 DTE and by roughly 18.2 shares at 1 DTE---and even more on
+  expiration afternoon. Holding a short ATM option into expiration day exposes the account
+  to violent delta flips (pin risk), which is why Part~III emphasizes closing or rolling
+  short-premium positions well before expiration day.
 \end{enumerate}
 
 \cue{Higher-order sensitivities in brief} Two cross-derivatives matter whenever spot and

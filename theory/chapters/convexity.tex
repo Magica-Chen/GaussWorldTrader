@@ -3,25 +3,30 @@
 (kurtosis and crash asymmetry). Rather than trying to win on small day-to-day drift, a
 convex hedge pays a modest, known carry in calm periods in exchange for large,
 accelerating payouts when the underlying breaks violently lower. This chapter examines
-three put-based convexity structures: the protective put, short stock plus long put, and
-the OTM put spread tail hedge (which monetizes steep downside skew to cut insurance cost).
-Related convex structures include single long options (Chapter~\ref{ch:direction}) and
-call backspreads (Chapter~\ref{ch:skew}).
+three put-based convexity structures from the 25~Nov~2026 15:30~ET archived snapshot
+(Chapter~\ref{ch:chain}): two stock-plus-put structures priced on SOFI
+(Table~\ref{tab:real-sofi-2027-01-15}, 51~DTE, SIP midpoint $\$13.085$), and the
+standalone OTM put spread tail hedge priced on SPY (Table~\ref{tab:real-spy-2026-12-31},
+36~DTE, SIP midpoint $\$715.685$), which monetizes steep downside skew to cut insurance
+cost. Related convex structures include single long options (Chapter~\ref{ch:direction})
+and call backspreads (Chapter~\ref{ch:skew}).
 
 \begin{table}[ht]
 \centering
-\scriptsize\setlength{\tabcolsep}{2.3pt}
-\begin{tabular}{@{}l l l l r r@{}}
+\scriptsize\setlength{\tabcolsep}{2.2pt}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}l l l l r r@{}}
 \toprule
 Strategy & Position & Max profit & Max loss & Example & BE \\
 \midrule
-Protective put & Stock + buy $P(K_p)$ & Unlimited & $100(K_p{-}S_0{-}P_a)$ & $90P, P_a{=}1.49$ & 101.49 \\
-Short stk + put & Short stk + buy $P(K_p)$ & $100(S_0{+}K_p{-}P_a)$ & Unlimited & $90P, P_a{=}1.49$ & 98.51 \\
-Put spr.\ hedge & $+P(K_1), -P(K_2)$ & $100(K_1{-}K_2{-}D)$ & $-100 D$ & $95/85, D{=}2.19$ & 92.81 \\
+Protective put & Stock + buy $P(K_p)$ & Unlimited & $100(K_p{-}S_0{-}P_a)$ & SOFI 51d $12P, P_a{=}0.67$ & 13.755 \\
+Short stk + put & Short stk + buy $P(K_p)$ & $100(S_0{+}K_p{-}P_a)$ & Unlimited & SOFI 51d $12P, P_a{=}0.67$ & 12.415 \\
+Put spr.\ hedge & $+P(K_1), -P(K_2)$ & $100(K_1{-}K_2{-}D)$ & $-100 D$ & SPY 36d $690/645, D{=}6.92$ & 683.08 \\
 \bottomrule
-\end{tabular}
-\caption{Put-based convexity and tail-hedge structures priced from Table~\ref{tab:chain30}
-($S_0=100$). All bounded extrema respect $S_T \ge 0$.}
+\end{tabular}}
+\caption{Put-based convexity and tail-hedge structures from the 25~Nov~2026 15:30~ET
+archived snapshot: SOFI 2027-01-15 (Table~\ref{tab:real-sofi-2027-01-15}, SIP midpoint
+$\$13.085$ stock proxy) and SPY 2026-12-31 (Table~\ref{tab:real-spy-2026-12-31}, SIP
+midpoint $\$715.685$). All bounded extrema respect $S_T \ge 0$.}
 \label{tab:conv-summary}
 \end{table}
 
@@ -48,33 +53,49 @@ $V_p(K_p) > P_a(K_p, T)$. Even when the put carries a small negative standalone 
 calm distributions, portfolio-level utility can still justify it when avoiding a
 catastrophic drawdown preserves compounding or margin solvency. Empirically, favor
 protective puts when holding a bullish base case alongside meaningful crash risk ($-10\%$
-or worse) while IV percentile sits below 30--40. Execute at $K_p \approx 0.90 S_0$ to
-$0.95 S_0$ with 30--60 DTE, keeping insurance spend near 1.5--4\% of $S_0$.
+or worse) while IV percentile sits below 30--40 (IV percentile is not available in a
+single-minute archive and must be verified from historical IV data). Execute at
+$K_p \approx 0.90 S_0$ to $0.95 S_0$ with 30--60~DTE (or 60--180~DTE for longer-horizon
+core portfolio hedges), keeping tactical insurance spend near 1.5--4\% of $S_0$.
 
 \cue{Vol-aware note} Protective puts are directly exposed to both ATM IV level and
-downside skew. Buying 90-strike puts in Table~\ref{tab:chain30} carries 45.00\% model IV
-(45.04\% quoted-mid IV, 45.81\% ask IV)---3.81 volatility points above ATM model IV. When crash insurance is
-bought \emph{after} a panic has already lifted IV percentile above 70, both the premium
-drag and post-panic vega collapse make outright puts prohibitively expensive; consider a
-collar (Chapter~\ref{ch:skew}) or put spread hedge (Section~\ref{sec:put-spread-hedge})
-instead.
+downside skew. On a high-volatility single stock like SOFI in
+Table~\ref{tab:real-sofi-2027-01-15} (51~DTE), the 12-strike put carries $61.97\%$ vendor
+IV versus $58.90\%$ for the ATM 13 put ($59.05\%$ ATM mean IV across the 13 call at
+$59.20\%$ and 13 put at $58.90\%$)---about $2.9$ volatility points of downside skew on top
+of an elevated base volatility, pushing the put ask to $5.12\%$ of spot. When crash
+insurance is bought in a high-vol name or \emph{after} a panic has already lifted IV
+percentile above 70, both the premium drag and post-panic vega collapse make outright puts
+expensive; consider a collar (Chapter~\ref{ch:skew}) or put spread hedge
+(Section~\ref{sec:put-spread-hedge}) instead.
 
 \cue{Chain checklist} Check put ask IV versus ATM IV, relative spread $(P_a - P_b)/P_m$,
 ask size $Q_a$, remaining DTE versus your risk window, and whether selling a further-OTM
 put turns the hedge into a cheaper spread without sacrificing critical tail coverage.
 
-\cue{Worked example} Hold 100 shares at $S_0 = 100$ and buy one 30-day 90 put from
-Table~\ref{tab:chain30} at $P_a = 1.49$ (mid $1.43$, spread drag $\$6.00$, relative spread
-$8.39\%$). Maximum loss is floored at $100(90 - 100 - 1.49) = -\$1{,}149$ for all
-$S_T \le 90$; upside profit is unlimited; executable breakeven is $\$101.49$. Entry Greeks
-are $\Delta = +81.1$ sh, $\Gamma = +2.10$ sh/\$, $\Theta_{\rm day} = -\$5.82$/day, and
-$\nu_{\rm pt} = +\$7.76$/pt. Under a mildly bullish, fat-tail forecast
-$(\mu = 0.02, s = 0.14)$, $F = 103.0248$ and $V_p(90) = 1.1972$, giving
-$\E[\Pi_{\rm PP}] = 100(3.0248 + 1.1972 - 1.49) = +\$273.21$ (an insurance drag of
-$\$29.28$ below raw stock drift in exchange for truncating all losses below $-\$1{,}149$).
+\cue{Worked example} Using SOFI from the 25~Nov~2026 15:30~ET archive
+(Table~\ref{tab:real-sofi-2027-01-15}, 51~DTE), hold 100 shares at the SIP midpoint proxy
+$S_0 = \$13.085$ (the archive records no stock bid/ask or depth) and buy one 51-day 12 put
+(\texttt{SOFI270115P00012000}) at ask $P_a = \$0.67$ (bid $\$0.66$, mid $\$0.665$,
+$\Delta = -0.3030$, vendor IV $61.97\%$, relative spread $1.50\%$, displayed size
+$161 \times 4$, quote age $5.86$\,s). Three screen caveats appear immediately in the real
+chain: 12 is the lowest listed strike in the 51-day slice, 51~DTE is shorter than a
+60--180~DTE longer-term hedge screen, and the $\$0.67$ ask equals $5.12\%$ of spot---above
+both a $4\%$ insurance budget and any tighter $2\%$ screen---with only $4$ contracts shown
+on the offer. Option cash is $-\$67.00$ natural ($-\$66.50$ mid, spread drag $\$0.50$),
+bringing total entry cash including shares to $-\$1{,}375.50$ natural ($-\$1{,}375.00$
+mid). Maximum loss is floored at $100(12 - 13.085 - 0.67) = -\$175.50$ for all
+$S_T \le 12$; upside profit is unlimited; executable breakeven is $\$13.755$. Entry Greeks
+are $\Delta = +69.70$ sh, $\Gamma = +11.52$ sh/\$, $\Theta_{\rm day} = -\$0.99$/day,
+$\nu_{\rm pt} = +\$1.71$/pt, and $\rho = -\$0.65$/pt. Under a mildly bullish, wide-tail
+scenario ($\mu = 0.055182$, $s = 0.231765$, mean spot $F = \$14.2038$), the 12 put has
+expected terminal value $V_p(12) = \$0.4110$/share (standalone put EV $-\$25.90$), giving
+total package expected P/L $\E[\Pi_{\rm PP}] = +\$85.97$ before commissions---paying a
+$\$25.90$ expected insurance drag below raw stock drift in exchange for capping all losses
+at $-\$175.50$.
 
-\paychart{Terminal spot $S_T$ (USD) --- Protective put: stock + long 90 put ($P_a=1.49$)}{%
-  (70,-1149)(90,-1149)(135,3351)}
+\paychart[xmin=11,xmax=16,xtick={11,12,13,14,15,16}]{SOFI horizon spot (USD)}{%
+  (11.000000,-175.50)(12.000000,-175.50)(13.755000,-0.00)(16.000000,224.50)}
 
 \section{Short stock plus long put}
 \cue{Position} Short 100 shares at $S_0$ ($h = -1$) and buy one OTM put at $K_p \le S_0$
@@ -86,7 +107,8 @@ $\$29.28$ below raw stock drift in exchange for truncating all losses below $-\$
 \]
 Above $K_p$, the put expires worthless and the short stock loses dollar-for-dollar, so
 maximum loss is \emph{unlimited} as $S_T \to \infty$ (slope $-100$). Below $K_p$, the
-put kicks in and doubles downside slope to $-200$ dollars per dollar drop, creating
+put kicks in and doubles downside leverage to a $+\$200$ gain per dollar drop (slope $-200$
+with respect to spot), creating
 leveraged crash convexity down to $S_T = 0$, where maximum profit is bounded at
 $\Pi_{\max} = 100(S_0 + K_p - P_a)$. Provided $S_0 - P_a > K_p$, executable breakeven sits
 at $S_{\rm BE} = S_0 - P_a$.
@@ -99,7 +121,7 @@ position. Expected profit (before borrow fees) is
 \]
 Because upside loss remains completely unhedged, it is appropriate only for high-conviction
 bearish theses expecting a 15\%+ drop or downside catalyst where short borrow is stable
-and affordable. Execute with $K_p \approx 0.90 S_0$ to $0.95 S_0$ at 30--60 DTE, verify
+and affordable. Execute with $K_p \approx 0.90 S_0$ to $0.95 S_0$ at 30--60~DTE, verify
 borrow availability and fee rate first, and size strictly against upside squeeze risk.
 
 \cue{Vol-aware note} Long put gamma and positive vega provide an explosive secondary boost
@@ -111,17 +133,26 @@ overlay.
 short-interest ratio, put ask IV and spread, ask size $Q_a$, and account margin reserve for
 unlimited upside exposure.
 
-\cue{Worked example} Short 100 shares at $S_0 = 100$ and buy one 30-day 90 put at
-$P_a = 1.49$ (mid $1.43$, spread drag $\$6.00$). At the kink $S_T = 90$, profit is
-$+\$851$; at $S_T = 70$, profit jumps to $+\$4{,}851$; maximum profit at $S_T = 0$ is
-$100(100 + 90 - 1.49) = +\$18{,}851$; maximum loss on a rally is unlimited; executable
-breakeven is $\$98.51$. Entry Greeks are $\Delta = -118.9$ sh, $\Gamma = +2.10$ sh/\$,
-$\Theta_{\rm day} = -\$5.82$/day, and $\nu_{\rm pt} = +\$7.76$/pt. Under a bearish
-crash-risk forecast $(\mu = -0.06, s = 0.14)$, $F = 95.1039$ and $V_p(90) = 3.0081$,
-yielding $\E[\Pi_{\rm SS+LP}] = 100(4.8961 + 3.0081 - 1.49) = +\$641.41$ before borrow.
+\cue{Worked example} Short 100 shares of SOFI at the SIP midpoint proxy $S_0 = \$13.085$
+and buy one 51-day 12 put (\texttt{SOFI270115P00012000}) from
+Table~\ref{tab:real-sofi-2027-01-15} at $P_a = \$0.67$ (mid $\$0.665$, spread drag
+$\$0.50$, $\Delta = -0.3030$, IV $61.97\%$, size $161 \times 4$). Critically, short-stock
+locate availability and borrow fee rates are \emph{unobserved} in the archived snapshot
+(and the 12 put is the lowest listed strike---$91.71\%$ of spot---whose $\$0.67$ ask costs
+$5.12\%$ of spot). Option cash is
+$-\$67.00$ natural ($-\$66.50$ mid), while net entry cash including short-stock proceeds
+is $+\$1{,}241.50$ natural ($+\$1{,}242.00$ mid). At the kink $S_T = 12$, profit is
+$+\$41.50$; at $S_T = 11$, profit accelerates to $+\$241.50$; maximum profit at $S_T = 0$
+is $100(13.085 + 12 - 0.67) = +\$2{,}441.50$; maximum loss on a rally is unlimited;
+executable breakeven is $\$12.415$. Entry Greeks are $\Delta = -130.30$ sh,
+$\Gamma = +11.52$ sh/\$, $\Theta_{\rm day} = -\$0.99$/day, $\nu_{\rm pt} = +\$1.71$/pt,
+and $\rho = -\$0.65$/pt. Under a bearish crash-risk scenario ($\mu = -0.121401$,
+$s = 0.242801$, mean spot $F = \$11.9358$), the 12 put carries expected terminal value
+$V_p(12) = \$1.1888$/share (standalone put EV $+\$51.88$), yielding total expected P/L
+$\E[\Pi_{\rm SS+LP}] = +\$166.80$ before borrow fees and commissions.
 
-\paychart{Terminal spot $S_T$ (USD) --- Short stock + long 90 put ($P_a=1.49$)}{%
-  (70,4851)(90,851)(135,-3649)}
+\paychart[xmin=11,xmax=16,xtick={11,12,13,14,15,16}]{SOFI horizon spot (USD)}{%
+  (11.000000,241.50)(12.000000,41.50)(12.415000,-0.00)(16.000000,-358.50)}
 
 \section{OTM put spread tail hedge}\label{sec:put-spread-hedge}
 \cue{Position} Buy one higher-strike OTM put at $K_1 < S_0$ ($n_1 = +1$) and sell one
@@ -150,33 +181,48 @@ protection across the primary drawdown band $[K_2, K_1]$. Expected standalone pr
 Empirically, deploy OTM put spreads as tactical portfolio hedges when expecting a 5--15\%
 pullback and downside skew is steep (IV percentile mid-to-high). Execute by buying the
 25--35 delta put ($K_1 \approx 0.95 S_0$) and selling the 10--15 delta put
-($K_2 \approx 0.85 S_0$) with 30--60 DTE via an MLEG debit limit order, targeting a debit
-around 20--30\% of strike width $w = K_1 - K_2$ (maximum reward-to-risk is $(w-D)/D$,
-giving $3.00:1$ at 25\% of width, $2.33:1$ at 30\% of width, and at least $3.5:1$ whenever
-$D \le 22.22\%$ of width).
+($K_2 \approx 0.85 S_0$) with 30--60~DTE (or 60--90~DTE for longer-horizon hedging) via an
+MLEG debit limit order, targeting a debit around 20--30\% of strike width $w = K_1 - K_2$
+(maximum reward-to-risk is $(w-D)/D$, giving $3.00:1$ at 25\% of width, $2.33:1$ at 30\%
+of width, and at least $3.5:1$ whenever $D \le 22.22\%$ of width).
 
-\cue{Vol-aware note} Selling the higher-IV lower strike ($46.50\%$ IV at $K_2=85$ versus
-$43.50\%$ IV at $K_1=95$ in Table~\ref{tab:chain30}) cuts net vega nearly in half
-($+\$5.22$/pt versus $+\$10.22$/pt for the naked 95 put) and halves daily theta
-($-\$3.53$/day versus $-\$7.41$/day). The trade-off is clear: if a 30\% systemic crash
-occurs, protection stops below $K_2$, so never mistake a put spread for unlimited crash
-insurance.
+\cue{Vol-aware note} Steep equity index skew makes the financing benefit dramatic in real
+SPY quotes. In Table~\ref{tab:real-spy-2026-12-31} (36~DTE), selling the higher-IV 645 put
+($32.80\%$ vendor IV, zero-carry bid IV $31.94\%$) against the 690 put ($26.95\%$ vendor
+IV, zero-carry ask IV $25.89\%$) monetizes $5.85$ vendor volatility points ($6.05$
+executable zero-carry IV points) of downside skew. Compared with holding the naked 690 put
+($\nu_{\rm pt} = +\$78.36$/pt, $\Theta_{\rm day} = -\$26.80$/day), adding the short 645
+put ($\nu_{\rm pt} = -\$49.07$/pt, $\Theta_{\rm day} = +\$21.22$/day) cuts net vega by
+over 60\% to $+\$29.29$/pt and slashes daily theta decay by nearly 80\% to $-\$5.58$/day.
+The trade-off is clear: if a 30\% systemic crash occurs, protection stops below $K_2 = 645$,
+so never mistake a put spread for unlimited crash insurance.
 
 \cue{Chain checklist} Check executable IV difference $\sigma_{\rm bid}(K_2) -
-\sigma_{\rm ask}(K_1)$, relative spread on the lower wing $K_2$ (the 85 put has a 15.15\%
-relative spread in Table~\ref{tab:chain30}---acceptable only because its absolute width is
-ten cents and we are budgeting it explicitly), MLEG limit fill potential, and total
+\sigma_{\rm ask}(K_1)$, relative spread on the lower wing $K_2$ (the SPY 36-day 645 put
+quotes $\$5.29 \times \$5.35$ in Table~\ref{tab:real-spy-2026-12-31}, a tight $1.13\%$
+relative spread with $222 \times 292$ displayed size), MLEG limit fill potential, and total
 debit-to-width ratio $D/(K_1 - K_2)$.
 
-\cue{Worked example} Buy the 30-day 95 put ($P_a = 2.80$) and sell the 30-day 85 put
-($P_b = 0.61$) from Table~\ref{tab:chain30}. Executable net debit is
-$D = 2.80 - 0.61 = \$2.19$ ($\$219$ per spread; mid $\$2.09$, spread drag $\$10.00$), or
-21.9\% of the \$10 strike width. Maximum loss is $-\$219$ for $S_T \ge 95$; maximum profit
-is $+\$781$ for $S_T \le 85$ (a $3.57\times$ payout ratio); executable breakeven is
-$\$92.81$. Entry Greeks are $\Delta = -21.9$ sh, $\Gamma = +1.55$ sh/\$,
-$\Theta_{\rm day} = -\$3.53$/day, and $\nu_{\rm pt} = +\$5.22$/pt. Under a bearish
-high-vol forecast $(\mu = -0.04, s = 0.15)$, $V_p(95) = 4.7260$, $V_p(85) = 1.3874$, and
-$\E[\Pi_{\rm PSH}] = 100(4.7260 - 1.3874 - 2.19) = +\$114.86$.
+\cue{Worked example} From the 36-day SPY chain in Table~\ref{tab:real-spy-2026-12-31}
+(25~Nov~2026 15:30~ET, SIP midpoint $\$715.685$), buy one 690 put
+(\texttt{SPY261231P00690000}, ask $P_a = \$12.21$, bid $\$12.13$, mid $\$12.170$,
+$\Delta = -0.3019$, vendor IV $26.95\%$, spread $0.66\%$, size $130 \times 55$, quote age
+$1.31$\,s) and sell one 645 put (\texttt{SPY261231P00645000}, bid $P_b = \$5.29$, ask
+$\$5.35$, mid $\$5.320$, $\Delta = -0.1362$, vendor IV $32.80\%$, spread $1.13\%$, size
+$222 \times 292$, quote age $1.32$\,s). Note two screen details: 36~DTE is shorter than a
+60--90~DTE portfolio hedge screen (though inside 30--60~DTE), and while both deltas meet
+the 25--35 / 10--15 delta bands, they sit slightly higher in delta magnitude than a tighter
+25/10 delta target. Executable net debit is $D = 12.21 - 5.29 = \$6.92$ ($\$692.00$ per
+spread; mid $\$6.85$ or $\$685.00$, spread drag $\$7.00$), or just $15.38\%$ of the $\$45$
+strike width---cheaper than the usual 20--30\% width budget because steep SPY downside skew
+inflates the short 645 wing. Maximum loss is $-\$692.00$ for $S_T \ge 690$; maximum profit
+is $+\$3{,}808.00$ for $S_T \le 645$; executable breakeven is $\$683.08$. Entry Greeks are
+$\Delta = -16.57$ sh, $\Gamma = +0.28$ sh/\$, $\Theta_{\rm day} = -\$5.58$/day,
+$\nu_{\rm pt} = +\$29.29$/pt, and $\rho = -\$12.38$/pt. Under a bearish, elevated-vol
+scenario ($\mu = -0.046175$, $s = 0.081695$, mean spot $F = \$685.6736$),
+$V_p(690) = \$24.6410$/share (leg EV $+\$1{,}243.10$) and $V_p(645) = \$7.1408$/share
+(short-leg EV $-\$185.08$), giving net standalone expected P/L
+$\E[\Pi_{\rm PSH}] = +\$1{,}058.02$.
 
-\paychart{Terminal spot $S_T$ (USD) --- OTM put spread hedge: long 95P / short 85P ($D=2.19$)}{%
-  (70,781)(85,781)(95,-219)(135,-219)}
+\paychart[xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}]{SPY horizon spot (USD)}{%
+  (608.000000,3808.00)(645.000000,3808.00)(683.080000,-0.00)(690.000000,-692.00)(824.000000,-692.00)}

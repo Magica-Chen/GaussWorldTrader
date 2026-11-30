@@ -135,28 +135,96 @@ inferior structure.
   compounds existing portfolio delta, vega, and sector concentration (Chapter~\ref{ch:sizing}).
 \end{enumerate}
 
-\cue{Comparing two candidates on our chain} Suppose your 30-day forecast on our
-illustrative stock is mildly bullish and calm: $(\mu = 0.03, s = 0.09)$, while 30-day ATM
-IV is elevated at 42.00\% (say, $\mathrm{IVP} = 75$). Table~\ref{tab:sel-matrix} nominates
-two defined-risk candidates: a 100/110 bull call spread (debit $\$3.64$, max loss
-$-\$364$, $\Delta = +31.1$, $\nu_{\rm pt} = +\$3.09$) and a 100/90 bull put spread
-(credit $\$3.25$, max loss $-\$675$, $\Delta = +28.7$, $\nu_{\rm pt} = -\$3.66$). Notice
-they carry almost identical share delta, yet opposite signs on vega and theta! Under
-$(\mu = 0.03, s = 0.09)$, exact valuation gives:
+\cue{Comparing candidates on the archived SPY and SOFI snapshot}
+Apply the selection gates to the 25 Nov 2026 15:30 ET archived OPRA snapshot introduced in
+Chapter~\ref{ch:chain}: SPY at SIP midpoint $\$715.685$
+(Tables~\ref{tab:real-spy-2026-12-31} and~\ref{tab:real-spy-2027-01-29}) and SOFI at SIP
+midpoint $\$13.085$ (Tables~\ref{tab:real-sofi-2026-12-24}
+and~\ref{tab:real-sofi-2027-01-15}). Start by noting honestly what the archived minute
+snapshot does \emph{not} record: open interest (OI), session volume, trailing 252-day IV
+percentile ($\mathrm{IVP}$), dividend schedules, borrow fees, and fitted Gaussian Process
+signals are all unobserved here. In production, those live fields must be verified before
+passing Gates 2, 3, and 5; in the comparison below, each strategy's physical parameters
+$(\mu, s)$ are explicit calculation assumptions rather than estimated signals.
+
+Even without $\mathrm{IVP}$, SPY's observable surface delivers a nuanced diagnosis rather
+than a one-sided ``high IV'' label. On the 36-day 2026-12-31 chain, archived ATM call/put
+IVs are 21.48\% and 23.76\% (mean 22.62\%), versus 21.01\% and 22.68\% (mean 21.84\%) on
+the 65-day 2027-01-29 chain, implying mild term-structure backwardation with ATM forward IV
+at 20.843\%. Yet comparing implied volatility against SPY close-to-close realized
+volatility through 2026-11-24 splits by lookback: 20-session RV is \textbf{31.44\%}---well
+\emph{above} 36-day ATM IV (22.62\%)---whereas 60-session RV is \textbf{19.99\%}---below
+65-day ATM IV (21.84\%). Meanwhile, downside skew is steep on both expiries, with 36-day
+$\mathrm{RR}_{25} = -10.750$ vol points (and $-10.368$ vol points at 65 DTE).
+
+Table~\ref{tab:sel-candidates} compares bullish and mildly bullish SPY structures from the
+36-day and 65-day chains against two SOFI 29-day stock-backed structures from the same
+minute.
+
+\begin{table}[ht]
+\centering
+\scriptsize\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}l r r r c r@{}}
+\toprule
+Candidate (expiry DTE) & Nat.\ cash (\$) & Drag (\$) & Max loss (\$) & Net $\Delta$ / $\Theta$ / $\nu$ & $\E[\Pi]$ (\$) \\
+\midrule
+SPY Long call 720C (36d)              & $-1{,}808.00$ &  5.00 &  1{,}808.00 & $+49.97 / -29.88 / +89.65$ & $+2{,}211.80$ \\
+SPY GP bull call 716/787C (36d)       & $-2{,}013.00$ &  6.00 &  2{,}013.00 & $+50.45 / -27.34 / +74.57$ & $+1{,}096.38$ \\
+SPY Bull call 708/787C (36d)          & $-2{,}551.00$ & 22.00 &  2{,}551.00 & $+56.67 / -28.38 / +72.30$ & $+1{,}214.08$ \\
+SPY Bull put 715/679P (36d)           &   $+970.00$   & 11.50 &  2{,}630.00 & $+21.10 / -0.26 / -17.96$  &   $+392.91$ \\
+SPY Risk reversal 673P/750C (36d)     &   $+400.00$   &  6.50 & 66{,}900.00 & $+44.44 / +7.68 / -0.53$   & $+1{,}997.00$ \\
+SPY Put BWB 726/716/691P (36d)        &   $+297.00$   & 42.00 &  1{,}203.00 & $+8.24 / +0.88 / -10.65$   &    $-18.28$ \\
+SPY Call diagonal 739C/716C (36/65d)  & $-1{,}926.00$ & 13.00 &  1{,}926.00 & $+22.36 / -0.18 / +38.82$  &     $+5.36$ \\
+\midrule
+SOFI CSP 12P (29d)                    &    $+45.00$   &  1.00 &  1{,}155.00 & $+28.01 / +1.35 / -1.24$   &    $+31.29$ \\
+SOFI Covered call 14C (29d)$^\dagger$ &    $+49.00$   &  1.00 &  1{,}259.50 & $+62.50 / +1.42 / -1.40$   &    $+44.24$ \\
+\bottomrule
+\end{tabular}}
+\caption{Archived candidate comparison from the 25 Nov 2026 15:30 ET snapshot
+(Tables~\ref{tab:real-spy-2026-12-31}, \ref{tab:real-spy-2027-01-29}, and~\ref{tab:real-sofi-2026-12-24}). $^\dagger$SOFI
+covered call lists option credit only; total entry cash including 100 shares at SIP mid
+$\$13.085$ is $-\$1{,}259.50$. Each row's $\E[\Pi]$ uses its own ledger scenario $(\mu, s)$
+and is not directly comparable on dollar EV alone without holding the forecast fixed.}
+\label{tab:sel-candidates}
+\end{table}
+
+Four real-market lessons emerge directly from Table~\ref{tab:sel-candidates}:
 \begin{itemize}
-  \item \textbf{Bull put 100/90:} $V_p(100) = 2.1777, V_p(90) = 0.2272 \implies
-  \E[\Pi] = 100(3.25 - 1.9505) = +\$129.96$ ($19.3\%$ of max loss, $+\$2.17$/day theta,
-  short rich IV).
-  \item \textbf{Bull call 100/110:} $F = 103.4636, V_c(100) = 5.6413, V_c(110) = 1.4165
-  \implies \E[\Pi] = 100(4.2248 - 3.64) = +\$58.48$ ($16.1\%$ of max loss, $-\$2.58$/day
-  theta, long rich IV).
+  \item \textbf{Axis and Greek trade-offs across SPY bullish structures:} The 720 long call
+  (debit $\$1{,}808.00$, $\Delta = +49.97$, $\nu = +\$89.65$/pt) and the two bull call
+  spreads---the GP-selected 716/787C (debit $\$2{,}013.00$, $\Delta = +50.45$,
+  $\nu = +\$74.57$/pt) and the 708/787C (debit $\$2{,}551.00$, $\Delta = +56.67$,
+  $\nu = +\$72.30$/pt)---are strongly long vega and pay $-\$27.34$ to $-\$29.88$/day in
+  theta; they suit a view that recent 20-day turbulence (31.44\% RV) persists alongside a
+  rally. By contrast, the 715/679 bull put spread collects $\$970.00$ natural credit
+  (max loss $\$2{,}630.00$, breakeven $\$705.30$) with short vega ($\nu = -\$17.96$/pt),
+  and steep downside skew ($\mathrm{RR}_{25} = -10.750$ pts) allows the 673P/750C bullish
+  risk reversal to collect a $+\$400.00$ natural credit with near-zero vega
+  ($\nu = -\$0.53$/pt) and positive carry ($\Theta = +\$7.68$/day)---at the cost of
+  $\$66{,}900.00$ equity-like downside risk down to $S_T = 0$.
+  \item \textbf{Friction and surface geometry screen out weak candidates at Gate 6:} On
+  real quotes, two structures that look plausible in textbooks fail immediately. The SPY
+  726/716/691 put broken-wing butterfly collects $\$297.00$ natural credit versus $\$339.00$
+  at midpoint; that $\$42.00$ four-contract spread drag flips its executable expected P/L
+  negative to $-\$18.28$ under its scenario $(\mu = 0.007104, s = 0.053279)$. Similarly,
+  the SPY 36/65-day 739C/716C call diagonal pays $\$1{,}926.00$ natural debit, carries
+  slightly negative theta ($-\$0.18$/day), and earns only $+\$5.36$ expected P/L under its
+  scenario $(\mu = 0.024864, s = 0.056831)$ conditional on 20.4115\% residual IV---far
+  below a $\$0.25$/share ($\$25$) forecast-error reserve. Both return ``no trade.''
+  \item \textbf{Account equity and single-package notional interact with selection:} Because
+  SPY trades at $\$715.685$, a single 100-share equity-backed package represents
+  $\$71{,}568.50$ of notional---unreachable for a $\$50{,}000$ cash account---and even
+  defined-risk SPY verticals risk $\$2{,}013.00$ to $\$2{,}630.00$ per spread, exceeding a
+  2\% ($\$1{,}000$) or 3\% ($\$1{,}500$) single-trade risk cap (Chapter~\ref{ch:sizing}).
+  On SOFI at SIP midpoint $\$13.085$ (Table~\ref{tab:real-sofi-2026-12-24}), one 29-day
+  12P cash-secured put risks $\$1{,}155.00$ (credit $\$45.00$, $\Theta = +\$1.35$/day,
+  $\E[\Pi] = +\$31.29$) and one 29-day 14C covered call ties up $\$1{,}259.50$ net cash
+  (option credit $\$49.00$, max profit $\$140.50$, $\E[\Pi] = +\$44.24$), though SOFI's
+  25-delta wings sit outside the archived slice and its 14 call's 0.3750 delta exceeds a
+  0.35 ceiling.
+  \item \textbf{Quote pricing, not summary labels, drives edge:} Re-labeling the IV regime
+  alone never alters an option's executable expected value; only actual bid/ask repricing or
+  a genuine change in the physical forecast shifts $\E[\Pi]$. Alignment among directional
+  view, realized-vs-implied surface pricing, bid/ask friction, and account-sized capital at
+  risk is the core discipline of options selection.
 \end{itemize}
-Because forecast volatility ($s=0.09 \approx 31.4\%$ annualized) sits far below implied
-volatility (42.0\%), the short-vega bull put spread earns more than twice the expected
-dollar profit of the long-vega bull call spread for the same directional exposure. Note
-that changing the historical IV percentile label alone (say, from 75 to 20) while keeping
-the same option quotes and physical forecast would leave both EVs unchanged at $+\$129.96$
-and $+\$58.48$; the ranking flips only when lower implied volatility actually reprices the
-option legs cheaper (or when the physical forecast changes). That alignment between
-directional view, surface pricing, and executable expected value is the core discipline of
-options selection.

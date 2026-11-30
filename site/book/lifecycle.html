@@ -71,7 +71,7 @@ assignment</a>
 <div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
 Chain</a>
 <a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
-PDF · 1.05 MB</a>
+PDF · 1.19 MB</a>
 </div>
 <p class="chapter-label">Chapter 18 <span> / </span> From analysis to orders</p>
 <h1 id="ch:life">Lifecycle management, rolling, and assignment</h1>
@@ -82,8 +82,12 @@ of expiration to squeeze out the last five cents of credit exposes the account t
 gap assignment, and margin calls that can wipe out months of careful gains. This chapter lays out
 concrete, rule-based protocols for profit targets, stops, rolling, adjustments,
 dividend/early-exercise checks, and closing before expiration day <span class="cite">[<a
-href="bibliography.html#ref-assignment">7</a>, <a
-href="bibliography.html#ref-occ">11</a>]</span>.</p>
+href="bibliography.html#ref-assignment">7</a>, <a href="bibliography.html#ref-occ">11</a>]</span>.
+Because the 25 Nov 2026 15:30 ET archived snapshot (Chapter <a href="chain.html#ch:chain">1</a>)
+captures a single 1-minute quote slice only—without realized fills, future roll quotes, dividend
+schedules, or borrow fees—the contract numbers below anchor entry benchmarks to the real archived
+SPY and SOFI chains while stating explicitly wherever subsequent exit or roll prices are
+conditional.</p>
 <h2 id="profit-targets-and-time-stops">Profit targets and time stops</h2>
 <p>Every trade should carry written exit rules before the entry order fills—one rule for taking
 profit, one for cutting loss, and one for exiting on elapsed time when the thesis stalls.</p>
@@ -98,11 +102,19 @@ mechanical rules work cleanly across short-premium strategies:</p>
 <ul>
 <li>
 <p><strong>Profit target:</strong> buy back the position once 50% of initial net credit is captured
-as profit (closing for a debit equal to 50% of initial credit), or at a 25–35% profit target on ATM
-short straddles and iron butterflies to exit well before late-stage near-strike gamma surges toward
-expiry (for example, closing our <span class="math inline">\$9.48</span> short straddle for a debit
-near <span class="math inline">\$7.11</span>–<span class="math inline">\$6.16</span>), using a
-resting GTC MLEG closing limit order where supported or a daily scheduled check.</p>
+as profit (closing for a debit equal to 50% of initial credit—for instance, closing the archived SPY
+36-day 715/679 bull put spread (full retained chain in <code>theory/data/snapshot_spy.csv</code>,
+Table <a href="mixed.html#tab:mixed-summary">14.1</a>, expiry context in Table <a
+href="chain.html#tab:real-spy-2026-12-31">1.2</a>), opened at a <span class="math
+inline">\$9.70</span>/share or <span class="math inline">\$970.00</span> natural credit, at a <span
+class="math inline">\$4.85</span>/share debit; or taking half the <span class="math
+inline">\$45.00</span> credit on the SOFI 29-day 12 put cash-secured put from Table <a
+href="chain.html#tab:real-sofi-2026-12-24">1.4</a>), or at a 25–35% profit target on ATM short
+straddles and iron butterflies to exit well before late-stage near-strike gamma surges toward expiry
+(for example, on the SPY 36-day 716 short straddle carrying <span class="math
+inline">\$4{,}039.00</span> natural credit, <span class="math inline">\Gamma = -1.56</span>, and
+<span class="math inline">\Theta = +\$56.20</span>/day), using a resting GTC MLEG closing limit
+order where supported or a daily scheduled check.</p>
 </li>
 <li>
 <p><strong>Time stop (DTE exit):</strong> close or roll any remaining short-premium position around
@@ -114,11 +126,18 @@ mark-to-market volatility.</p>
 straddles)</strong> For near-the-money long options, daily theta magnitude grows progressively as
 remaining time shrinks (<span class="math inline">|\Theta_{\rm ATM}| \propto 1/\sqrt{T}</span>),
 whereas far-OTM long options lose most of their remaining extrinsic value well before expiry if spot
-fails to move. Pair a directional/profit take-profit rule (for example, scaling out or closing at
-50–100% gain on debit or when spot reaches the short strike <span class="math inline">K_2</span> of
-a debit vertical, where remaining risk/reward turns asymmetric) with a <em>time stop</em>: exit if
-the expected move has not materialized by 14–21 DTE (or immediately on the open following an event
-announcement for earnings straddles).</p>
+fails to move. Consider our archived SPY 36-day 720 long call (<span class="math
+inline">\$18.08</span> ask, <span class="math inline">\$1{,}808.00</span> debit, <span class="math
+inline">\Theta = -\$29.88</span>/day), 716 long straddle (<span class="math
+inline">\$4{,}065.00</span> debit, <span class="math inline">\Theta = -\$56.20</span>/day), 690/645
+OTM put spread hedge (<span class="math inline">\$692.00</span> debit, max profit <span class="math
+inline">\$3{,}808.00</span>), or 36/65-day 716 call calendar (<span class="math
+inline">\$737.00</span> debit, conditional peak profit <span class="math inline">\$906.20</span> at
+spot <span class="math inline">\$716</span>). Pair a directional/profit take-profit rule (for
+example, scaling out or closing at 50–100% gain on debit or when spot reaches the short strike <span
+class="math inline">K_2</span> of a debit vertical, where remaining risk/reward turns asymmetric)
+with a <em>time stop</em>: exit if the expected move has not materialized by 14–21 DTE (or
+immediately on the open following an event announcement for earnings straddles).</p>
 <p><strong class="cue">Stop-loss mechanics on options</strong> Never use market stop-loss orders on
 options: a fleeting quote gap or wide tick can trigger an immediate fill 30% below fair value.
 Instead, anchor stops to either (a) <em>underlying spot levels</em> (trigger a disciplined
@@ -138,61 +157,81 @@ saves a fraction of the bid/ask spread.</p>
 would the new rolled position pass your Chapter <a href="selection.html#ch:selection">15</a>
 selection and bid/ask edge filter on its own merits?</em> If the answer is no, close the loser and
 keep the capital free rather than extending bad exposure for a tiny net credit.</p>
-<p>When rolling <em>does</em> pass the standalone edge test, four structured adjustments are
-standard practice:</p>
+<p>When rolling <em>does</em> pass the standalone edge test (evaluated on the live quotes prevailing
+at adjustment time, which are not observed in a static entry archive), four structured adjustments
+are standard practice:</p>
 <ol>
 <li>
 <p><strong>Rolling an untested income leg (covered call / CSP / wheel):</strong> when a short put or
-covered call has captured 75–90% of its credit with 10–15 DTE left, roll out to the next 30–45 DTE
-cycle for a fresh net credit to keep theta productive.</p>
+covered call—such as the SOFI 29-day 12 put (<code>SOFI261224P00012000</code> sold at <span
+class="math inline">\$0.45</span>) or 14 call (<code>SOFI261224C00014000</code> sold at <span
+class="math inline">\$0.49</span>, Table <a href="chain.html#tab:real-sofi-2026-12-24">1.4</a>)—has
+captured 75–90% of its credit with 10–15 DTE left, roll out to the next 30–45 DTE cycle for a fresh
+net credit to keep theta productive.</p>
 </li>
 <li>
-<p><strong>Rolling the untested side of a short strangle or iron condor:</strong> if spot rallies
-toward your short 110 call, rolling the untested 90 put up toward 95 or 100 collects additional
-credit and reduces adverse net delta without adding upside risk (avoid rolling past the short call
-strike into an inverted strangle unless you explicitly accept locked-in intrinsic liability).</p>
+<p><strong>Rolling the untested side of a short strangle or iron condor:</strong> on our archived
+SPY 36-day 667P/752C short strangle (<span class="math inline">\$1{,}206.00</span> natural credit;
+full retained chain in <code>theory/data/snapshot_spy.csv</code>, Table <a
+href="volatility.html#tab:vol-summary">6.1</a>, expiry context in Table <a
+href="chain.html#tab:real-spy-2026-12-31">1.2</a>), if SPY rallies toward the short 752 call,
+rolling the untested 667 put up toward a higher listed strike (such as 690 or 700) collects
+additional credit and reduces adverse negative delta without adding upside risk (and similarly on
+the SPY 645/679/747/781 iron condor, rolling the untested put vertical up; avoid rolling past the
+short call strike into an inverted strangle unless you explicitly accept locked-in intrinsic
+liability).</p>
 </li>
 <li>
-<p><strong>Converting a winning long option into a vertical:</strong> if you bought the 30-day 105
-call at <span class="math inline">\$2.71</span> and spot rallies to <span class="math
-inline">\$110</span>, selling the 115 call at bid <span class="math inline">b</span> reduces net
-cost basis and trims vega/theta drag while capping upside at <span class="math inline">\$115</span>.
-Its expiry P/L floor is <span class="math inline">100(b - 2.71)</span>, so a positive locked-in
-profit requires <span class="math inline">b &gt; \$2.71</span>.</p>
+<p><strong>Converting a winning long option into a vertical:</strong> if you bought the archived SPY
+36-day 720 call (<code>SPY261231C00720000</code>) at <span class="math inline">\$18.08</span> (<span
+class="math inline">\$1{,}808.00</span> debit) and SPY subsequently rallies past the strike, selling
+a higher-strike call (such as the 750 call) at a future bid <span class="math inline">b</span>
+reduces net cost basis and trims vega/theta drag while capping upside at <span class="math
+inline">\$750</span>. Its expiry P/L floor is <span class="math inline">100(b - 18.08)</span>, so
+locking in a strictly positive floor requires a future bid <span class="math inline">b &gt;
+\$18.08</span>.</p>
 </li>
 <li>
-<p><strong>Rolling a threatened short strike out in time:</strong> rolling a challenged 30-day short
-put out to 60 DTE (and possibly down a strike) only makes sense when done for a <em>net credit</em>
-(or minimal debit that genuinely improves strike clearance) and only while the underlying thesis
-remains intact.</p>
+<p><strong>Rolling a threatened short strike out in time:</strong> rolling a challenged front-month
+short put (such as a 29-day SOFI 12 put or a 36-day SPY short put) out to the next monthly
+expiration (51–65 DTE, and possibly down a strike) only makes sense when done for a <em>net
+credit</em> (or minimal debit that genuinely improves strike clearance) and only while the
+underlying thesis remains intact.</p>
 </li>
 </ol>
 <h2 id="early-exercise-dividends-and-interest-carry">Early exercise, dividends, and interest
 carry</h2>
-<p>American-style US equity options can be exercised by the long holder on any trading day prior to
-expiration, triggering random overnight assignment to a short holder via the OCC <span
-class="cite">[<a href="bibliography.html#ref-assignment">7</a>]</span>. Two economic forces drive
-rational early exercise:</p>
+<p>American-style US equity and ETF options can be exercised by the long holder on any trading day
+prior to expiration, triggering random overnight assignment to a short holder via the OCC <span
+class="cite">[<a href="bibliography.html#ref-assignment">7</a>]</span>. Although our archived quote
+snapshot records neither dividend schedules nor borrow fees, Chapter <a
+href="chain.html#ch:chain">1</a>’s parity check (where 22 of 34 front SPY pairs exclude zero-carry
+spot while 0 of 34 exclude the ATM synthetic forward <span class="math inline">\$716.360</span>) is
+consistent with financing carry, expected distributions, or American exercise embedded in real
+quotes (though the archive does not decompose the residual). Two economic forces drive rational
+early exercise:</p>
 <ul>
 <li>
 <p><strong>Short calls ahead of an ex-dividend date:</strong> a call holder receives no dividends
-unless they own the shares before the ex-dividend date. Just before the stock goes ex-dividend at
-pre-ex price <span class="math inline">S^-</span>, compare immediate exercise (<span class="math
-inline">S^- - K</span>) against the continuation value of holding the call through the ex-date. For
-a single immediate cash dividend <span class="math inline">D_{\rm div}</span>, no subsequent
-dividends before expiry, and nonnegative interest rate <span class="math inline">r \ge 0</span>,
-early exercise is optimal when <span class="math display">D_{\rm div} \ge P^{\rm Eur}(S^- - D_{\rm
-div}, K, \tau) + K(1 - e^{-r\tau}),</span> where <span class="math inline">P^{\rm Eur}(S^- - D_{\rm
-div}, K, \tau)</span> is the <em>post-dividend continuation-model put</em> (not simply the
+unless they own the shares before the ex-dividend date. Just before the stock or ETF goes
+ex-dividend at pre-ex price <span class="math inline">S^-</span>, compare immediate exercise (<span
+class="math inline">S^- - K</span>) against the continuation value of holding the call through the
+ex-date. For a single immediate cash dividend <span class="math inline">D_{\rm div}</span>, no
+subsequent dividends before expiry, and nonnegative interest rate <span class="math inline">r \ge
+0</span>, early exercise is optimal when <span class="math display">D_{\rm div} \ge P^{\rm Eur}(S^-
+- D_{\rm div}, K, \tau) + K(1 - e^{-r\tau}),</span> where <span class="math inline">P^{\rm Eur}(S^-
+- D_{\rm div}, K, \tau)</span> is the <em>post-dividend continuation-model put</em> (not simply the
 pre-dividend call’s current extrinsic value; furthermore, a long holder who can sell the call above
 intrinsic and purchase shares more cheaply in the market keeps the dividend as well). Check
-ex-dividend dates on every short call—including short call legs inside vertical spreads, calendars,
-covered calls, and iron condors! Being assigned on the short call of a bear call spread the night
-before ex-dividend leaves you short 100 shares on ex-date, making you liable to pay the cash
-dividend out of pocket while your long call does not compensate you. Close or roll the call spread
-<em>before</em> the close on the day prior to ex-dividend whenever <span class="math inline">D_{\rm
-div}</span> approaches or exceeds <span class="math inline">P^{\rm Eur}(S^- - D_{\rm div}, K, \tau)
-+ K(1 - e^{-r\tau})</span>.</p>
+ex-dividend dates on every short call—including short call legs inside the SPY 720/772 bear call
+spread, 716 call calendar, 716 short straddle, and 645/679/747/781 iron condor (SPY distributes
+quarterly dividends, including in December, which sits inside the 2026-12-31 expiry!) as well as
+covered calls on any dividend-paying stock. Being assigned on the short call of a bear call spread
+the night before ex-dividend leaves you short 100 shares on ex-date, making you liable to pay the
+cash distribution out of pocket while your long call does not compensate you. Close or roll the call
+spread <em>before</em> the close on the day prior to ex-dividend whenever <span class="math
+inline">D_{\rm div}</span> approaches or exceeds <span class="math inline">P^{\rm Eur}(S^- - D_{\rm
+div}, K, \tau) + K(1 - e^{-r\tau})</span>.</p>
 </li>
 <li>
 <p><strong>Deep-ITM short puts in positive interest-rate regimes:</strong> when interest rates <span
@@ -205,35 +244,51 @@ deep-ITM short put whose extrinsic value falls below a few cents.</p>
 </ul>
 <h2 id="expiration-day-pin-risk-and-closing-before-expiry">Expiration day, pin risk, and closing
 before expiry</h2>
-<p>At 16:00 ET on expiration Friday, the OCC applies <em>Exercise by Exception</em> (automatic
-exercise) to any equity option finishing at least <span class="math inline">\$0.01</span> in the
-money based on the official closing print <span class="cite">[<a
-href="bibliography.html#ref-assignment">7</a>, <a href="bibliography.html#ref-occ">11</a>]</span>.
-Crucially, however, long option holders have until roughly 17:30 ET (with broker cutoffs often
-around 16:30–17:00 ET) to file <em>contrary exercise instructions</em>—either exercising an option
-that closed slightly out of the money or submitting a Do-Not-Exercise (DNE) notice on an option that
-closed slightly in the money—in response to after-hours earnings, news, or price prints!</p>
+<p>At the scheduled official market close on a contract’s expiration date, the OCC applies
+<em>Exercise by Exception</em> (automatic exercise) to any equity or ETF option finishing at least
+<span class="math inline">\$0.01</span> in the money based on the official closing print <span
+class="cite">[<a href="bibliography.html#ref-assignment">7</a>, <a
+href="bibliography.html#ref-occ">11</a>]</span>. Do not assume every expiration falls on a Friday or
+closes at 16:00 ET: <strong>both archived front expiries in this book are Thursdays</strong> (SPY
+2026-12-31 and SOFI 2026-12-24), and 24 December 2026 (Christmas Eve, SOFI’s front expiry) has a
+<strong>13:00 ET early market close</strong>, whereas on regular sessions single-stock options such
+as SOFI cease trading at 16:00 ET and many ETF options including SPY trade until 16:15 ET.
+Crucially, long option holders still have a post-close window (roughly until 17:30 ET on regular
+16:00 ET closes, with broker cutoffs often 30–60 minutes earlier and adjusted accordingly on
+early-close days) to file <em>contrary exercise instructions</em>—either exercising an option that
+closed slightly out of the money or submitting a Do-Not-Exercise (DNE) notice on an option that
+closed slightly in the money—in response to after-hours earnings, macro releases, or late price
+prints!</p>
 <p>This creates <em>pin risk</em>, the most insidious operational hazard in retail options trading.
-Suppose you hold our 100/90 bull put spread (short 100 put, long 90 put, opened for a <span
-class="math inline">\$325</span> credit) and the stock closes at <span class="math
-inline">\$100.08</span> at 16:00 ET. Both puts are out of the money, so you assume both legs expired
-worthless and head into the weekend. At 16:25 ET, an after-hours press release drops the stock to
-<span class="math inline">\$96.50</span>. Holders of the 100 put file contrary exercise
-instructions; your protective 90 put expires worthless; and on Monday morning you wake up long 100
-shares at <span class="math inline">\$100</span> in a stock opening at <span class="math
-inline">\$92</span>—suffering a <span class="math inline">-\$800</span> stock loss, or <span
-class="math inline">-\$475</span> net on the spread after the <span class="math inline">\$325</span>
-entry credit, on a trade you thought had expired for full profit!</p>
+Consider a hypothetical expiration-day scenario on our archived SPY 36-day 715/679 bull put spread
+(short <code>SPY261231P00715000</code> / long <code>SPY261231P00679000</code>, opened for a <span
+class="math inline">\$970.00</span> natural credit with <span class="math
+inline">\$2{,}630.00</span> defined maximum loss; full retained chain in
+<code>theory/data/snapshot_spy.csv</code>, strategy summary in Table <a
+href="mixed.html#tab:mixed-summary">14.1</a>, expiry context in Table <a
+href="chain.html#tab:real-spy-2026-12-31">1.2</a>). Suppose SPY finishes regular trading on
+Thursday, 31 December 2026 just above the short strike—say, <span class="math
+inline">\$715.10</span> at the 16:00 ET official stock close. Both puts appear out of the money, so
+an inattentive trader assumes both legs expired worthless and stops watching. If an after-hours
+macro shock drops SPY below <span class="math inline">\$715</span> before the 17:30 ET OCC cutoff,
+holders of the 715 put can file contrary exercise instructions while your protective 679 put expires
+worthless. You then wake up on the next trading open long 100 shares of SPY at <span class="math
+inline">\$715.00</span> (<span class="math inline">\$71{,}500</span> notional) completely unhedged:
+every <span class="math inline">\$10</span> gap below <span class="math inline">\$715</span> adds
+<span class="math inline">\$1{,}000</span> of unhedged stock loss, and a severe gap below <span
+class="math inline">\$679</span> can blow right past the <span class="math
+inline">\$2{,}630.00</span> defined loss you believed the 679 put guaranteed!</p>
 <p><strong class="cue">The golden expiration rule</strong> Never let a short option leg—especially
-inside a spread where the protective wing is out of the money—go into the final hour of expiration
-day anywhere near the strike. Even when a short leg trades at <span class="math
-inline">\$0.02</span>–<span class="math inline">\$0.05</span> with 1–3 DTE left, paying <span
-class="math inline">\$2</span>–<span class="math inline">\$5</span> per contract to buy it back
-eliminates 100% of that closed contract’s future assignment and contrary-exercise exposure (still
-verify any other open short legs, automatic exercise on remaining ITM long legs, and broker
+inside a spread where the protective wing is out of the money—go into the final hour before the
+scheduled official close on expiration day anywhere near the strike. Even when a short leg trades at
+<span class="math inline">\$0.02</span>–<span class="math inline">\$0.05</span> with 1–3 DTE left,
+paying <span class="math inline">\$2</span>–<span class="math inline">\$5</span> per contract to buy
+it back eliminates 100% of that closed contract’s future assignment and contrary-exercise exposure
+(still verify any other open short legs, automatic exercise on remaining ITM long legs, and broker
 liquidation rules on the remaining position, since many brokers forcibly market-close risky spreads
-around 14:00–15:30 ET on expiration Friday). Table <a href="#tab:lifecycle-rules">18.1</a>
-summarizes the full lifecycle discipline.</p>
+one to two hours before the scheduled expiration-day close—for instance, 14:00–15:30 ET on a regular
+16:00 ET close and correspondingly earlier on a 13:00 ET holiday close). Table <a
+href="#tab:lifecycle-rules">18.1</a> summarizes the full lifecycle discipline.</p>
 <div aria-labelledby="tab:lifecycle-rules-caption" class="table-scroll" id="tab:lifecycle-rules"
 role="region" tabindex="0">
 <table>
@@ -253,7 +308,7 @@ entry to close.</caption>
 profit.</td>
 </tr>
 <tr>
-<td>DTE (or 50% tenor)</td>
+<td>21 DTE (or 50% tenor)</td>
 <td>Review all short-premium positions; close or roll before expiration-week near-strike gamma
 spikes.</td>
 </tr>
@@ -264,8 +319,9 @@ Eur}(S^- - D_{\rm div}, K, \tau) + K(1 - e^{-r\tau})</span>.</td>
 </tr>
 <tr>
 <td>Expiration morning</td>
-<td>Close every remaining short leg (and any spread with spot within 3–5% of a strike) no later than
-midday; never rely on 16:00 ET closing prints to avoid assignment.</td>
+<td>Close every remaining short leg (and any spread with spot within 3–5% of a strike) well before
+the contract’s scheduled official close (16:00 ET on regular sessions; 13:00 ET on early closes such
+as Thursday, 24 December 2026); never rely on closing prints to avoid assignment.</td>
 </tr>
 </tbody>
 </table>
@@ -275,7 +331,7 @@ href="sizing.html"><small>Previous</small>Position sizing and portfolio risk</a>
 <a href="workflow.html"><small>Next</small>Using live chain data in practice</a>
 </nav>
 <div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
-pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.05 MB</a>
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.19 MB</a>
 </div>
 </article>
 </div>

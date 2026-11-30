@@ -3,26 +3,32 @@
 the drift of the underlying price over the option horizon. When the stock moves in your
 forecast direction fast enough to overcome paid premium and time decay, positive or
 negative delta exposure generates profit; when the stock stalls or reverses, premium decays
-against you. This chapter covers single-leg directional options (long call and long put)
-and stock-plus-call overlays (stock plus long call and protective call). Defined-risk
-vertical spreads appear in Chapter~\ref{ch:mixed}, and put-based equity hedges appear in
+against you. This chapter covers single-leg directional options (long call and long put,
+illustrated on the archived 36-day SPY chain) and stock-plus-call overlays (stock plus long
+call and protective call, illustrated on the archived SOFI chains from the same 25 Nov 2026
+15:30 ET snapshot introduced in Chapter~\ref{ch:chain}). Defined-risk vertical spreads
+appear in Chapter~\ref{ch:mixed}, and put-based equity hedges appear in
 Chapters~\ref{ch:skew} and~\ref{ch:convexity}.
 
 \begin{table}[ht]
 \centering
-\scriptsize\setlength{\tabcolsep}{3.5pt}
+\scriptsize\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}l l l l r r@{}}
 \toprule
 Strategy & Position & Max profit & Max loss & Example & Exec.\ BE \\
 \midrule
-Long call & Buy 1 call $K$ & Unlimited & $-100 C_a$ & $K=105, C_a=2.71$ & 107.71 \\
-Long put & Buy 1 put $K$ & $100(K-P_a)$ & $-100 P_a$ & $K=95, P_a=2.80$ & 92.20 \\
-Stock + long call & Long stock + buy call $K$ & Unlimited & $-100(S_0+C_a)$ & $K=110, C_a=1.34$ & 101.34 \\
-Protective call & Short stock + buy call $K$ & $100(S_0-C_a)$ & $100(S_0-K-C_a)$ & $K=110, C_a=1.34$ & 98.66 \\
+Long call & Buy 1 call $K$ & Unlimited & $-100 C_a$ & SPY $720C, C_a{=}18.08$ & 738.08 \\
+Long put & Buy 1 put $K$ & $100(K{-}P_a)$ & $-100 P_a$ & SPY $715P, P_a{=}19.77$ & 695.23 \\
+Stock + long call & Long stk + call $K$ & Unlimited & $-100(S_0{+}C_a)$ & SOFI $14C, C_a{=}0.78$ & 13.865 \\
+Protective call & Short stk + call $K$ & $100(S_0{-}C_a)$ & $100(S_0{-}K{-}C_a)$ & SOFI $14C, C_a{=}0.51$ & 12.575 \\
 \bottomrule
 \end{tabular}
-\caption{Directional strategies priced from the 30-day illustrative chain
-(Table~\ref{tab:chain30}, $S_0=100$). All maxima and minima respect $S_T \ge 0$.}
+\caption{Directional strategies priced from the 25 Nov 2026 15:30 ET archived snapshot
+(Chapter~\ref{ch:chain}): SPY 36 DTE (SIP mid \$715.685, summarized in
+Table~\ref{tab:real-spy-2026-12-31}, with strike 715 from the full archived slice) for
+single-leg options; SOFI 51 DTE (Table~\ref{tab:real-sofi-2027-01-15}) and 29 DTE
+(Table~\ref{tab:real-sofi-2026-12-24}, SIP mid \$13.085 proxy) for stock-plus-call
+overlays. All maxima and minima respect $S_T \ge 0$.}
 \label{tab:dir-summary}
 \end{table}
 
@@ -59,20 +65,26 @@ volatility compression that can offset a moderate rally in spot.
 
 \cue{Chain checklist} Verify real-time OPRA quote timestamp, ask size $Q_a \ge$ target
 contracts, relative spread $(C_a - C_b)/C_m \le 10\%$ (prefer $\le 5\%$), positive bid,
-prior OI $\ge 100$, ex-dividend date (large dividends depress call value), and whether an
-upcoming earnings announcement inflates front IV.
+prior OI $\ge 100$ (note that OI and session volume are absent from the single-minute
+archive), ex-dividend date (large dividends depress call value), and whether an upcoming
+event inflates front IV.
 
-\cue{Worked example} Buy one 30-day 105 call from Table~\ref{tab:chain30} at $C_a = 2.71$
-(mid $2.66$, one-way spread drag $\$5.00$, relative spread $3.76\%$). Maximum loss is
-$-\$271$ at $S_T \le 105$, maximum profit is unlimited, and executable breakeven is
-$\$107.71$ (versus $\$107.66$ at mid). Entry Greeks from Table~\ref{tab:greeks30} are
-$\Delta = +35.9$ sh, $\Gamma = +3.22$ sh/\$, $\Theta_{\rm day} = -\$7.23$/day, and
-$\nu_{\rm pt} = +\$10.71$/pt. Under a bullish 30-day forecast $(\mu = 0.06, s = 0.12)$,
-equation~\eqref{eq:lognormal-V} gives $F = 106.95$ and $V_c(105) = 6.1053$, so
-$\E[\Pi_{\rm LC}] = 100(6.1053 - 2.71) = +\$339.53$ at the ask ($\$344.53$ at mid).
+\cue{Worked example} From the 25 Nov 2026 15:30 ET SPY snapshot (SIP midpoint $\$715.685$,
+Table~\ref{tab:real-spy-2026-12-31}), buy one 36-day 720 call (\texttt{SPY261231C00720000})
+at $C_a = 18.08$ ($C_b = 17.98$, mid $18.030$, one-way spread drag $\$5.00$, relative
+spread $0.55\%$, displayed size $45 \times 146$, quote age $1.31\text{ s}$, archived IV
+$20.96\%$, $\Delta = 0.4997$). Natural entry cash is $-\$1{,}808.00$ ($-\$1{,}803.00$ at
+mid), before fees, carry, and dividends. Maximum loss is $-\$1{,}808.00$ for $S_T \le 720$,
+maximum profit is unlimited, and executable breakeven is $\$738.08$. Archived vendor entry
+Greeks (Chapter~\ref{ch:greeks}) are $\Delta = +49.97$ sh, $\Gamma = +0.85$ sh/\$,
+$\Theta_{\rm day} = -\$29.88$/day, and $\nu_{\rm pt} = +\$89.65$/pt. Under a bullish
+36-day physical scenario ($\mu = 0.046175, s = 0.071039$; an assumed calculation input
+rather than an estimated signal), equation~\eqref{eq:lognormal-V} gives mean spot
+$F = 751.4005$ and $V_c(720) = 40.1980$, so
+$\E[\Pi_{\rm LC}] = 100(40.1980 - 18.08) = +\$2{,}211.80$ at the ask.
 
-\paychart{Terminal spot $S_T$ (USD) --- Long 105 call ($C_a=2.71$)}{%
-  (70,-271)(105,-271)(135,2729)}
+\paychart[xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}]{SPY horizon spot (USD)}{%
+  (608.000000,-1808.00)(720.000000,-1808.00)(738.080000,0.00)(824.000000,8592.00)}
 
 \section{Long put}
 \cue{Position} Buy one put at strike $K$ ($h=0, n_p=+1$), paying $B = -P_a(K, T)$
@@ -98,26 +110,36 @@ near $K \approx 0.90 S_0$ to $1.00 S_0$ ($|\Delta| \in [0.40, 0.60]$) with 30--6
 working limit orders inside the spread.
 
 \cue{Vol-aware note} Equity downside skew makes OTM puts systematically more expensive in
-IV terms than equidistant calls: in Table~\ref{tab:chain30}, the 95 put carries 43.50\% IV
-versus 40.50\% on the 105 call. On the other hand, sharp sell-offs typically lift implied
-volatility, giving long puts a favorable spot--volatility correlation (positive vega tailwind
-when spot falls). When skew is already steep and IV percentile is elevated, switching to a
-bear put spread (Chapter~\ref{ch:mixed}) helps offset the high put IV.
+IV terms than equidistant calls: in Table~\ref{tab:real-spy-2026-12-31}, the 680 put
+($\Delta = -0.2533$) carries $28.22\%$ archived IV versus $17.19\%$ on the 750 call
+($\Delta = 0.2207$), and the 36-day 25-delta risk reversal sits at
+$\mathrm{RR}_{25} = -10.750$ volatility points. On the other hand, sharp sell-offs
+typically lift implied volatility, giving long puts a favorable spot--volatility
+correlation (positive vega tailwind when spot falls). When skew is already steep and IV
+percentile is elevated, switching to a bear put spread (Chapter~\ref{ch:mixed}) helps
+offset the high put IV.
 
 \cue{Chain checklist} Check live OPRA quote age, ask size $Q_a$, relative spread
 $(P_a - P_b)/P_m \le 10\%$, put IV against ATM IV (skew steepness), prior OI and session
-volume, and whether an upcoming dividend is already priced into the put.
+volume (not recorded in the archived minute), and whether an upcoming dividend is already
+priced into the put.
 
-\cue{Worked example} Buy one 30-day 95 put from Table~\ref{tab:chain30} at $P_a = 2.80$
-(mid $2.75$, spread drag $\$5.00$, relative spread $3.64\%$). Maximum loss is $-\$280$ for
-$S_T \ge 95$, maximum profit is $100(95 - 2.80) = +\$9{,}220$ at $S_T = 0$, and executable
-breakeven is $\$92.20$. Entry Greeks are $\Delta = -31.8$ sh, $\Gamma = +2.86$ sh/\$,
-$\Theta_{\rm day} = -\$7.41$/day, and $\nu_{\rm pt} = +\$10.22$/pt. Under a bearish
-forecast $(\mu = -0.06, s = 0.12)$, $F = 94.86$ and $V_p(95) = 4.6137$, yielding
-$\E[\Pi_{\rm LP}] = 100(4.6137 - 2.80) = +\$181.37$ at the ask ($\$186.37$ at mid).
+\cue{Worked example} From the archived SPY 2026-12-31 chain (summarized in
+Table~\ref{tab:real-spy-2026-12-31}; strike 715 sits between the tabulated 710 and 716
+rows), buy one 36-day 715 put (\texttt{SPY261231P00715000}) at $P_a = 19.77$
+($P_b = 19.62$, mid $19.695$, spread drag $\$7.50$, relative spread $0.76\%$, displayed
+size $177 \times 61$, quote age $1.32\text{ s}$, archived IV $23.88\%$, $\Delta = -0.4598$).
+Natural entry cash is $-\$1{,}977.00$ ($-\$1{,}969.50$ at mid). Maximum loss is
+$-\$1{,}977.00$ for $S_T \ge 715$, maximum profit is
+$100(715 - 19.77) = +\$69{,}523.00$ at $S_T = 0$, and executable breakeven is $\$695.23$.
+Entry Greeks are $\Delta = -45.98$ sh, $\Gamma = +0.74$ sh/\$,
+$\Theta_{\rm day} = -\$25.70$/day, and $\nu_{\rm pt} = +\$89.19$/pt. Under a bearish
+36-day scenario ($\mu = -0.046175, s = 0.071039$), $F = 685.1159$ and
+$V_p(715) = 38.2541$, yielding
+$\E[\Pi_{\rm LP}] = 100(38.2541 - 19.77) = +\$1{,}848.41$ at the ask.
 
-\paychart{Terminal spot $S_T$ (USD) --- Long 95 put ($P_a=2.80$)}{%
-  (70,2220)(95,-280)(135,-280)}
+\paychart[xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}]{SPY horizon spot (USD)}{%
+  (608.000000,8723.00)(695.230000,-0.00)(715.000000,-1977.00)(824.000000,-1977.00)}
 
 \section{Stock plus long call}
 \cue{Position} Buy 100 shares at $S_0$ ($h = +1$) and buy one OTM call at strike $K > S_0$
@@ -146,25 +168,36 @@ $K \approx 1.10 S_0$ to $1.20 S_0$ ($\Delta \in [0.25, 0.40]$) at 30--60 DTE, ke
 call debit small relative to equity notional (for instance, 1--2\% of $S_0$).
 
 \cue{Vol-aware note} Equity downside skew works in this trade's favor: OTM upside calls
-frequently sit at the lowest implied volatility on the entire smile (39.00\% at $K=110$
-versus 42.00\% ATM in Table~\ref{tab:chain30}). Avoid adding the overlay when upside call
-skew has inverted during a momentum squeeze.
+frequently sit at the lowest implied volatility on the smile ($56.59\%$ archived IV at
+$K = 14$ versus $59.20\%$ on the ATM 13 call and $61.97\%$ on the 12 put in
+Table~\ref{tab:real-sofi-2027-01-15}). Avoid adding the overlay when upside call skew has
+inverted during a momentum squeeze.
 
-\cue{Chain checklist} Check stock bid/ask liquidity, OTM call relative spread (the 110 call
-sits at 9.38\% of mid, near the 10\% screen limit), call IV versus ATM IV, ask size $Q_a$,
-and cash financing cost on the stock purchase.
+\cue{Chain checklist} Check stock bid/ask liquidity (the archive records only the SIP
+midpoint $\$13.085$, with no stock bid/ask or depth), OTM call relative spread (the 51-day
+SOFI 14 call sits at $2.60\%$ of mid on $\$0.76 \times \$0.78$), quote age ($5.30\text{ s}$
+here, slightly above a 5-second screen), call IV versus ATM IV, ask size $Q_a$ ($551$
+contracts), and cash financing cost on the stock purchase.
 
-\cue{Worked example} Buy 100 shares at $S_0 = 100$ and buy one 30-day 110 call at
-$C_a = 1.34$ (mid $1.28$, spread drag $\$6.00$). Maximum loss at $S_T = 0$ is $-\$10{,}134$;
-maximum profit is unlimited; at the kink $S_T = 110$, profit is $+\$866$; executable
-breakeven is $\$101.34$. Entry Greeks are $\Delta = +121.3$ sh, $\Gamma = +2.60$ sh/\$,
-$\Theta_{\rm day} = -\$5.41$/day, and $\nu_{\rm pt} = +\$8.33$/pt. Under
-$(\mu = 0.06, s = 0.12)$, $F = 106.95$ and $V_c(110) = 3.8070$, giving
-$\E[\Pi_{\rm S+LC}] = 100(6.9509 + 3.8070 - 1.34) = +\$941.79$ (of which $+\$246.70$
-comes strictly from the call leg).
+\cue{Worked example} Using the 25 Nov 2026 15:30 ET SOFI snapshot (SIP midpoint $\$13.085$
+as stock proxy; before fees, carry, and dividends) and the 51-day chain
+(Table~\ref{tab:real-sofi-2027-01-15}), buy 100 shares at $\$13.085$ and buy one 51-day 14
+call (\texttt{SOFI270115C00014000}) at $C_a = 0.78$ ($C_b = 0.76$, mid $0.770$, spread
+drag $\$1.00$, relative spread $2.60\%$, displayed size $200 \times 551$, quote age
+$5.30\text{ s}$, archived IV $56.59\%$, $\Delta = 0.4266$). Three real-chain screening
+caveats apply: $\$14$ is the highest listed strike in the archived 51-day slice (below
+$1.10 S_0$), its $0.4266$ delta exceeds the preferred $0.40$ ceiling, and its $\$0.78$ ask
+exceeds the $2\%$ of spot budget. Natural option cash is $-\$78.00$ ($-\$77.00$ at mid),
+bringing total entry outlay including shares to $-\$1{,}386.50$ ($-\$1{,}385.50$ at mid).
+Maximum loss at $S_T = 0$ is $-\$1{,}386.50$; maximum profit is unlimited; at the kink
+$S_T = 14$, profit is $+\$13.50$; executable breakeven is $\$13.865$. Entry Greeks are
+$\Delta = +142.66$ sh, $\Gamma = +14.16$ sh/\$, $\Theta_{\rm day} = -\$1.12$/day, and
+$\nu_{\rm pt} = +\$1.92$/pt. Under the 51-day bullish scenario
+($\mu = 0.121401, s = 0.231765$), $F = 15.1761$ and $V_c(14) = 2.0142$, giving
+$\E[\Pi_{\rm S+LC}] = +\$332.53$ (of which $+\$123.42$ comes strictly from the call leg).
 
-\paychart{Terminal spot $S_T$ (USD) --- Stock + long 110 call ($C_a=1.34$)}{%
-  (70,-3134)(110,866)(135,5866)}
+\paychart[xmin=11,xmax=16,xtick={11,12,13,14,15,16}]{SOFI horizon spot (USD)}{%
+  (11.000000,-286.50)(13.865000,-0.00)(14.000000,13.50)(16.000000,413.50)}
 
 \section{Protective call (short stock plus long call)}
 \cue{Position} Short 100 shares at $S_0$ ($h = -1$) and buy one call at strike $K \ge S_0$
@@ -193,22 +226,36 @@ $K \approx 1.05 S_0$ to $1.15 S_0$ ($\Delta \in [0.20, 0.35]$) with 20--45 DTE, 
 verify locate availability and daily borrow fee before shorting shares.
 
 \cue{Vol-aware note} Normal equity downside skew makes OTM upside calls cheaper in IV terms
-than puts, which can make short stock plus a cheap OTM call attractive in easy-to-borrow
-names. In hard-to-borrow squeeze candidates, however, call skew often flips upward and
-high borrow fees are already embedded in put--call parity.
+than puts (in Table~\ref{tab:real-sofi-2026-12-24}, the 29-day SOFI 14 call trades at
+$56.94\%$ archived IV versus $61.47\%$ ATM put IV and $65.14\%$ on the 12 put), which can
+make short stock plus a cheap OTM call attractive in easy-to-borrow names. In
+hard-to-borrow squeeze candidates, however, call skew often flips upward and high borrow
+fees are already embedded in put--call parity.
 
-\cue{Chain checklist} Check short-stock locate and borrow rate (annualized fee), ex-dividend
-date (holding a short stock position going into the ex-dividend date obligates you to pay
-the cash dividend in lieu), call spread $(C_a - C_b)/C_m$, ask size
-$Q_a$, and parity comparison against simply buying the $K$-strike put outright.
+\cue{Chain checklist} Check short-stock locate and borrow rate (unobserved in the archived
+snapshot, as are stock bid/ask quotes and depth), ex-dividend date (holding a short stock
+position going into the ex-dividend date obligates you to pay the cash dividend in lieu),
+call spread $(C_a - C_b)/C_m$ ($4.00\%$ on the 29-day SOFI 14 call), quote age
+($8.25\text{ s}$, exceeding a 5-second screen), ask size $Q_a$ ($30$ contracts), and parity
+comparison against simply buying the $K$-strike put outright.
 
-\cue{Worked example} Short 100 shares at $S_0 = 100$ and buy one 30-day 110 call at
-$C_a = 1.34$ (mid $1.28$, spread drag $\$6.00$). Maximum loss is capped at
-$100(100 - 110 - 1.34) = -\$1{,}134$ for all $S_T \ge 110$; maximum profit at $S_T = 0$ is
-$+\$9{,}866$; executable breakeven is $\$98.66$. Entry Greeks are $\Delta = -78.7$ sh,
-$\Gamma = +2.60$ sh/\$, $\Theta_{\rm day} = -\$5.41$/day, and $\nu_{\rm pt} = +\$8.33$/pt.
-Under $(\mu = -0.06, s = 0.12)$, $F = 94.86$ and $V_c(110) = 0.6400$, yielding
-$\E[\Pi_{\rm PC}] = 100(5.1430 + 0.6400 - 1.34) = +\$444.30$ before borrow cost.
+\cue{Worked example} Using the 25 Nov 2026 15:30 ET SOFI snapshot (SIP midpoint $\$13.085$
+proxy; no stock bid/ask, depth, short-stock locate, or borrow fee observed; before fees,
+carry, borrow, and dividends) and the 29-day chain (Table~\ref{tab:real-sofi-2026-12-24}),
+short 100 shares at $\$13.085$ and buy one 29-day 14 call (\texttt{SOFI261224C00014000}) at
+$C_a = 0.51$ ($C_b = 0.49$, mid $0.500$, spread drag $\$1.00$, relative spread $4.00\%$,
+displayed size $81 \times 30$, quote age $8.25\text{ s}$, archived IV $56.94\%$,
+$\Delta = 0.3750$). Note that $\$14$ is the highest listed call in the archived 29-day
+slice and its $0.3750$ delta exceeds the preferred $0.35$ ceiling. Natural option cash is
+$-\$51.00$ ($-\$50.00$ at mid), and net entry cash including the short-sale proceeds is
+$+\$1{,}257.50$ ($+\$1{,}258.50$ at mid). Maximum loss is capped at
+$100(13.085 - 14 - 0.51) = -\$142.50$ for all $S_T \ge 14$; maximum profit at $S_T = 0$ is
+$+\$1{,}257.50$; executable breakeven is $\$12.575$. Entry Greeks are
+$\Delta = -62.50$ sh, $\Gamma = +18.05$ sh/\$, $\Theta_{\rm day} = -\$1.42$/day, and
+$\nu_{\rm pt} = +\$1.40$/pt. Under the 29-day bearish scenario
+($\mu = -0.068867, s = 0.189384$), $F = 12.4352$ and $V_c(14) = 0.4031$ (an expected
+call-leg insurance cost of $-\$10.69$), yielding total
+$\E[\Pi_{\rm PC}] = +\$54.28$ before borrow cost and fees.
 
-\paychart{Terminal spot $S_T$ (USD) --- Protective call: short stock + long 110 call ($C_a=1.34$)}{%
-  (70,2866)(110,-1134)(135,-1134)}
+\paychart[xmin=11,xmax=16,xtick={11,12,13,14,15,16}]{SOFI horizon spot (USD)}{%
+  (11.000000,157.50)(12.575000,-0.00)(14.000000,-142.50)(16.000000,-142.50)}

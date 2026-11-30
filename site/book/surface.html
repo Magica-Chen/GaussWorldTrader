@@ -71,7 +71,7 @@ dates</a>
 <div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
 Chain</a>
 <a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
-PDF · 1.05 MB</a>
+PDF · 1.19 MB</a>
 </div>
 <p class="chapter-label">Chapter 3 <span> / </span> Market mechanics from the chain</p>
 <h1 id="ch:surface">Reading volatility across strikes and dates</h1>
@@ -111,141 +111,260 @@ or below the discounted lower bound, report <span class="math inline">\sigma_{\r
 unavailable rather than clamping it to zero; a missing endpoint is itself a warning about stale
 quotes, dividends, or early-exercise value. For American options on dividend-paying stocks, invert
 with an exercise-aware lattice or PDE model and an explicit discrete dividend schedule. Inverting an
-American put using a zero-dividend European formula manufactures artificial put skew whenever
-interest rates or upcoming dividends are large.</p>
+American option using a zero-carry European formula shifts put and call IVs in opposite directions
+whenever interest rates or upcoming dividends are nonzero.</p>
 <p>Crucially, invert the bid and the ask <em>independently</em> to obtain the executable IV band
 <span class="math inline">[\sigma_{\rm bid}, \sigma_{\rm ask}]</span>. Because dollar price change
 per volatility point equals vega, the IV band width scales roughly as <span class="math
-inline">(a-b)/(\nu_{\rm pt}/M)</span> using per-share vega per point (equivalently <span class="math
-inline">M(a-b)/\nu_{\rm pt}</span> in per-contract desk units; at <span class="math
-inline">K=100</span>, <span class="math inline">\$12 / \$11.42 \approx 1.05</span> IV points). Near
-the money, vega is large and a twelve-cent spread maps to roughly one volatility point. In the
-wings, vega shrinks sharply, so the same twelve-cent spread explodes into a four- or five-point IV
-band. Table <a href="#tab:iv-bands">3.1</a> displays the exact inverted executable IV bands
-alongside the unrounded model IVs from Table <a href="chain.html#tab:chain30">1.2</a> (inverting the
-cent-rounded call midpoints themselves differs by at most 0.08 points inside <span class="math
-inline">K \in [80, 115]</span>—specifically 47.95%, 46.46%, 45.04%, 43.49%, 41.99%, 40.52%, 38.97%,
-37.42%—and 0.18 points at <span class="math inline">K=120</span>, where rounded mid <span
-class="math inline">\$0.18</span> inverts to 36.18%).</p>
+inline">M(a-b)/\nu_{\rm pt}</span> in per-contract desk units. On SPY’s 36-day ATM 716 call, a $0.10
+spread ($10 per contract) divided by vega $89.34/pt maps to roughly 0.11 IV points; on SOFI’s 29-day
+13.5 call, a $0.07 spread ($7 per contract) divided by vega $1.47/pt expands to roughly 4.76 IV
+points. Table <a href="#tab:iv-bands">3.1</a> displays the zero-carry inverted bid/ask IV bands
+across SPY’s 36-day out-of-the-money wings (puts for <span class="math inline">K \le 710</span>,
+calls for <span class="math inline">K \ge 716</span>) alongside the archived vendor IVs from
+Table <a href="chain.html#tab:real-spy-2026-12-31">1.2</a>.</p>
 <div aria-labelledby="tab:iv-bands-caption" class="table-scroll" id="tab:iv-bands" role="region"
 tabindex="0">
 <table>
-<caption id="tab:iv-bands-caption">Table 3.1. Executable implied volatility bands across strikes in
-the 30-day chain (Table <a href="chain.html#tab:chain30">1.2</a>). Model IV is the unrounded input
-volatility; <span class="math inline">\sigma_{\rm bid}</span> and <span class="math
-inline">\sigma_{\rm ask}</span> invert the cent-rounded quotes. Equal dollar widths translate into
-dramatically wider IV bands in the wings.</caption>
+<caption id="tab:iv-bands-caption">Table 3.1. Zero-carry bid/ask IV bands versus archived vendor IV
+across SPY 2026-12-31 (36 DTE) OTM wings (Table <a
+href="chain.html#tab:real-spy-2026-12-31">1.2</a>). Positive carry shifts zero-carry put inversions
+below vendor IV and call inversions above vendor IV, while deep ETF liquidity keeps every SPY band
+inside 0.09–0.20 volatility points.</caption>
 <thead>
 <tr>
 <th class="num" scope="col"><span class="math inline">K</span>
 </th>
+<th scope="col">OTM side</th>
 <th class="num" scope="col"><span class="math inline">\sigma_{\rm bid}</span> (%)</th>
-<th class="num" scope="col">Model IV (%)</th>
+<th class="num" scope="col">Vendor IV (%)</th>
 <th class="num" scope="col"><span class="math inline">\sigma_{\rm ask}</span> (%)</th>
 <th class="num" scope="col">Band width (pts)</th>
-<th class="num" scope="col">Vega ($/sh/pt)</th>
-<th class="num" scope="col">Call spread / mid</th>
+<th class="num" scope="col"><span class="math inline">\nu_{\rm pt}</span> ($/pt)</th>
+<th class="num" scope="col">Spread / mid</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td class="num">80</td>
-<td class="num">45.60</td>
-<td class="num">48.00</td>
-<td class="num">50.03</td>
-<td class="num">4.42</td>
-<td class="num">0.0274</td>
-<td class="num">0.59%</td>
+<td class="num">645</td>
+<td>put</td>
+<td class="num">31.94</td>
+<td class="num">32.80</td>
+<td class="num">32.06</td>
+<td class="num">0.12</td>
+<td class="num">49.07</td>
+<td class="num">1.13%</td>
 </tr>
 <tr>
-<td class="num">85</td>
-<td class="num">45.44</td>
-<td class="num">46.50</td>
-<td class="num">47.45</td>
-<td class="num">2.00</td>
-<td class="num">0.0500</td>
-<td class="num">0.64%</td>
+<td class="num">650</td>
+<td>put</td>
+<td class="num">31.23</td>
+<td class="num">32.11</td>
+<td class="num">31.35</td>
+<td class="num">0.11</td>
+<td class="num">52.06</td>
+<td class="num">1.03%</td>
 </tr>
 <tr>
-<td class="num">90</td>
-<td class="num">44.26</td>
-<td class="num">45.00</td>
-<td class="num">45.81</td>
-<td class="num">1.55</td>
-<td class="num">0.0776</td>
-<td class="num">1.05%</td>
+<td class="num">660</td>
+<td>put</td>
+<td class="num">29.88</td>
+<td class="num">30.80</td>
+<td class="num">29.98</td>
+<td class="num">0.10</td>
+<td class="num">58.45</td>
+<td class="num">0.86%</td>
 </tr>
 <tr>
-<td class="num">95</td>
-<td class="num">43.00</td>
-<td class="num">43.50</td>
-<td class="num">43.97</td>
-<td class="num">0.98</td>
-<td class="num">0.1022</td>
-<td class="num">1.29%</td>
+<td class="num">670</td>
+<td>put</td>
+<td class="num">28.52</td>
+<td class="num">29.51</td>
+<td class="num">28.62</td>
+<td class="num">0.11</td>
+<td class="num">65.15</td>
+<td class="num">0.84%</td>
 </tr>
 <tr>
-<td class="num">100</td>
-<td class="num">41.47</td>
-<td class="num">42.00</td>
-<td class="num">42.52</td>
-<td class="num">1.05</td>
-<td class="num">0.1142</td>
-<td class="num">2.50%</td>
+<td class="num">680</td>
+<td>put</td>
+<td class="num">27.15</td>
+<td class="num">28.22</td>
+<td class="num">27.26</td>
+<td class="num">0.11</td>
+<td class="num">71.90</td>
+<td class="num">0.79%</td>
 </tr>
 <tr>
-<td class="num">105</td>
-<td class="num">40.06</td>
-<td class="num">40.50</td>
-<td class="num">40.99</td>
-<td class="num">0.93</td>
-<td class="num">0.1071</td>
-<td class="num">3.76%</td>
+<td class="num">690</td>
+<td>put</td>
+<td class="num">25.79</td>
+<td class="num">26.95</td>
+<td class="num">25.89</td>
+<td class="num">0.10</td>
+<td class="num">78.36</td>
+<td class="num">0.66%</td>
 </tr>
 <tr>
-<td class="num">110</td>
-<td class="num">38.24</td>
-<td class="num">39.00</td>
-<td class="num">39.68</td>
-<td class="num">1.44</td>
-<td class="num">0.0833</td>
-<td class="num">9.38%</td>
+<td class="num">700</td>
+<td>put</td>
+<td class="num">24.40</td>
+<td class="num">25.70</td>
+<td class="num">24.52</td>
+<td class="num">0.12</td>
+<td class="num">83.97</td>
+<td class="num">0.68%</td>
 </tr>
 <tr>
-<td class="num">115</td>
-<td class="num">36.44</td>
-<td class="num">37.50</td>
-<td class="num">38.35</td>
-<td class="num">1.91</td>
-<td class="num">0.0526</td>
-<td class="num">19.23%</td>
+<td class="num">710</td>
+<td>put</td>
+<td class="num">23.01</td>
+<td class="num">24.48</td>
+<td class="num">23.12</td>
+<td class="num">0.11</td>
+<td class="num">88.02</td>
+<td class="num">0.56%</td>
 </tr>
 <tr>
-<td class="num">120</td>
-<td class="num">33.66</td>
-<td class="num">36.00</td>
-<td class="num">38.24</td>
-<td class="num">4.58</td>
-<td class="num">0.0263</td>
-<td class="num">66.67%</td>
+<td class="num">716</td>
+<td>call</td>
+<td class="num">22.91</td>
+<td class="num">21.48</td>
+<td class="num">23.03</td>
+<td class="num">0.11</td>
+<td class="num">89.34</td>
+<td class="num">0.49%</td>
+</tr>
+<tr>
+<td class="num">720</td>
+<td>call</td>
+<td class="num">22.31</td>
+<td class="num">20.96</td>
+<td class="num">22.42</td>
+<td class="num">0.11</td>
+<td class="num">89.65</td>
+<td class="num">0.55%</td>
+</tr>
+<tr>
+<td class="num">730</td>
+<td>call</td>
+<td class="num">20.82</td>
+<td class="num">19.68</td>
+<td class="num">20.93</td>
+<td class="num">0.12</td>
+<td class="num">87.35</td>
+<td class="num">0.79%</td>
+</tr>
+<tr>
+<td class="num">740</td>
+<td>call</td>
+<td class="num">19.37</td>
+<td class="num">18.40</td>
+<td class="num">19.47</td>
+<td class="num">0.10</td>
+<td class="num">79.76</td>
+<td class="num">0.98%</td>
+</tr>
+<tr>
+<td class="num">750</td>
+<td>call</td>
+<td class="num">18.01</td>
+<td class="num">17.19</td>
+<td class="num">18.10</td>
+<td class="num">0.09</td>
+<td class="num">66.65</td>
+<td class="num">1.26%</td>
+</tr>
+<tr>
+<td class="num">760</td>
+<td>call</td>
+<td class="num">16.86</td>
+<td class="num">16.18</td>
+<td class="num">16.98</td>
+<td class="num">0.12</td>
+<td class="num">49.94</td>
+<td class="num">2.37%</td>
+</tr>
+<tr>
+<td class="num">770</td>
+<td>call</td>
+<td class="num">16.07</td>
+<td class="num">15.49</td>
+<td class="num">16.19</td>
+<td class="num">0.12</td>
+<td class="num">33.61</td>
+<td class="num">3.20%</td>
+</tr>
+<tr>
+<td class="num">780</td>
+<td>call</td>
+<td class="num">15.59</td>
+<td class="num">15.13</td>
+<td class="num">15.78</td>
+<td class="num">0.20</td>
+<td class="num">20.87</td>
+<td class="num">6.67%</td>
+</tr>
+<tr>
+<td class="num">785</td>
+<td>call</td>
+<td class="num">15.54</td>
+<td class="num">15.10</td>
+<td class="num">15.73</td>
+<td class="num">0.19</td>
+<td class="num">16.34</td>
+<td class="num">7.06%</td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>Look closely at the 115 and 120 rows of Table <a href="#tab:iv-bands">3.1</a>. Their model IV
-inputs differ by 1.50 points (37.50% versus 36.00%) and their quoted-midpoint inverted IVs differ by
-1.24 points (37.42% versus 36.18%), yet their executable bands <span class="math inline">[36.44\%,
-38.35\%]</span> and <span class="math inline">[33.66\%, 38.24\%]</span> overlap almost completely.
-Buying the 120 call at its offer (38.24% IV) while selling the 115 call at its bid (36.44% IV)
-actually pays <em>higher</em> implied volatility on the 120 strike than you receive on the 115
-strike, reversing both the model and midpoint skew! Always compare <span class="math
-inline">\sigma_{\rm ask}</span> on the leg you buy against <span class="math inline">\sigma_{\rm
-bid}</span> on the leg you sell.</p>
+<p>Two practical lessons jump straight out of real quotes. First, compare the zero-carry inverted
+bands against the archived vendor IV column in Table <a href="#tab:iv-bands">3.1</a>: on every OTM
+put (<span class="math inline">K \le 710</span>), the zero-carry band sits roughly 0.8–1.4
+volatility points <em>below</em> vendor IV, whereas on every OTM call (<span class="math inline">K
+\ge 716</span>), it sits roughly 0.5–1.5 points <em>above</em> vendor IV (at <span class="math
+inline">K=716</span>, the ATM call band is <span class="math inline">[22.91\%, 23.03\%]</span>
+against vendor 21.48%, while the ATM put band is <span class="math inline">[22.13\%, 22.31\%]</span>
+against vendor 23.76%). Because SPY’s synthetic forward ($716.360) sits above SIP spot ($715.685), a
+zero-carry BSM solver attributes carry to higher call volatility and lower put volatility. Always
+match carry, dividends, and exercise style before comparing your own inversions to vendor IVs.</p>
+<p>Second, contrast SPY’s tight institutional bands (0.09–0.20 points across 645–785) with SOFI’s
+29-day front slice (Table <a href="chain.html#tab:real-sofi-2026-12-24">1.4</a>):</p>
+<ul>
+<li>
+<p>SOFI 12.0 put: <span class="math inline">[63.17\%, 64.77\%]</span> (width 1.60 pts, vendor
+65.14%);</p>
+</li>
+<li>
+<p>SOFI 12.5 put: <span class="math inline">[59.94\%, 63.55\%]</span> (width 3.61 pts, vendor
+63.11%);</p>
+</li>
+<li>
+<p>SOFI 13.0 put: <span class="math inline">[58.15\%, 61.57\%]</span> (width 3.42 pts, vendor
+61.47%);</p>
+</li>
+<li>
+<p>SOFI 13.5 call: <span class="math inline">[57.71\%, 62.49\%]</span> (width 4.78 pts, vendor
+58.78%);</p>
+</li>
+<li>
+<p>SOFI 14.0 call: <span class="math inline">[57.36\%, 58.79\%]</span> (width 1.44 pts, vendor
+56.94%).</p>
+</li>
+</ul>
+<p>Look closely at SOFI’s 13.5 and 14.0 calls. Their vendor IVs slope downward by 1.84 points
+(58.78% versus 56.94%), yet their executable bands <span class="math inline">[57.71\%,
+62.49\%]</span> and <span class="math inline">[57.36\%, 58.79\%]</span> overlap heavily: buying the
+14.0 call at its offer (58.79% IV) while selling the 13.5 call at its bid (57.71% IV) pays
+<em>higher</em> implied volatility on the 14.0 strike than you receive on the 13.5 strike, reversing
+the vendor skew. Always compare <span class="math inline">\sigma_{\rm ask}</span> on the leg you buy
+against <span class="math inline">\sigma_{\rm bid}</span> on the leg you sell.</p>
 <h2 id="iv-rank-iv-percentile-and-building-clean-history">IV rank, IV percentile, and building clean
 history</h2>
-<p>Saying “ATM IV is 42%” means little without historical context: 42% is cheap for a biotech stock
-that averages 65% and extreme for a utility that averages 18%. To make implied volatility comparable
-across names and regimes, construct a daily constant-maturity series (most commonly 30-day ATM IV,
+<p>Saying “ATM IV is 22.62%” (SPY’s archived 36-day ATM mean) or “61.08%” (SOFI’s 29-day ATM mean)
+means little without historical context: 22.62% is calm for a high-beta single stock and elevated
+for a broad index during a low-volatility expansion. To make implied volatility comparable across
+names and regimes, construct a daily constant-maturity series (most commonly 30-day ATM IV,
 interpolated in total variance <span class="math inline">T\sigma^2</span> between the two
 expirations straddling 30 calendar days) sampled at the exact same clock each session (for example,
 15:45 Eastern).</p>
@@ -258,18 +377,19 @@ excluding today’s observation under test): <span class="math display">\begin{a
 \end{aligned}</span> Specify tie handling explicitly (for instance, half-credit for exact ties if
 quotes are coarse), and treat IV rank as undefined whenever <span class="math inline">v_{\max} =
 v_{\min}</span>.</p>
-<p>IV rank and IV percentile often disagree sharply after a single volatility spike. Suppose
-trailing 30-day IV ranged from <span class="math inline">v_{\min} = 20\%</span> to a brief crisis
-peak of <span class="math inline">v_{\max} = 80\%</span>, while spending 190 of the last 250
-sessions below today’s level of 42%. Then <span class="math display">\mathrm{IVR} = 100 \cdot
-\frac{42 - 20}{80 - 20} = 36.7\%,
+<p>Because the 25 November 2026 archive captures a single session rather than a 252-day history of
+daily option chains, IVR and IVP are not observed for SPY or SOFI in our snapshot. A stylized
+numerical range still shows why the two indicators diverge sharply after a single volatility spike:
+suppose a stock’s trailing 30-day IV ranged from <span class="math inline">v_{\min} = 20\%</span> to
+a brief crisis peak of <span class="math inline">v_{\max} = 80\%</span>, while spending 190 of the
+last 250 sessions below a current reading of 42%. Then <span class="math display">\mathrm{IVR} = 100
+\cdot \frac{42 - 20}{80 - 20} = 36.7\%,
 \qquad
-\mathrm{IVP} = 100 \cdot \frac{190}{250} = 76.0\%.</span> IV rank says volatility is below the
-midpoint of its annual range because one extreme outlier anchors <span class="math
-inline">v_{\max}</span>. IV percentile reveals that today’s volatility is higher than on
-three-quarters of all recent days. For systematic screening, IV percentile is far more robust to
-outliers, while IV rank remains useful as a quick gauge of how far current IV sits below prior
-stress peaks.</p>
+\mathrm{IVP} = 100 \cdot \frac{190}{250} = 76.0\%.</span> IV rank places current volatility below
+the midpoint of its annual range because one extreme outlier anchors <span class="math
+inline">v_{\max}</span>. IV percentile reveals that volatility sits above three-quarters of all
+recent days. For systematic screening, IV percentile is far more robust to outliers, while IV rank
+remains useful as a quick gauge of distance below prior stress peaks.</p>
 <h2 id="term-structure-and-forward-volatility">Term structure and forward volatility</h2>
 <p>Plotting ATM implied volatility against expiration <span class="math inline">T</span> traces the
 <em>term structure</em>. In calm markets, term structure typically slopes upward
@@ -277,139 +397,174 @@ stress peaks.</p>
 shocks, so back-month IV exceeds front-month IV. Ahead of a known catalyst (earnings, FDA readout,
 central-bank decision) or during an acute market sell-off, front-month IV surges above back-month
 IV, producing an inverted curve (<em>backwardation</em>).</p>
-<p>Our illustrative chain is in backwardation: 30-day ATM IV is 42.00% while 60-day ATM IV is
-38.00%. Because variances add over independent intervals, the proper quantity to compare across
-maturities is <em>total variance</em> <span class="math inline">w(T) = T\sigma^2(T)</span>. Between
-<span class="math inline">T_1 = 30/365</span> and <span class="math inline">T_2 = 60/365</span>, the
-implied forward variance rate over days 31–60 is <span class="math display"
-id="eq:fwd-var">\sigma_{\rm fwd}^2(T_1, T_2)
+<p>Our archived SPY chain exhibits <em>mild</em> backwardation: 36-day ATM mean IV is 22.62% (call
+21.48%, put 23.76%; total variance <span class="math inline">w_1 = 0.005047</span>) while 65-day ATM
+mean IV is 21.84% (call 21.01%, put 22.68%; total variance <span class="math inline">w_2 =
+0.008498</span>). Because variances add over independent intervals, the proper quantity to compare
+across maturities is <em>total variance</em> <span class="math inline">w(T) = T\sigma^2(T)</span>.
+Between <span class="math inline">T_1 = 36/365</span> and <span class="math inline">T_2 =
+65/365</span>, the implied forward variance rate over the 29-day interval between 31 December 2026
+and 29 January 2027 is <span class="math display" id="eq:fwd-var">\sigma_{\rm fwd}^2(T_1, T_2)
 = \frac{T_2 \sigma_2^2 - T_1 \sigma_1^2}{T_2 - T_1}
-= \frac{(60/365)(0.38)^2 - (30/365)(0.42)^2}{30/365}
-= 0.1124.\tag{3.5}</span> Taking the square root gives an implied forward annualized volatility of
-<span class="math inline">\sigma_{\rm fwd} = \sqrt{0.1124} \approx 33.53\%</span>. Notice what this
-decomposition tells a calendar-spread trader: even though 60-day IV looks “only” 4 points below
-30-day IV, the market is actually pricing the second 30-day window at 33.53%—nearly 8.5 points lower
-than the front 30 days.</p>
-<p>If that 33.53% represents the stock’s normal background diffusive volatility, then the excess
-total variance sitting inside the front 30 days is <span class="math display">w_{\rm event} =
-T_1(\sigma_1^2 - \sigma_{\rm fwd}^2)
-= \frac{30}{365}(0.42^2 - 0.3353^2) \approx 0.00526.</span> Its square root, <span class="math
-inline">\sqrt{0.00526} \approx 7.25\%</span>, is the implied single-event root-mean-square jump
-embedded in the front slice. Once a scheduled announcement passes, <span class="math inline">w_{\rm
-event}</span> vanishes from every maturity simultaneously—a mechanical collapse known as <em>IV
-crush</em> that hits short-dated options far harder than back-dated options because dividing the
-same variance drop by a smaller <span class="math inline">T</span> creates a much larger change in
-annualized <span class="math inline">\sigma</span>.</p>
+= \frac{0.008498 - 0.005047}{29/365}
+\approx 0.04344,\tag{3.5}</span> yielding an implied forward annualized volatility of <span
+class="math inline">\sigma_{\rm fwd} = \mathbf{20.843\%}</span>. (On SOFI, ATM mean IV similarly
+steps gently downward from 61.08% at 29 DTE to 59.05% at 51 DTE, giving an ATM forward IV of
+56.262%.)</p>
+<p>Under a constant-background event model—treating <span class="math inline">\sigma_{\rm
+fwd}</span> as normal background diffusive volatility—the excess total variance sitting inside SPY’s
+front 36 days is <span class="math display">w_{\rm event} = T_1(\sigma_1^2 - \sigma_{\rm fwd}^2) =
+0.000762,</span> corresponding to an RMS jump size of <span class="math inline">\sqrt{0.000762}
+\approx 2.76\%</span> (on SOFI, the inferred jump variance is <span class="math
+inline">0.004492</span>, corresponding to an RMS jump of <span class="math inline">6.70\%</span>).
+Crucially, <strong>this decomposition does not identify a scheduled event</strong>: SPY is a broad
+index ETF, and mild front-end elevation after a choppy 20-day stretch produces a small positive
+<span class="math inline">w_{\rm event}</span> without any single binary announcement. When a
+genuine scheduled announcement <em>does</em> pass on a single stock, <span class="math
+inline">w_{\rm event}</span> vanishes from every maturity simultaneously—a mechanical collapse known
+as <em>IV crush</em> that hits short-dated options far harder than back-dated options because
+dividing the same variance drop by a smaller <span class="math inline">T</span> produces a much
+larger change in annualized <span class="math inline">\sigma</span>.</p>
 <h2 id="skew-smile-and-risk-reversals">Skew, smile, and risk reversals</h2>
 <p>At a fixed expiration, plotting IV against strike (or delta) reveals the <em>volatility skew</em>
 or <em>smile</em> <span class="cite">[<a href="bibliography.html#ref-gatheral">4</a>]</span>. Equity
 and index markets normally exhibit <em>downside skew</em>: out-of-the-money puts trade at higher IV
-than equidistant out-of-the-money calls, reflecting both institutional crash-hedging demand and the
-leverage/volatility-feedback effect (falling stock prices tend to coincide with rising realized
-volatility). Commodities, meme stocks, and takeover candidates can exhibit reverse (upside) skew or
-a symmetric U-shaped smile that lifts both wings.</p>
+than equidistant out-of-the-money calls, reflecting institutional crash-hedging demand and the
+leverage/volatility-feedback effect (falling prices coincide with rising realized volatility).
+Commodities, meme stocks, and takeover candidates can exhibit reverse (upside) skew or a symmetric
+U-shaped smile that lifts both wings.</p>
 <figure class="book-figure" id="fig:iv-surface">
-<svg viewBox="0 0 420 284" width="100%" role="img"
+<svg viewBox="0 0 420 300" width="100%" role="img"
 aria-labelledby="fig:iv-surface-title fig:iv-surface-desc" xmlns="http://www.w3.org/2000/svg">
-<title id="fig:iv-surface-title">IV by strike</title>
-<desc id="fig:iv-surface-desc">Horizontal axis: Strike K. Vertical axis: Implied volatility (%).
-Series: 30 DTE model IV, 30 DTE ask/bid band, 60 DTE model IV.</desc>
+<title id="fig:iv-surface-title">Implied volatility (%)</title>
+<desc id="fig:iv-surface-desc">Horizontal axis: Strike K (USD). Vertical axis: Implied volatility
+(%). Series: 36 DTE OTM vendor IV, 36 DTE zero-carry bid/ask band, 65 DTE OTM vendor IV.</desc>
 <g font-family="system-ui, sans-serif" fill="#183448">
 <text x="54" y="18" text-anchor="start" font-size="14">Implied volatility (%)</text>
 <path d="M54.000,33V166" stroke="#dce5e8"/>
-<text x="54" y="186" text-anchor="middle" font-size="13">80</text>
-<path d="M97.000,33V166" stroke="#dce5e8"/>
-<text x="97" y="186" text-anchor="middle" font-size="13">85</text>
-<path d="M140.000,33V166" stroke="#dce5e8"/>
-<text x="140" y="186" text-anchor="middle" font-size="13">90</text>
-<path d="M183.000,33V166" stroke="#dce5e8"/>
-<text x="183" y="186" text-anchor="middle" font-size="13">95</text>
-<path d="M226.000,33V166" stroke="#dce5e8"/>
-<text x="226" y="186" text-anchor="middle" font-size="13">100</text>
-<path d="M269.000,33V166" stroke="#dce5e8"/>
-<text x="269" y="186" text-anchor="middle" font-size="13">105</text>
-<path d="M312.000,33V166" stroke="#dce5e8"/>
-<text x="312" y="186" text-anchor="middle" font-size="13">110</text>
-<path d="M355.000,33V166" stroke="#dce5e8"/>
-<text x="355" y="186" text-anchor="middle" font-size="13">115</text>
+<text x="54" y="186" text-anchor="middle" font-size="13">645</text>
+<path d="M103.143,33V166" stroke="#dce5e8"/>
+<text x="103.143" y="186" text-anchor="middle" font-size="13">665</text>
+<path d="M152.286,33V166" stroke="#dce5e8"/>
+<text x="152.286" y="186" text-anchor="middle" font-size="13">685</text>
+<path d="M201.429,33V166" stroke="#dce5e8"/>
+<text x="201.429" y="186" text-anchor="middle" font-size="13">705</text>
+<path d="M250.571,33V166" stroke="#dce5e8"/>
+<text x="250.571" y="186" text-anchor="middle" font-size="13">725</text>
+<path d="M299.714,33V166" stroke="#dce5e8"/>
+<text x="299.714" y="186" text-anchor="middle" font-size="13">745</text>
+<path d="M348.857,33V166" stroke="#dce5e8"/>
+<text x="348.857" y="186" text-anchor="middle" font-size="13">765</text>
 <path d="M398.000,33V166" stroke="#dce5e8"/>
-<text x="398" y="186" text-anchor="middle" font-size="13">120</text>
+<text x="398" y="186" text-anchor="middle" font-size="13">785</text>
 <path d="M54,159.350H398" stroke="#dce5e8"/>
-<text x="46" y="163.35" text-anchor="end" font-size="13">32</text>
-<path d="M54,132.750H398" stroke="#dce5e8"/>
-<text x="46" y="136.75" text-anchor="end" font-size="13">36</text>
-<path d="M54,106.150H398" stroke="#dce5e8"/>
-<text x="46" y="110.15" text-anchor="end" font-size="13">40</text>
-<path d="M54,79.550H398" stroke="#dce5e8"/>
-<text x="46" y="83.55" text-anchor="end" font-size="13">44</text>
-<path d="M54,52.950H398" stroke="#dce5e8"/>
-<text x="46" y="56.95" text-anchor="end" font-size="13">48</text>
-<text x="226" y="208" text-anchor="middle" font-size="14">Strike K</text>
-<g transform="matrix(8.6 0 0 -6.65 -634 372.15)" fill="none">
+<text x="46" y="163.35" text-anchor="end" font-size="13">15</text>
+<path d="M54,126.100H398" stroke="#dce5e8"/>
+<text x="46" y="130.1" text-anchor="end" font-size="13">20</text>
+<path d="M54,92.850H398" stroke="#dce5e8"/>
+<text x="46" y="96.85" text-anchor="end" font-size="13">25</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">30</text>
+<text x="226" y="208" text-anchor="middle" font-size="14">Strike K (USD)</text>
+<defs><clipPath id="fig:iv-surface-plot"><rect x="54" y="33" width="344"
+height="133"/></clipPath></defs>
+<g clip-path="url(#fig:iv-surface-plot)"><g transform="matrix(2.45714285714 0 0 -6.65
+-1530.85714286 259.1)" fill="none">
 <polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
 vector-effect="non-scaling-stroke"
-points="80,48.00 85,46.50 90,45.00 95,43.50 100,42.00 105,40.50 110,39.00 115,37.50 120,36.00"/>
+points="645,32.80 650,32.11 660,30.80 670,29.51 680,28.22 690,26.95 700,25.70 710,24.48 716,21.48
+720,20.96 730,19.68 740,18.40 750,17.19 760,16.18 770,15.49 780,15.13 785,15.10"/>
 <polyline stroke="#54717c" stroke-width="2.5" stroke-linejoin="round"
 vector-effect="non-scaling-stroke" stroke-dasharray="5 4"
-points="80,50.03 85,47.45 90,45.81 95,43.97 100,42.52 105,40.99 110,39.68 115,38.35 120,38.24"/>
+points="645,32.06 650,31.35 660,29.98 670,28.62 680,27.26 690,25.89 700,24.52 710,23.12 716,23.03
+720,22.42 730,20.93 740,19.47 750,18.10 760,16.98 770,16.19 780,15.78 785,15.73"/>
 <polyline stroke="#54717c" stroke-width="2.5" stroke-linejoin="round"
 vector-effect="non-scaling-stroke" stroke-dasharray="5 4"
-points="80,45.60 85,45.44 90,44.26 95,43.00 100,41.47 105,40.06 110,38.24 115,36.44 120,33.66"/>
+points="645,31.94 650,31.23 660,29.88 670,28.52 680,27.15 690,25.79 700,24.40 710,23.01 716,22.91
+720,22.31 730,20.82 740,19.37 750,18.01 760,16.86 770,16.07 780,15.59 785,15.54"/>
 <polyline stroke="#975127" stroke-width="2.5" stroke-linejoin="round"
 vector-effect="non-scaling-stroke"
-points="80,43.00 85,41.75 90,40.50 95,39.25 100,38.00 105,36.75 110,35.50 115,34.25 120,33.00"/>
-</g>
-<path d="M54,233h18" stroke="#237f80" stroke-width="2.5"/>
-<text x="78" y="237" text-anchor="start" font-size="13">30 DTE model IV</text>
-<path d="M223,233h18" stroke="#54717c" stroke-width="2.5" stroke-dasharray="5 4"/>
-<text x="247" y="237" text-anchor="start" font-size="13">30 DTE ask/bid band</text>
-<path d="M54,263h18" stroke="#975127" stroke-width="2.5"/>
-<text x="78" y="267" text-anchor="start" font-size="13">60 DTE model IV</text>
+points="645,29.98 650,29.44 660,28.37 670,27.31 680,26.27 690,25.27 700,24.26 710,23.28 716,21.01
+720,20.59 730,19.53 740,18.49 750,17.51 760,16.61 770,15.85 780,15.29 785,15.08"/>
+</g></g>
+<path d="M54,234h18" stroke="#237f80" stroke-width="2.5"/>
+<text x="78" y="238" text-anchor="start" font-size="13">36 DTE OTM vendor IV</text>
+<path d="M54,260h18" stroke="#54717c" stroke-width="2.5" stroke-dasharray="5 4"/>
+<text x="78" y="264" text-anchor="start" font-size="13">36 DTE zero-carry bid/ask band</text>
+<path d="M54,286h18" stroke="#975127" stroke-width="2.5"/>
+<text x="78" y="290" text-anchor="start" font-size="13">65 DTE OTM vendor IV</text>
 </g></svg>
-<figcaption>Model implied volatility curves for the 30-day and 60-day illustrative slices,
-together with the 30-day executable ask/bid IV band inverted from cent-rounded quotes. Notice both
-the downward skew slope (higher IV at lower strikes) and how the executable band flares open at
-the 80 and 120 wings.</figcaption>
+<figcaption>Archived SPY OTM vendor implied volatility curves for 36 DTE (Table <a
+href="chain.html#tab:real-spy-2026-12-31">1.2</a>) and 65 DTE (Table <a
+href="chain.html#tab:real-spy-2027-01-29">1.3</a>), together with the 36-day zero-carry bid/ask IV
+envelope from Table <a href="#tab:iv-bands">3.1</a>. Notice SPY’s steep downside equity skew, the
+call/put seam at <span class="math inline">K=716</span> where the OTM side switches from puts to
+calls, and the carry offset between vendor IV and zero-carry BSM inversions.</figcaption>
 </figure>
-<p>Figure <a href="#fig:iv-surface">3.1</a> plots both slices from Tables <a
-href="chain.html#tab:chain30">1.2</a>–<a href="chain.html#tab:chain60">1.3</a> together with the
-30-day bid/ask IV envelope. To track skew over time without strike-grid artifacts, practitioners
-quote a <em>25-delta risk reversal</em> (<span class="math inline">\mathrm{RR}_{25}</span>) using an
-explicit sign convention—for example, <span class="math display">\mathrm{RR}_{25} = \sigma(\Delta_c
-= +0.25) - \sigma(\Delta_p = -0.25).</span> Negative values indicate downside put skew. Always
-interpolate call and put sides separately in delta space: in Table <a
-href="chain.html#tab:chain30">1.2</a>, the 90 put (<span class="math inline">\Delta = -0.19</span>,
-45.00% model IV) and 110 call (<span class="math inline">\Delta = +0.21</span>, 39.00% model IV) are
-a convenient listed near-pair showing a <span class="math inline">-6.00</span>-point call-minus-put
-gap. Linear interpolation in delta space between the adjacent listed strikes (full-precision BSM
-deltas: put <span class="math inline">-0.1891</span>/<span class="math inline">-0.3179</span> and
-call <span class="math inline">+0.2129</span>/<span class="math inline">+0.3586</span>) gives <span
-class="math inline">K_p \approx 92.36</span> (44.29% IV) and <span class="math inline">K_c \approx
-108.73</span> (39.38% IV), yielding <span class="math inline">\mathrm{RR}_{25} = -4.91</span>
-volatility points (solving exact BSM <span class="math inline">\pm 0.25</span>-delta directly along
-the strike-linear smile instead gives <span class="math inline">-4.82</span> points). A companion
-metric, the <em>25-delta butterfly</em> <span class="math inline">\mathrm{BF}_{25} =
-\tfrac{1}{2}[\sigma(+0.25) + \sigma(-0.25)] - \sigma_{\rm ATM}</span>, measures tail curvature
-(smile convexity) independently of directional slope.</p>
+<p>Figure <a href="#fig:iv-surface">3.1</a> plots both SPY slices alongside the 36-day zero-carry
+envelope. To track skew over time without strike-grid artifacts, practitioners quote a <em>25-delta
+risk reversal</em> (<span class="math inline">\mathrm{RR}_{25}</span>) using an explicit sign
+convention—here, <span class="math display">\mathrm{RR}_{25} = \sigma(\Delta_c = +0.25) -
+\sigma(\Delta_p = -0.25).</span> Negative values indicate downside put skew. Always interpolate call
+and put sides separately in absolute delta between adjacent listed strikes, and never extrapolate
+when a slice lacks 25-delta wings:</p>
+<ul>
+<li>
+<p><em>SPY 36 DTE:</em> On the call side, 25 delta lies between strike 746 (<span class="math
+inline">\Delta = +0.2573</span>, IV 17.66%) and strike 747 (<span class="math inline">\Delta =
++0.2480</span>, IV 17.54%), giving <span class="math inline">K_c = 746.78</span> and <span
+class="math inline">\sigma(+0.25) = 17.57\%</span>. On the put side, 25 delta lies between strike
+679 (<span class="math inline">\Delta = -0.2488</span>, IV 28.35%) and strike 680 (<span class="math
+inline">\Delta = -0.2533</span>, IV 28.22%), giving <span class="math inline">K_p = 679.27</span>
+and <span class="math inline">\sigma(-0.25) = 28.32\%</span>. The difference is a steep
+<strong><span class="math inline">\mathrm{RR}_{25} = -10.750</span> volatility points</strong>—far
+steeper than a stylized textbook smile. The companion <em>25-delta butterfly</em> <span class="math
+inline">\mathrm{BF}_{25} = \tfrac{1}{2}[\sigma(+0.25) + \sigma(-0.25)] - \sigma_{\rm ATM}</span> is
+<span class="math inline">+0.32</span> points, indicating modest tail curvature beyond the steep
+slope.</p>
+</li>
+<li>
+<p><em>SPY 65 DTE:</em> Interpolating between calls 757/758 (<span class="math inline">K_c =
+757.96</span>, IV 16.78%) and puts 671/672 (<span class="math inline">K_p = 671.59</span>, IV
+27.15%) gives <strong><span class="math inline">\mathrm{RR}_{25} = -10.368</span> volatility
+points</strong> (<span class="math inline">\mathrm{BF}_{25} = +0.12</span> points): skew stays steep
+across the second month as well.</p>
+</li>
+<li>
+<p><em>SOFI (29 and 51 DTE):</em> Listed strikes (<span class="math inline">12</span>–<span
+class="math inline">14</span>) span call <span class="math inline">|\Delta| \in [0.3750,
+0.7213]</span> and put <span class="math inline">|\Delta| \in [0.2801, 0.6217]</span> on 29 DTE (and
+<span class="math inline">[0.4266, 0.6964]</span> / <span class="math inline">[0.3030,
+0.5734]</span> on 51 DTE). Neither side brackets 0.25 delta, so <strong><span class="math
+inline">\mathrm{RR}_{25}</span> and <span class="math inline">\mathrm{BF}_{25}</span> are
+unavailable on SOFI’s archived slice</strong>. Report them as missing rather than extrapolating past
+the listed strikes.</p>
+</li>
+</ul>
 <h2 id="expected-move-realized-volatility-and-the-variance-risk-premium">Expected move, realized
 volatility, and the variance risk premium</h2>
-<p>Option prices directly reveal the market’s risk-neutral expectation of the absolute price move.
-At zero carry, the ATM straddle midpoint <span class="math inline">C_m(S_0) + P_m(S_0)</span> equals
-<span class="math inline">\mathbb{E}^{\mathbb{Q}}[|S_T - S_0|]</span>. In Table <a
-href="chain.html#tab:chain30">1.2</a>, the 30-day 100 straddle mid is <span class="math inline">4.80
-+ 4.80 = \$9.60</span>, while the executable long straddle costs <span class="math inline">4.86 +
-4.86 = \$9.72</span> and the executable short straddle collects <span class="math inline">4.74 +
-4.74 = \$9.48</span>.</p>
-<p>Compare that $9.60 expected absolute move with the one-standard-deviation diffusion move
-predicted by 42.00% ATM IV over 30 calendar days: <span class="math display">S_0 \sigma_{\rm ATM}
-\sqrt{T_1} = 100 \times 0.42 \times \sqrt{\frac{30}{365}} = \$12.04.</span> Why is the ATM straddle
-priced at $9.60 rather than $12.04? Because for a zero-mean normal random variable <span class="math
-inline">Z \sim \mathcal{N}(0, 1)</span>, the expected absolute value is <span class="math
-inline">\mathbb{E}[|Z|] = \sqrt{2/\pi} \approx 0.7979</span>, and <span class="math inline">0.7979
-\times 12.04 \approx \$9.61</span>. Conversely, dividing the ATM straddle mid by <span class="math
-inline">0.798</span> recovers an approximate one-sigma move whenever returns are close to
-diffusive—though around binary events, bimodal jump distributions alter that ratio substantially
-(often pushing the straddle price closer to the jump size itself).</p>
+<p>Option prices directly reveal the market’s risk-neutral expectation of the absolute price move
+about the ATM strike. At zero carry, the ATM straddle midpoint <span class="math inline">C_m(K_{\rm
+ATM}) +
+P_m(K_{\rm ATM})</span> approximates <span class="math inline">\mathbb{E}^{\mathbb{Q}}[|S_T - K_{\rm
+ATM}|]</span>. In Table <a href="chain.html#tab:real-spy-2026-12-31">1.2</a>, SPY’s 36-day 716
+straddle midpoint is <span class="math inline">20.440 + 20.080 = \$40.520</span> (5.662% of spot
+$715.685), with an executable long straddle at <span class="math inline">20.49 + 20.16 =
+\$40.650</span> and an executable short straddle at <span class="math inline">20.39 + 20.00 =
+\$40.390</span>. (At 65 DTE in Table <a href="chain.html#tab:real-spy-2027-01-29">1.3</a>, the 716
+straddle midpoint widens to $52.575, or 7.346% of spot; on SOFI 29 DTE, the 13 straddle midpoint is
+$1.790, or 13.680% of spot $13.085.)</p>
+<p>Compare SPY’s $40.520 expected absolute move with the one-standard-deviation diffusion move
+predicted by 22.62% ATM IV over 36 calendar days: <span class="math display">S_0 \sigma_{\rm ATM}
+\sqrt{T_1} = 715.685 \times 0.2262 \times \sqrt{\frac{36}{365}} = \$50.842.</span> Why is the ATM
+straddle priced at $40.520 rather than $50.842? Because for a zero-mean normal random variable <span
+class="math inline">Z \sim \mathcal{N}(0, 1)</span>, <span class="math inline">\mathbb{E}[|Z|] =
+\sqrt{2/\pi} \approx 0.7979</span>, and <span class="math inline">0.7979 \times 50.842 \approx
+\$40.57</span> (the observed ratio is <span class="math inline">40.520/50.842 = 0.7970</span>;
+similarly, SOFI’s $1.790 straddle mid sits right next to <span class="math inline">0.7979 \times
+\$2.253 = \$1.80</span>). Dividing the ATM straddle mid by <span class="math inline">0.798</span>
+recovers an approximate one-sigma move whenever returns are close to diffusive, whereas around
+binary events bimodal jump distributions alter that ratio substantially.</p>
 <p>To judge whether implied volatility is cheap or expensive, compare it against a forecast of
 <em>realized volatility</em> over the exact same horizon and with the exact same annualization
 convention. The standard close-to-close realized volatility estimator over <span class="math
@@ -432,17 +587,27 @@ annualized variance risk premium is <span class="math display">\mathrm{VRP}(t, T
 \frac{1}{T}\,\mathbb{E}^{\mathbb{Q}}\!\left[\mathrm{QV}_{t,t+T}\right]
 - \frac{1}{T}\,\mathbb{E}^{\mathbb{P}}\!\left[\mathrm{QV}_{t,t+T}\right].</span> ATM <span
 class="math inline">\mathrm{IV}^2</span> minus forecasted <span class="math
-inline">\mathrm{RV}^2</span> is a practical proxy. Yet a positive VRP is never an automatic license
-to sell options blindly: an unhedged short straddle or iron condor simultaneously exposes the
-account to directional drift, skew shifts, gap jumps, and bid/ask execution friction. Harvesting the
-variance risk premium profitably requires controlling all four of those side risks, which is the
-subject of Parts II and III.</p>
+inline">\mathrm{RV}^2</span> is a practical proxy, and our archived SPY data delivers an immediate
+warning against extrapolating a positive VRP blindly from a static snapshot. Strictly speaking,
+signing the prospective 36-day VRP defined above requires a physical expectation of <em>future</em>
+realized variance over the next 36 days, which cannot be determined from a single-minute quote
+snapshot and lagged returns alone. Computing close-to-close realized volatility on SPY SIP raw daily
+closes through the prior completed session (24 November 2026) yields <strong>31.44% over the
+trailing 20 sessions</strong> and <strong>19.99% over the trailing 60 sessions</strong>. Over the
+short window, trailing realized volatility (31.44%) sits nearly nine points <em>above</em> SPY’s
+36-day ATM IV (22.62%), giving a strongly negative <em>trailing VRP proxy</em> of <span class="math
+inline">0.2262^2 - 0.31435^2 = -0.04765</span> in annualized variance units; over the longer
+60-session window, trailing realized volatility (19.99%) sits below 65-day ATM IV (21.84%). Even
+when prospective VRP is positive, an unhedged short straddle or iron condor simultaneously exposes
+the account to short-horizon realized-volatility spikes, directional drift, skew shifts, gap jumps,
+and bid/ask execution friction. Harvesting VRP profitably requires controlling all of those side
+risks, which is the subject of Parts II and III.</p>
 <nav class="page-turns" aria-label="Chapter navigation"><a
 href="cashflows.html"><small>Previous</small>Executable prices and forecast cashflows</a>
 <a href="greeks.html"><small>Next</small>Greeks as decisions</a>
 </nav>
 <div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
-pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.05 MB</a>
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.19 MB</a>
 </div>
 </article>
 </div>

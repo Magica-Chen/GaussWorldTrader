@@ -7,23 +7,27 @@ $T_1$, the back option remains alive with remaining tenor $\tau = T_2 - T_1$ and
 marked using a volatility assumption $\sigma_{\rm mark}$. You profit when front-month time
 decay outpaces back-month decay, when front-to-back term structure normalizes, or when
 back-month implied volatility rises. This chapter covers the horizontal call calendar
-spread and the bullish call diagonal spread using both slices of our illustrative chain
-(Tables~\ref{tab:chain30} and~\ref{tab:chain60}).
+spread and the bullish call diagonal spread using both SPY expiration slices from the
+25~Nov~2026 15:30~ET archived snapshot introduced in Chapter~\ref{ch:chain}
+(Tables~\ref{tab:real-spy-2026-12-31} and~\ref{tab:real-spy-2027-01-29}; SIP midpoint
+$\$715.685$).
 
 \begin{table}[ht]
 \centering
-\scriptsize\setlength{\tabcolsep}{3.1pt}
-\begin{tabular}{@{}l l l r r l@{}}
+\scriptsize\setlength{\tabcolsep}{2.4pt}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}l l l r r l@{}}
 \toprule
-Strategy & Position & Net debit & Est.\ max at $T_1$* & Max loss & Est.\ BE(s) at $T_1$* \\
+Strategy & Position (SPY 36d / 65d) & Net debit & Est.\ max at $T_1$* & Max loss & Est.\ BE(s) at $T_1$* \\
 \midrule
-Call calendar & Short 30d $100C$ + long 60d $100C$ & $D=1.46$ & $+\$237.35$ & $-\$146$ & 93.99 / 106.78 \\
-Call diagonal & Short 30d $105C$ + long 60d $100C$ & $D=3.59$ & $+\$333.43$ & $-\$359$ & 99.52 (upside floor $+\$141$) \\
+Call calendar & Short 36d $716C$ + long 65d $716C$ & $D{=}7.37$ & $+\$906.20$ & $-\$737.00$ & 693.56 / 740.03 \\
+Call diagonal & Short 36d $739C$ + long 65d $716C$ & $D{=}19.26$ & $+\$1{,}139.45$ & $-\$1{,}926.00$ & 721.27 (upside $+\$374.00$) \\
 \bottomrule
-\end{tabular}
-\caption{Cross-expiry relative-value structures priced from Tables~\ref{tab:chain30}
-and~\ref{tab:chain60} ($S_0=100$). *Marked at front expiry $T_1$ ($\tau = 30/365$) at
-$\sigma_{\rm mark} = 33.53\%$ (the rounded ATM forward-volatility benchmark).}
+\end{tabular}}
+\caption{Cross-expiry relative-value structures priced from the 25~Nov~2026 15:30~ET SPY
+archive (Tables~\ref{tab:real-spy-2026-12-31} and~\ref{tab:real-spy-2027-01-29}, plus full
+archived strike $739C$; SIP midpoint $\$715.685$). *Marked at front expiry $T_1$
+($\tau = 29/365$, zero carry) conditional on the same-strike forward call volatility
+$\sigma_{\rm mark} = 20.4115\%$ holding at $T_1$.}
 \label{tab:rv-summary}
 \end{table}
 
@@ -55,9 +59,8 @@ Notice two structural consequences of \eqref{eq:calendar-pnl}:
   \item \textbf{Breakevens} are the numerical roots of $\Pi_{\rm Cal}(S_{T_1}; \sigma_{\rm mark}) = 0$.
   There are two breakevens only when the surviving ATM call exceeds the entry debit
   ($C^{\rm BS}(K, K, \tau, \sigma_{\rm mark}) > D$); they widen when $\sigma_{\rm mark}$
-  rises and tighten as it falls. For our $\$1.46$ debit and 30-day remaining tenor, the
-  surviving ATM call equals $\$1.46$ at $\sigma_{\rm mark} \approx 12.766\%$ (one single
-  breakeven at $S_{T_1} = 100$); below $12.766\%$ there are no breakevens at all, so a
+  rises and tighten as it falls. Below the critical volatility where
+  $C^{\rm BS}(K, K, \tau, \sigma_{\rm mark}) = D$, there are no breakevens at all, so a
   sufficiently severe IV crush turns every horizon outcome into a loss.
 \end{itemize}
 
@@ -73,18 +76,21 @@ expected PnL is
 Empirically, deploy calendars when you expect spot to pin near $K$ (move within roughly
 $\pm 3$--$5\%$) and front-month realized volatility to come in below front implied
 volatility, or when front IV sits in backwardation above back IV (provided the back month
-will not suffer an even larger post-event IV crush). Execute by selling 7--30 DTE and
-buying 30--60 DTE at the ATM or slightly OTM strike via an MLEG calendar limit order, and
+will not suffer an even larger post-event IV crush). Execute by selling 7--30~DTE and
+buying 30--60~DTE at the ATM or slightly OTM strike via an MLEG calendar limit order, and
 close or roll before the front leg enters final-day pin risk.
 
 \cue{Vol-aware note} A calendar is \emph{short front vega, long back vega}, yielding
 positive net parallel vega ($\nu_{\rm pt} > 0$). However, remember our warning in
 Chapter~\ref{ch:greeks}: front IV moves faster than back IV. A calendar placed ahead of
 earnings can \emph{lose} on post-earnings IV crush if back-month IV drops below the
-implied forward benchmark $\sigma_{\rm fwd}$. Use $\sigma_{\rm fwd}$ from
-\eqref{eq:fwd-var} as one natural conditional stress mark alongside a constant-IV mark
-(such as today's 38\% back IV), rather than treating any single $\sigma_{\rm mark}$ as a
-compulsory forecast across all spots; an unconditional physical EV requires a joint
+implied forward benchmark $\sigma_{\rm fwd}$. In the archived SPY snapshot, backwardation
+is \emph{mild}: 36-day ATM mean IV is $22.62\%$ versus $21.84\%$ at 65~DTE (a $0.78$-point
+slope, giving ATM forward IV $20.843\%$), and at the $716$ call strike vendor IV moves
+only from $21.48\%$ to $21.01\%$, giving a same-strike 29-day forward call IV of
+$20.4115\%$. Use that forward benchmark as one natural conditional mark alongside a
+constant-IV stress test (such as today's $21.01\%$ back-call IV) rather than treating any
+single $\sigma_{\rm mark}$ as guaranteed; an unconditional physical EV requires a joint
 forecast of $(S_{T_1}, \sigma_{\rm mark})$.
 
 \cue{Chain checklist} Compute implied forward volatility $\sigma_{\rm fwd}$ between $T_1$
@@ -94,23 +100,35 @@ or between $T_1$ and $T_2$ (inflates back IV and helps the long leg); verify ex-
 dates (short front ITM calls can be assigned early, leaving you short stock against the
 back call).
 
-\cue{Worked example} Sell the 30-day 100 call from Table~\ref{tab:chain30}
-($C_b = 4.74$, 42.00\% model IV, executing at 41.47\% bid IV) and buy the 60-day 100 call
-from Table~\ref{tab:chain60} ($C_a = 6.20$, 38.00\% model IV, executing at 38.37\% ask
-IV). Executable net debit is $D = 6.20 - 4.74 = \$1.46$ ($\$146$
-per package; mid $\$1.34$, two-leg spread drag $\$12.00$ or $8.22\%$ of debit). Maximum
-loss is $-\$146$. Entry Greeks are $\Delta = +0.7$ sh, $\Gamma = -0.73$ sh/\$,
-$\Theta_{\rm day} = +\$2.88$/day, and $\nu_{\rm pt} = +\$4.71$/pt.
-Now mark the surviving 30-day call at $T_1$ using the rounded forward-volatility
-benchmark $\sigma_{\rm mark} = 0.3353$ from \eqref{eq:fwd-var}: at $S_{T_1} = 100$,
-$C^{\rm BS}(100, 100, 30/365, 0.3353) = \$3.8335$, yielding peak profit
-$+\$237.35$ and breakevens at $\$93.99$ and $\$106.78$ (using the unrounded forward IV
-$0.335261\dots$ shifts the peak by five cents to $+\$237.30$ with the same rounded roots).
-If back-month IV instead holds steady at $38.00\%$, peak profit expands to $+\$288.40$ and
-breakevens widen to $\$92.51$ and $\$108.64$.
+\cue{Worked example} From Tables~\ref{tab:real-spy-2026-12-31}
+and~\ref{tab:real-spy-2027-01-29} (25~Nov~2026 15:30~ET, SIP midpoint $\$715.685$), sell
+one 36-day 716 call (\texttt{SPY261231C00716000}, bid $\$20.39$, ask $\$20.49$, mid
+$\$20.440$, $\Delta = 0.5333$, vendor IV $21.48\%$, zero-carry bid IV $22.91\%$, spread
+$0.49\%$, size $45 \times 80$, quote age $1.34$\,s) and buy one 65-day 716 call
+(\texttt{SPY270129C00716000}, ask $\$27.76$, bid $\$27.58$, mid $\$27.670$,
+$\Delta = 0.5476$, vendor IV $21.01\%$, zero-carry ask IV $23.17\%$, spread $0.65\%$, size
+$44 \times 78$, quote age $0.54$\,s). Note two practical realities of the real archive:
+the mandated 36/65~DTE tenors exceed the preferred 7--30 / 30--60~DTE bands, and SPY's
+backwardation is mild ($0.78$ ATM points, $0.47$ call points) rather than a steep event
+inversion---in fact, under zero-carry inversion on the executable sides (retaining bid/ask
+width), the back call ask IV ($23.17\%$) sits $0.26$ points above the front call bid IV
+($22.91\%$).
+Executable net debit is $D = 27.76 - 20.39 = \$7.37$ ($\$737.00$ per package; mid $\$7.23$
+or $\$723.00$, two-leg spread drag $\$14.00$). Maximum loss is $-\$737.00$ (with the
+high-spot asymptote likewise converging to $-\$737.00$ at zero carry). Entry Greeks are
+$\Delta = +1.43$ sh, $\Gamma = -0.20$ sh/\$, $\Theta_{\rm day} = +\$7.21$/day,
+$\nu_{\rm pt} = +\$30.26$/pt, and $\rho = +\$29.23$/pt. Marking the surviving 29-day 716
+call at $T_1$ ($\tau = 29/365$, zero carry) conditional on the same-strike forward call IV
+$\sigma_{\rm mark} = 20.4115\%$ yields conditional peak profit $+\$906.20$ at
+$S_{T_1} = 716$ and conditional breakevens at $\$693.56$ and $\$740.03$. Under a calm
+36-day pinning scenario ($\mu = 0.000000$, $s = 0.046175$, mean spot $F = \$716.4484$)
+with residual IV holding at $20.4115\%$, the short 36-day call has expected terminal value
+$\$13.4180$/share (leg EV $+\$697.20$) and the surviving back call has expected 29-day
+mark $\$21.2993$/share (leg EV $-\$646.07$), leaving a modest conditional expected profit
+of $\E[\Pi_{\rm Cal}] = +\$51.13$ before fees and closing spread.
 
-\paychart{Spot at front expiry $S_{T_1}$ (USD) --- 100 call calendar ($D=1.46, \sigma_{\rm mark}=33.53\%$)}{%
-  (70,-145.98)(75,-145.67)(80,-143.05)(85,-129.43)(90,-82.98)(92,-47.81)(93.9914,0)(96,63.02)(98,141.86)(100,237.35)(102,149.36)(104,77.08)(106.7844,0)(110,-60.70)(115,-112.50)(120,-134.27)(125,-142.31)(130,-144.95)(135,-145.72)}
+\paychart[xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}]{SPY horizon spot (USD)}{%
+  (608.000000,-734.49)(611.375000,-733.53)(614.750000,-732.24)(618.125000,-730.54)(621.500000,-728.31)(624.875000,-725.41)(628.250000,-721.69)(631.625000,-716.95)(635.000000,-710.98)(638.375000,-703.50)(641.750000,-694.22)(645.125000,-682.82)(648.500000,-668.92)(651.875000,-652.10)(655.250000,-631.92)(658.625000,-607.90)(662.000000,-579.52)(665.375000,-546.24)(668.750000,-507.50)(672.125000,-462.71)(675.500000,-411.29)(678.875000,-352.67)(682.250000,-286.26)(685.625000,-211.52)(689.000000,-127.92)(692.375000,-34.99)(693.561897,0.00)(695.750000,67.73)(699.125000,180.60)(702.500000,303.96)(705.875000,438.05)(709.250000,583.06)(712.625000,739.10)(716.000000,906.20)(719.375000,746.82)(722.750000,598.35)(726.125000,460.60)(729.500000,333.32)(732.875000,216.21)(736.250000,108.91)(739.625000,11.01)(740.025319,-0.00)(743.000000,-77.94)(746.375000,-158.41)(749.750000,-230.90)(753.125000,-295.92)(756.500000,-353.99)(759.875000,-405.63)(763.250000,-451.37)(766.625000,-491.69)(770.000000,-527.10)(773.375000,-558.05)(776.750000,-585.00)(780.125000,-608.36)(783.500000,-628.53)(786.875000,-645.87)(790.250000,-660.72)(793.625000,-673.38)(797.000000,-684.13)(800.375000,-693.22)(803.750000,-700.87)(807.125000,-707.30)(810.500000,-712.67)(813.875000,-717.13)(817.250000,-720.84)(820.625000,-723.90)(824.000000,-726.41)}
 
 \section{Call diagonal spread (poor man's covered call)}
 \cue{Position} Sell one near-term OTM call at $K_1 > S_0$ expiring at $T_1$ ($n_1 = -1$)
@@ -136,42 +154,75 @@ strike width ($D < K_1 - K_2$)} whenever possible. Doing so guarantees that a su
 upside breakout remains profitable rather than turning into a surprise upside loss!
 
 \cue{Suitability (general, theory, empirical, and execution)}
-A call diagonal blends a bullish directional stance with positive theta and positive vega,
-requiring far less capital than a 100-share covered call while capping downside loss at
-the net debit. Expected profit at $T_1$ is
+A call diagonal seeks to blend a bullish directional stance with positive vega and
+favorable time decay while requiring far less capital than a 100-share covered call and
+capping downside loss at the net debit. However, as the real SPY numbers below illustrate,
+when steep equity skew and an ATM back leg are paired with a lower-IV OTM front call, net
+entry theta can turn flat or even slightly negative, and expected profit can fail a
+standard edge reserve. Expected profit at $T_1$ is
 \[
   \E[\Pi_{\rm Diag}] = 100\,\E\Big[C^{\rm BS}(S_{T_1}, K_2, \tau, \sigma_{\rm mark})\Big]
   - 100\,V_c^{(T_1)}(K_1) - 100 D.
 \]
 Empirically, deploy diagonals when mildly bullish (expecting spot to drift toward $K_1$
 over $T_1$) and front-month IV is elevated relative to back-month IV. Execute by buying a
-60--90 DTE ATM or 0.65--0.80 delta ITM call and selling a 20--35 DTE OTM call ($\Delta
-\approx 0.25$--$0.40$) via an MLEG diagonal limit order, verifying $D < K_1 - K_2$.
+60--90~DTE ATM or 0.65--0.80 delta ITM call and selling a 20--35~DTE OTM call ($\Delta
+\approx 0.25$--$0.40$) via an MLEG diagonal limit order, verifying $D < K_1 - K_2$ and
+positive executable EV after an edge reserve.
 
 \cue{Vol-aware note} Like a calendar, a diagonal is long back vega and short front vega,
 benefiting from backwardation normalizing or back-month IV rising. Because the back strike
-$K_2$ sits lower than $K_1$, downside equity skew also means you buy a higher-strike-skew
-point on the back curve while selling a lower-strike-skew point on the front curve---check
-both legs' executable IVs explicitly.
+$K_2$ sits lower than $K_1$, downside equity skew works \emph{against} the IV comparison:
+you buy a higher-skew point on the back curve while selling a lower-skew point on the
+front curve. In the archived SPY chain, SPY's mild term backwardation ($0.78$ ATM points)
+is completely overwhelmed by skew across strikes: the long 65-day 716 call trades at
+$21.01\%$ vendor IV while the short 36-day 739 call trades at $18.53\%$---so the diagonal
+buys $2.48$ volatility points \emph{higher} IV than it sells. Always check both legs'
+executable IVs and net Greeks explicitly.
 
 \cue{Chain checklist} Check the structural safety inequality $D < K_1 - K_2$ at executable
 prices; compute $\sigma_{\rm fwd}$ on the back strike; check bid/ask spreads on both
-expiries; check ex-dividend dates before $T_1$ (short 105 call assignment risk); and
-verify MLEG diagonal order support.
+expiries; check net entry theta and back-leg delta against your stock-replacement target;
+check ex-dividend dates before $T_1$ (short 739 call assignment risk); and verify MLEG
+diagonal order support.
 
-\cue{Worked example} Sell the 30-day 105 call from Table~\ref{tab:chain30}
-($C_b = 2.61$, 40.50\% model IV, executing at 40.06\% bid IV) and buy the 60-day 100 call
-from Table~\ref{tab:chain60} ($C_a = 6.20$, 38.00\% model IV, executing at 38.37\% ask
-IV). Executable net debit is $D = 6.20 - 2.61 = \$3.59$ ($\$359$;
-mid $\$3.48$, spread drag $\$11.00$). Crucially, $D = 3.59 < K_1 - K_2 = 5.00$, so an
-upside blowout asymptotes to a guaranteed profit of $100(5.00 - 3.59) = +\$141.00$!
-Maximum loss on a crash is $-\$359$. Entry Greeks are $\Delta = +17.2$ sh,
-$\Gamma = -0.64$ sh/\$, $\Theta_{\rm day} = +\$2.12$/day, and $\nu_{\rm pt} = +\$5.42$/pt.
-Marking the surviving 30-day 100 call at $T_1$ at $\sigma_{\rm mark} = 0.3353$ yields
-peak profit $+\$333.43$ at $S_{T_1} = 105$ and a single downside breakeven at $\$99.52$
-(the unrounded forward IV $0.335261\dots$ gives peak $+\$333.39$ and the same $\$99.52$
-root). At constant 38.00\% IV, peak profit rises to $+\$380.13$ and breakeven improves to
-$\$98.47$.
+\cue{Worked example} Using SPY from the 25~Nov~2026 15:30~ET archive, sell one 36-day 739
+call (\texttt{SPY261231C00739000}, drawn from the full archived 2026-12-31 chain beyond
+the condensed rows of Table~\ref{tab:real-spy-2026-12-31}; bid $\$8.50$, ask $\$8.58$, mid
+$\$8.540$, $\Delta = 0.3240$, vendor IV $18.53\%$, spread $0.94\%$, size $54 \times 246$,
+quote age $1.32$\,s) and buy one 65-day 716 call from Table~\ref{tab:real-spy-2027-01-29}
+(\texttt{SPY270129C00716000}, ask $\$27.76$, bid $\$27.58$, mid $\$27.670$,
+$\Delta = 0.5476$, vendor IV $21.01\%$, spread $0.65\%$, size $44 \times 78$, quote age
+$0.54$\,s). Executable net debit is $D = 27.76 - 8.50 = \$19.26$ ($\$1{,}926.00$; mid
+$\$19.13$ or $\$1{,}913.00$, spread drag $\$13.00$). The structural safety rule holds:
+$D = \$19.26 < K_1 - K_2 = 739 - 716 = \$23.00$, so a runaway rally asymptotes to a
+guaranteed profit of $100(23.00 - 19.26) = +\$374.00$. Maximum loss on a deep sell-off is
+$-\$1{,}926.00$.
 
-\paychart{Spot at front expiry $S_{T_1}$ (USD) --- 100/105 call diagonal ($D=3.59, \sigma_{\rm mark}=33.53\%$)}{%
-  (70,-358.98)(75,-358.67)(80,-356.05)(85,-342.43)(90,-295.98)(95,-183.31)(97.5,-92.40)(99.5219,0)(101.5,106.84)(103,198.33)(105,333.43)(107.5,271.12)(110,226.30)(115,174.50)(120,152.73)(125,144.69)(130,142.05)(135,141.28)}
+Yet real-market quotes immediately surface three important warnings that a flat synthetic
+chain can hide:
+\begin{enumerate}
+  \item \textbf{Slightly negative entry theta:} entry Greeks under archived vendor values
+  are $\Delta = +22.36$ sh, $\Gamma = -0.24$ sh/\$, $\Theta_{\rm day} = -\$0.18$/day,
+  $\nu_{\rm pt} = +\$38.82$/pt, and $\rho = +\$42.83$/pt. Because the long 716 call sits
+  ATM at higher IV ($21.01\%$) while the short 739 call sits OTM at lower IV ($18.53\%$),
+  entry theta is slightly negative rather than positive.
+  \item \textbf{Razor-thin conditional expected P/L:} marking the surviving 29-day 716
+  call at $T_1$ ($\tau = 29/365$, zero carry) conditional on $\sigma_{\rm mark} = 20.4115\%$
+  yields conditional peak profit $+\$1{,}139.45$ at $S_{T_1} = 739$ and a single downside
+  breakeven at $\$721.27$. Under a mildly bullish 36-day scenario ($\mu = 0.024864$,
+  $s = 0.056831$, mean spot $F = \$734.8884$), the short 739 call carries expected horizon
+  value $\$14.7307$/share (leg EV $-\$623.07$) and the surviving 716 call marks to an
+  expected $\$34.0443$/share (leg EV $+\$628.43$), leaving net conditional expected P/L of
+  \emph{only} $\E[\Pi_{\rm Diag}] = +\$5.36$---smaller than the $\$13.00$ entry spread drag
+  and well below a $\$0.25$/share ($\$25$) reserve.
+  \item \textbf{Tenor and delta screens:} the 36-day front leg sits slightly above a
+  20--35~DTE screen, and the 65-day 716 back call ($\Delta = 0.5476$) sits below a typical
+  0.65--0.80 delta ITM stock-replacement target.
+\end{enumerate}
+At these archived quotes, passing on the diagonal---or moving the long leg deeper in the
+money while checking whether skew-adjusted EV clears the reserve---is the disciplined desk
+decision.
+
+\paychart[xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}]{SPY horizon spot (USD)}{%
+  (608.000000,-1923.49)(611.375000,-1922.53)(614.750000,-1921.24)(618.125000,-1919.54)(621.500000,-1917.31)(624.875000,-1914.41)(628.250000,-1910.69)(631.625000,-1905.95)(635.000000,-1899.98)(638.375000,-1892.50)(641.750000,-1883.22)(645.125000,-1871.82)(648.500000,-1857.92)(651.875000,-1841.10)(655.250000,-1820.92)(658.625000,-1796.90)(662.000000,-1768.52)(665.375000,-1735.24)(668.750000,-1696.50)(672.125000,-1651.71)(675.500000,-1600.29)(678.875000,-1541.67)(682.250000,-1475.26)(685.625000,-1400.52)(689.000000,-1316.92)(692.375000,-1223.99)(695.750000,-1121.27)(699.125000,-1008.40)(702.500000,-885.04)(705.875000,-750.95)(709.250000,-605.94)(712.625000,-449.90)(716.000000,-282.80)(719.375000,-104.68)(721.267803,-0.00)(722.750000,84.35)(726.125000,284.10)(729.500000,494.32)(732.875000,714.71)(736.250000,944.91)(739.000000,1139.45)(739.625000,1122.01)(743.000000,1033.06)(746.375000,952.59)(749.750000,880.10)(753.125000,815.08)(756.500000,757.01)(759.875000,705.37)(763.250000,659.63)(766.625000,619.31)(770.000000,583.90)(773.375000,552.95)(776.750000,526.00)(780.125000,502.64)(783.500000,482.47)(786.875000,465.13)(790.250000,450.28)(793.625000,437.62)(797.000000,426.87)(800.375000,417.78)(803.750000,410.13)(807.125000,403.70)(810.500000,398.33)(813.875000,393.87)(817.250000,390.16)(820.625000,387.10)(824.000000,384.59)}

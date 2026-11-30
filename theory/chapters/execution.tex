@@ -19,10 +19,20 @@ For a single-leg or multi-leg entry, follow a disciplined \emph{midpoint-walk pr
   \item \textbf{Record arrival benchmarks:} snapshot the underlying quote, every leg's
   bid/ask and size, the arithmetic package midpoint $m_0$, the natural price $e_0$, and
   your hard walk-away reservation price $p_{\rm res}$.
-  \item \textbf{Start at or inside midpoint:} place your initial limit at $m_0$ (or
-  slightly more favorable on wide, balanced books, such as one tick inside mid; when
-  microprice $m_\mu$ leans strongly against you, starting right at $m_0$ saves wasted
-  repricings).
+  \item \textbf{Start at or inside midpoint:} place your initial limit at $m_0$ (rounded to
+  the nearest valid price increment; when microprice $m_\mu$ leans strongly against you,
+  starting right at $m_0$ avoids wasted repricings). On the 25 Nov 2026 15:30 ET archived
+  OPRA snapshot (Chapter~\ref{ch:chain}), top-of-book size imbalance shows up immediately:
+  \texttt{SPY261231C00716000} quotes $\$20.39 \times \$20.49$ with size $45 \times 80$
+  (mid $\$20.440$, spread 0.49\%, microprice $\$20.4260$ leaning toward the thinner bid),
+  whereas \texttt{SPY261231C00787000} quotes $\$0.36 \times \$0.38$ on a balanced
+  $276 \times 276$ book (mid $\$0.370$, microprice $\$0.3700$, but 5.41\% relative spread).
+  On SOFI (Table~\ref{tab:real-sofi-2026-12-24}), bid-heavy quotes pull microprice above
+  mid: \texttt{SOFI261224C00013000} quotes $\$0.94 \times \$0.97$ with size $147 \times 25$
+  (mid $\$0.955$, spread 3.14\%, microprice $\$0.9656$), and \texttt{SOFI261224C00014000}
+  quotes $\$0.49 \times \$0.51$ with size $81 \times 30$ (mid $\$0.500$, spread 4.00\%,
+  microprice $\$0.5046$). A buyer facing a microprice close to the ask should expect less
+  midpoint fill probability than a trader facing a balanced book.
   \item \textbf{Wait a fixed cadence:} give market makers 15--45 seconds to evaluate
   price-improvement auctions or match your resting limit against their internal inventory.
   \item \textbf{Step incrementally toward natural:} if unfilled and the underlying has not
@@ -34,13 +44,34 @@ For a single-leg or multi-leg entry, follow a disciplined \emph{midpoint-walk pr
   chase a stale reservation price.
 \end{enumerate}
 
-Consider our 30-day 100/110 bull call spread ($m_0 = \$3.52$, natural $e_0 = \$3.64$).
-Starting a buy limit order at $\$3.52$, stepping up to $\$3.55$, and then raising the
-limit to $\$3.57$ to fill at $\$3.57$ saves $\$0.07$ per share ($\$7$ per spread,
-capturing $58.33\%$ of the $\$12$ natural-to-mid spread drag, or $1.92\%$ of the $\$3.64$
-natural price). Assuming the same fill improvement across fifty five-lot trades per year
-(250 spreads), that execution discipline alone adds $\$1{,}750$ directly to realized equity
-without taking a penny of extra risk.
+\cue{Hypothetical limit walk on the archived SPY bull put spread}
+Consider the SPY 36-day 715/679 bull put spread from the full retained 2026-12-31 chain in
+\texttt{theory/\allowbreak data/\allowbreak snapshot\_spy.csv} (expiry context in Table~\ref{tab:real-spy-2026-12-31},
+strategy summary in Table~\ref{tab:mixed-summary}: sell 1 \texttt{SPY261231P00715000} at bid
+$\$19.62$, buy 1 \texttt{SPY261231P00679000} at ask $\$9.92$). The arrival credit midpoint is $m_0 = \$9.815$ per share ($\$981.50$ per
+spread) and the natural executable credit is $e_0 = \$9.70$ per share ($\$970.00$ per
+spread, leaving $\$11.50$ of spread drag). Under the ledger's bull-put scenario after a
+$\$0.25$/share forecast-error reserve, the reservation credit is $p_{\rm res} = \$6.0209$
+per share, so the hard walk floor is $\max(e_0, p_{\rm res}) = \$9.70$. Because standard
+complex net-price limits route in penny increments rather than half-cents, a patient
+credit-walk sequence at 30-second intervals starts just above the $\$9.815$ midpoint and
+steps one cent at a time:
+\[
+  \$9.82 \longrightarrow \$9.81 \longrightarrow \$9.80 \longrightarrow \$9.79,
+\]
+never conceding below the $\$9.70$ walk floor. Two honest operational caveats apply to this
+archived snapshot and must never be glossed over:
+\begin{enumerate}
+  \item \textbf{Zero-lot sizing gate on a $\$50{,}000$ account:} this spread carries a
+  defined maximum loss of $\$2{,}630.00$ per contract. Under a 3\% max-loss cap
+  ($\$1{,}500$ on $\$50{,}000$), affordable size is $\lfloor 1{,}500 / 2{,}630 \rfloor = 0$
+  spreads---never round up to one lot. Accordingly, this walk is strictly a hypothetical
+  pricing illustration (as it would apply to a larger account whose risk budget admits at
+  least one spread).
+  \item \textbf{No observed fill:} the archived 1-minute quote snapshot records top-of-book
+  NBBO quotes only; no trade or fill was observed, and resting limits do not guarantee
+  execution at any step of the sequence.
+\end{enumerate}
 
 \section{Multi-leg (MLEG) complex orders versus legging in}
 Whenever a strategy contains two or more option legs (verticals, straddles, calendars,
@@ -51,17 +82,22 @@ Complex order books provide three decisive advantages over submitting legs one b
 (\emph{legging in}):
 \begin{enumerate}
   \item \textbf{Elimination of leg risk:} an MLEG order executes either all legs
-  simultaneously at your net debit/credit limit (or better), or none at all. Legging into a
-  bull call spread by buying the 100 call first leaves you exposed to naked directional
-  movement if spot drops \$1.50 before you can sell the 110 call.
+  simultaneously at your net debit/credit limit (or better), or none at all. Legging into
+  the SPY 716/787 bull call spread (retained 36-day chain in
+  \texttt{theory/\allowbreak data/\allowbreak snapshot\_spy.csv}; expiry context in
+  Table~\ref{tab:real-spy-2026-12-31}) by buying
+  \texttt{SPY261231C00716000} ($\Delta = +53.33$) before selling
+  \texttt{SPY261231C00787000} leaves you exposed to naked directional movement if SPY drops
+  between fills; legging into the 715/679 bull put spread by selling the 715 put before
+  buying the 679 put leaves an uncovered short put open in the interim.
   \item \textbf{Improved net pricing:} market makers compete in complex auctions to trade
   the \emph{net Greeks} of a package. Because a vertical spread or iron condor has far
   smaller net delta and vega than its individual legs, market makers bear less hedging
-  inventory risk and routinely fill MLEG orders much closer to midpoint than the sum of
+  inventory risk and routinely fill MLEG orders closer to midpoint than the sum of
   individual natural quotes. Allowed complex net-price increments still depend on venue
   and product class (for example, Cboe specifies penny increments for most equity complex
   orders with product-specific exceptions \cite{complex}), so never assume you can enter
-  or execute at sub-penny increments.
+  or execute at sub-penny increments such as $\$9.815$.
   \item \textbf{Margin efficiency:} brokers recognize defined-risk spreads immediately on
   atomic MLEG fills, whereas legging in requires sufficient buying power to hold the naked
   first leg alone (and can trigger rejections on short spreads).
@@ -92,23 +128,29 @@ orders, 75--100\% on 4-leg structures with wide wings, and a comparable fraction
 Log four fields on every fill to build an empirical slippage model of your own broker and
 routing: arrival mid $m_0$, arrival natural $e_0$, actual fill price $p_{\rm fill}$, and
 quote age at submission. Using a consistent signed net-price convention (positive for net
-debit, negative for net credit; or positive for both buys and sells when $e_0$ is the
-executable side), compute the signed \emph{price-improvement capture rate} whenever
-$e_0 \neq m_0$:
+debit, negative for net credit, so $e_0 > m_0$ on both debits and credits), compute the
+signed \emph{price-improvement capture rate} whenever $e_0 \neq m_0$:
 \[
   \text{Capture} = \frac{e_0 - p_{\rm fill}}{e_0 - m_0}.
 \]
 A fill at natural scores $0\%$, a fill at arrival mid scores $100\%$, and a fill
-\emph{worse} than arrival natural scores negatively---for example, buying at $\$3.70$
-against a $\$3.64$ natural and $\$3.52$ mid scores $(3.64 - 3.70)/(3.64 - 3.52) = -50\%$,
-properly penalizing adverse slippage rather than masking it with absolute values. If your
-live capture rate averages 45\% on two-leg verticals and 20\% on four-leg condors, plug
-those exact empirical fractions---not wishful midpoint fills---into your pre-trade edge
-filter and backtester.
+\emph{worse} than arrival natural scores negatively. For example, on the archived SPY
+716/787 bull call spread (midpoint debit $m_0 = \$20.07$, natural debit $e_0 = \$20.13$,
+spread drag $\$0.06$/share), a hypothetical adverse fill at $\$20.16$---three cents worse
+than arrival natural---scores $(20.13 - 20.16)/(20.13 - 20.07) = -50\%$, properly
+penalizing slippage rather than masking it with absolute values (again, no fill is observed
+in the archived snapshot). If your live capture rate averages 45\% on two-leg verticals
+and 20\% on four-leg condors, plug those exact empirical fractions---not wishful midpoint
+fills---into your pre-trade edge filter and backtester.
 
 \section{When not to trade: hard execution kill switches}
 The cheapest bad fill is the order you refuse to send. Enforce five automated pre-trade
-blocks before any order reaches a broker API:
+blocks before any order reaches a broker API (Table~\ref{tab:no-trade}). In the Gauss
+World Trader Options Desk interface, a non-OPRA indicative feed triggers a persistent
+15-minute-delay warning and requires an extra delayed-quote acknowledgment before ticket
+submission; a strict automated production desk goes further and enforces a hard real-time
+OPRA gate.
+
 \begin{table}[ht]
 \centering
 \small
@@ -137,6 +179,19 @@ routine entries during the open and final five minutes before close. \\
 systematic pipelines.}
 \label{tab:no-trade}
 \end{table}
+
+Even within our real OPRA archive, quote-age and relative-spread gates separate names
+sharply, and quote-age ranges depend on the slice population: on SPY, the printed 17-row
+grids show 0.97--1.94 s (36-day) and 0.53--1.37 s (65-day), the retained archive CSV
+(\texttt{theory/\allowbreak data/\allowbreak snapshot\_spy.csv}) spans 0.97--4.46 s across 68 front quotes
+(maximum 4.46 s on the 752 put \texttt{SPY261231P00752000}) and 0.53--1.37 s across 42
+back quotes, and the full OPRA 1-minute sample spans 0.60--4.46 s (286 front quotes) and
+0.53--2.15 s (250 back quotes). Both full SPY slices pass a 5 s ceiling while containing
+individual quotes above 2 s---confirming that freshness must be verified leg by leg. On
+quieter SOFI, quote ages span 3.46--9.88 s (29-day) and 2.92--8.91 s (51-day)---2.92--9.88 s
+across both expiries (with \texttt{SOFI261224P00012000} at 9.88 s and
+\texttt{SOFI270115P00012000} displaying only 4 contracts on the ask)---forcing a live desk
+to refresh quotes and verify displayed depth before routing.
 
 Finally, watch for \emph{silent order-type mismatches} in broker APIs. Some retail brokers
 route multi-leg orders only during regular trading hours (09:30--16:00 ET), reject

@@ -68,7 +68,7 @@ expiration</a>
 <div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
 Chain</a>
 <a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
-PDF · 1.05 MB</a>
+PDF · 1.19 MB</a>
 </div>
 <p class="chapter-label">Chapter 4 <span> / </span> Market mechanics from the chain</p>
 <h1 id="ch:greeks">Greeks as decisions</h1>
@@ -81,22 +81,22 @@ href="bibliography.html#ref-taleb">10</a>]</span>.</p>
 <h2 id="delta-and-gamma-directional-exposure-and-curvature">Delta and gamma: directional exposure
 and curvature</h2>
 <p>Delta (<span class="math inline">\Delta</span>) measures the local sensitivity of an option’s
-value to a one-dollar change in the underlying price. In our 30-day chain (Table <a
-href="chain.html#tab:chain30">1.2</a>), the 105 call has per-share delta <span class="math
-inline">\Delta_c = 0.359</span>. Because one contract controls <span class="math inline">M =
-100</span> shares, buying one 105 call creates a share-equivalent directional exposure of <span
-class="math inline">+35.9</span> shares: a small one-dollar rally in spot adds roughly $35.90 to the
-position, and selling 36 shares of stock neutralizes that local directional risk.</p>
+value to a one-dollar change in the underlying price. In SPY’s 36-day chain (Table <a
+href="chain.html#tab:real-spy-2026-12-31">1.2</a>), the 720 call has per-share delta <span
+class="math inline">\Delta_c = 0.4997</span>. Because one contract controls <span class="math
+inline">M = 100</span> shares, buying one 720 call creates a share-equivalent directional exposure
+of <span class="math inline">+49.97</span> shares: a small one-dollar rally in SPY adds roughly
+$49.97 to the position, and selling 50 shares of SPY neutralizes that local directional risk.</p>
 <p>Under the constant-volatility Black–Scholes model, call delta is <span class="math
 inline">e^{-qT}\Phi(d_1)</span> and the risk-neutral probability of expiring in the money is <span
 class="math inline">\Phi(d_2)</span>. Because <span class="math inline">d_1</span> and <span
 class="math inline">d_2 = d_1 - \sigma\sqrt{T}</span> are close for moderate maturities and
 volatilities, traders use absolute delta as a quick strike locator: in normal-delta coordinates at
 zero carry, a 25-delta put sits at <span class="math inline">|\Phi^{-1}(0.25)| \approx 0.674</span>
-standard deviations below spot (around <span class="math inline">K \approx 92.36</span> on our
-30-day smile, roughly <span class="math inline">0.63</span> of the $12.04 ATM one-sigma move),
-whereas a one-standard-deviation locator sits closer to 16 delta. Guard against two common
-misreadings:</p>
+standard deviations below spot (around <span class="math inline">K_p \approx \$679.27</span> on
+SPY’s 36-day smile, roughly 0.72 of the $50.842 ATM one-sigma move below spot $715.685 because
+downside skew lifts put IV), whereas a one-standard-deviation locator sits closer to 16 delta. Guard
+against two common misreadings:</p>
 <ol>
 <li>
 <p><strong>Delta is not a physical probability.</strong> Even <span class="math
@@ -105,21 +105,22 @@ drift <span class="math inline">r-q</span> and volatility <span class="math inli
 imp}</span>, not your physical forecast probability.</p>
 </li>
 <li>
-<p><strong>Finishing in the money is not breaking even.</strong> The 30-day 105 call has <span
-class="math inline">\Delta = 0.359</span> (<span class="math inline">\Phi(d_2) = 0.316</span>), yet
-because you paid $2.71 at the ask, expiry P/L is zero at $107.71 and positive strictly above
-$107.71—a strictly smaller probability than finishing above $105.</p>
+<p><strong>Finishing in the money is not breaking even.</strong> SPY’s 36-day 720 call has <span
+class="math inline">\Delta = 0.4997</span>, yet because you pay $18.08 at the ask, expiry P/L is
+zero only at $738.08 and positive strictly above $738.08—a substantially smaller probability than
+merely finishing above $720.</p>
 </li>
 </ol>
 <p>Delta is not constant. Gamma (<span class="math inline">\Gamma = \partial \Delta / \partial
 S</span>) measures how many shares of delta you gain or lose for each one-dollar move in spot. Every
-long vanilla call or put has positive gamma; every short vanilla option has negative gamma. For the
-30-day 105 call, per-share gamma is <span class="math inline">0.0322</span>, or <span class="math
-inline">+3.22</span> shares per dollar for one contract. If spot rallies from $100 to $101, your
-share-equivalent exposure rises from <span class="math inline">+35.9</span> to roughly <span
-class="math inline">+39.1</span> shares; if spot falls to $99, your exposure shrinks to <span
-class="math inline">+32.7</span> shares. Positive gamma automatically makes you longer on rallies
-and less long on sell-offs, whereas negative gamma works against you in both directions.</p>
+long vanilla call or put has positive gamma; every short vanilla option has negative gamma. For
+SPY’s 36-day 720 call (Table <a href="#tab:greeks30">4.1</a>), per-contract gamma is <span
+class="math inline">+0.85</span> shares per dollar. If SPY rallies one dollar from $715.685 to
+$716.685, your share-equivalent exposure rises from <span class="math inline">+49.97</span> to
+roughly <span class="math inline">+50.82</span> shares; if SPY falls one dollar, your exposure
+shrinks to roughly <span class="math inline">+49.12</span> shares. Positive gamma automatically
+makes you longer on rallies and less long on sell-offs, whereas negative gamma works against you in
+both directions.</p>
 <h2 id="units-and-portfolio-aggregation">Units and portfolio aggregation</h2>
 <p>Greeks become dangerous when traders mix per-share quotes, per-contract dollars, annual versus
 daily theta, and decimal versus percentage-point vega. This book standardizes all position-level
@@ -135,136 +136,318 @@ day)}, \\
 \nu_{\rm pt} &amp;= M\sum_i n_i \nu_{i,{\rm pt}} &amp;&amp; \text{(dollars per +1.00\% IV point)}.
 \end{aligned}</span> Always verify your data vendor’s conventions before summing. Many analytical
 libraries return theta per year (365 times larger than daily theta) and vega per unit volatility
-(100 times larger than per-point vega). Table <a href="#tab:greeks30">4.1</a> collects the exact
-per-contract Greeks for every strike in our 30-day illustrative chain so you can verify every
-position-Greek number in Part II by simple addition.</p>
+(100 times larger than per-point vega). Table <a href="#tab:greeks30">4.1</a> collects the archived
+vendor per-contract Greeks across SPY’s 36-day strike grid so you can verify multi-leg position
+Greeks in Part II by direct addition.</p>
 <div aria-labelledby="tab:greeks30-caption" class="table-scroll" id="tab:greeks30" role="region"
 tabindex="0">
 <table>
-<caption id="tab:greeks30-caption">Table 4.1. Per-contract (<span class="math inline">M=100</span>)
-Black–Scholes Greeks for the 30-day illustrative chain (Table <a
-href="chain.html#tab:chain30">1.2</a>, <span class="math inline">r=q=0</span>). Because <span
-class="math inline">r=q=0</span>, calls and puts at the same strike share identical <span
-class="math inline">\Gamma</span>, <span class="math inline">\Theta_{\rm day}</span>, and <span
-class="math inline">\nu_{\rm pt}</span>.</caption>
+<caption id="tab:greeks30-caption">Table 4.1. Archived vendor per-contract (<span class="math
+inline">M=100</span>) Greeks for SPY 2026-12-31 (36 DTE, Table <a
+href="chain.html#tab:real-spy-2026-12-31">1.2</a>). Unlike a zero-carry textbook chain, calls and
+puts at the same strike do <em>not in general</em> share identical <span class="math
+inline">\Gamma</span>, <span class="math inline">\Theta_{\rm day}</span>, or <span class="math
+inline">\nu_{\rm pt}</span> because vendor IVs, interest carry, dividends, and American exercise can
+differ across sides (even where isolated rounded entries coincide, such as <span class="math
+inline">\Gamma = 0.32</span> at <span class="math inline">K=650</span> or <span class="math
+inline">\nu_{\rm pt} = \$89.65</span>/pt at <span class="math inline">K=720</span>).</caption>
 <thead>
 <tr>
-<th class="num" scope="col"><span class="math inline">K</span>
+<th class="num" rowspan="2" scope="col"><span class="math inline">K</span>
 </th>
-<th class="num" scope="col">Call <span class="math inline">\Delta</span> (sh)</th>
-<th class="num" scope="col">Put <span class="math inline">\Delta</span> (sh)</th>
+<th class="center" colspan="4" scope="colgroup">Call (per contract, <span class="math
+inline">M=100</span>)</th>
+<th class="center" colspan="4" scope="colgroup">Put (per contract, <span class="math
+inline">M=100</span>)</th>
+</tr>
+<tr>
+<th class="num" scope="col"><span class="math inline">\Delta</span> (sh)</th>
 <th class="num" scope="col"><span class="math inline">\Gamma</span> (sh/$)</th>
-<th class="num" scope="col"><span class="math inline">\Theta_{\rm day}</span> ($/day)</th>
+<th class="num" scope="col"><span class="math inline">\Theta_{\rm day}</span> ($/d)</th>
+<th class="num" scope="col"><span class="math inline">\nu_{\rm pt}</span> ($/pt)</th>
+<th class="num" scope="col"><span class="math inline">\Delta</span> (sh)</th>
+<th class="num" scope="col"><span class="math inline">\Gamma</span> (sh/$)</th>
+<th class="num" scope="col"><span class="math inline">\Theta_{\rm day}</span> ($/d)</th>
 <th class="num" scope="col"><span class="math inline">\nu_{\rm pt}</span> ($/pt)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td class="num">80</td>
-<td class="num">95.5</td>
-<td class="num"><span class="math inline">-4.5</span>
+<td class="num">645</td>
+<td class="num">88.56</td>
+<td class="num">0.29</td>
+<td class="num"><span class="math inline">-24.09</span>
 </td>
-<td class="num">0.69</td>
-<td class="num"><span class="math inline">-2.19</span>
+<td class="num">43.45</td>
+<td class="num"><span class="math inline">-13.62</span>
 </td>
-<td class="num">2.74</td>
+<td class="num">0.30</td>
+<td class="num"><span class="math inline">-21.22</span>
+</td>
+<td class="num">49.07</td>
 </tr>
 <tr>
-<td class="num">85</td>
-<td class="num">90.1</td>
-<td class="num"><span class="math inline">-9.9</span>
+<td class="num">650</td>
+<td class="num">87.26</td>
+<td class="num">0.32</td>
+<td class="num"><span class="math inline">-25.12</span>
 </td>
-<td class="num">1.31</td>
-<td class="num"><span class="math inline">-3.88</span>
+<td class="num">46.88</td>
+<td class="num"><span class="math inline">-14.86</span>
 </td>
-<td class="num">5.00</td>
+<td class="num">0.32</td>
+<td class="num"><span class="math inline">-21.97</span>
+</td>
+<td class="num">52.06</td>
 </tr>
 <tr>
-<td class="num">90</td>
-<td class="num">81.1</td>
-<td class="num"><span class="math inline">-18.9</span>
+<td class="num">660</td>
+<td class="num">84.29</td>
+<td class="num">0.38</td>
+<td class="num"><span class="math inline">-27.05</span>
 </td>
-<td class="num">2.10</td>
-<td class="num"><span class="math inline">-5.82</span>
+<td class="num">54.03</td>
+<td class="num"><span class="math inline">-17.75</span>
 </td>
-<td class="num">7.76</td>
+<td class="num">0.38</td>
+<td class="num"><span class="math inline">-23.52</span>
+</td>
+<td class="num">58.45</td>
 </tr>
 <tr>
-<td class="num">95</td>
-<td class="num">68.2</td>
-<td class="num"><span class="math inline">-31.8</span>
+<td class="num">670</td>
+<td class="num">79.85</td>
+<td class="num">0.45</td>
+<td class="num"><span class="math inline">-30.34</span>
 </td>
-<td class="num">2.86</td>
-<td class="num"><span class="math inline">-7.41</span>
+<td class="num">63.19</td>
+<td class="num"><span class="math inline">-21.21</span>
 </td>
-<td class="num">10.22</td>
+<td class="num">0.44</td>
+<td class="num"><span class="math inline">-24.92</span>
+</td>
+<td class="num">65.15</td>
 </tr>
 <tr>
-<td class="num">100</td>
-<td class="num">52.4</td>
-<td class="num"><span class="math inline">-47.6</span>
+<td class="num">680</td>
+<td class="num">76.35</td>
+<td class="num">0.53</td>
+<td class="num"><span class="math inline">-30.42</span>
 </td>
-<td class="num">3.31</td>
-<td class="num"><span class="math inline">-7.99</span>
+<td class="num">69.29</td>
+<td class="num"><span class="math inline">-25.33</span>
 </td>
-<td class="num">11.42</td>
+<td class="num">0.50</td>
+<td class="num"><span class="math inline">-26.06</span>
+</td>
+<td class="num">71.90</td>
 </tr>
 <tr>
-<td class="num">105</td>
-<td class="num">35.9</td>
-<td class="num"><span class="math inline">-64.1</span>
+<td class="num">690</td>
+<td class="num">71.20</td>
+<td class="num">0.62</td>
+<td class="num"><span class="math inline">-31.52</span>
 </td>
-<td class="num">3.22</td>
-<td class="num"><span class="math inline">-7.23</span>
+<td class="num">76.67</td>
+<td class="num"><span class="math inline">-30.19</span>
 </td>
-<td class="num">10.71</td>
+<td class="num">0.58</td>
+<td class="num"><span class="math inline">-26.80</span>
+</td>
+<td class="num">78.36</td>
 </tr>
 <tr>
-<td class="num">110</td>
-<td class="num">21.3</td>
-<td class="num"><span class="math inline">-78.7</span>
+<td class="num">700</td>
+<td class="num">65.12</td>
+<td class="num">0.70</td>
+<td class="num"><span class="math inline">-31.97</span>
 </td>
-<td class="num">2.60</td>
-<td class="num"><span class="math inline">-5.41</span>
+<td class="num">83.13</td>
+<td class="num"><span class="math inline">-35.87</span>
 </td>
-<td class="num">8.33</td>
+<td class="num">0.65</td>
+<td class="num"><span class="math inline">-26.96</span>
+</td>
+<td class="num">83.97</td>
 </tr>
 <tr>
-<td class="num">115</td>
-<td class="num">10.6</td>
-<td class="num"><span class="math inline">-89.4</span>
+<td class="num">710</td>
+<td class="num">58.04</td>
+<td class="num">0.78</td>
+<td class="num"><span class="math inline">-31.58</span>
 </td>
-<td class="num">1.71</td>
-<td class="num"><span class="math inline">-3.29</span>
+<td class="num">87.82</td>
+<td class="num"><span class="math inline">-42.40</span>
 </td>
-<td class="num">5.26</td>
+<td class="num">0.71</td>
+<td class="num"><span class="math inline">-26.36</span>
+</td>
+<td class="num">88.02</td>
 </tr>
 <tr>
-<td class="num">120</td>
-<td class="num">4.3</td>
-<td class="num"><span class="math inline">-95.7</span>
+<td class="num">716</td>
+<td class="num">53.33</td>
+<td class="num">0.82</td>
+<td class="num"><span class="math inline">-30.66</span>
 </td>
-<td class="num">0.89</td>
-<td class="num"><span class="math inline">-1.58</span>
+<td class="num">89.34</td>
+<td class="num"><span class="math inline">-46.72</span>
 </td>
-<td class="num">2.63</td>
+<td class="num">0.74</td>
+<td class="num"><span class="math inline">-25.54</span>
+</td>
+<td class="num">89.35</td>
+</tr>
+<tr>
+<td class="num">720</td>
+<td class="num">49.97</td>
+<td class="num">0.85</td>
+<td class="num"><span class="math inline">-29.88</span>
+</td>
+<td class="num">89.65</td>
+<td class="num"><span class="math inline">-49.75</span>
+</td>
+<td class="num">0.76</td>
+<td class="num"><span class="math inline">-24.81</span>
+</td>
+<td class="num">89.65</td>
+</tr>
+<tr>
+<td class="num">730</td>
+<td class="num">40.98</td>
+<td class="num">0.88</td>
+<td class="num"><span class="math inline">-26.99</span>
+</td>
+<td class="num">87.35</td>
+<td class="num"><span class="math inline">-57.72</span>
+</td>
+<td class="num">0.78</td>
+<td class="num"><span class="math inline">-22.24</span>
+</td>
+<td class="num">87.97</td>
+</tr>
+<tr>
+<td class="num">740</td>
+<td class="num">31.44</td>
+<td class="num">0.86</td>
+<td class="num"><span class="math inline">-22.79</span>
+</td>
+<td class="num">79.76</td>
+<td class="num"><span class="math inline">-65.93</span>
+</td>
+<td class="num">0.77</td>
+<td class="num"><span class="math inline">-18.71</span>
+</td>
+<td class="num">82.40</td>
+</tr>
+<tr>
+<td class="num">750</td>
+<td class="num">22.07</td>
+<td class="num">0.77</td>
+<td class="num"><span class="math inline">-17.62</span>
+</td>
+<td class="num">66.65</td>
+<td class="num"><span class="math inline">-73.50</span>
+</td>
+<td class="num">0.70</td>
+<td class="num"><span class="math inline">-14.93</span>
+</td>
+<td class="num">73.61</td>
+</tr>
+<tr>
+<td class="num">760</td>
+<td class="num">13.97</td>
+<td class="num">0.61</td>
+<td class="num"><span class="math inline">-12.31</span>
+</td>
+<td class="num">49.94</td>
+<td class="num"><span class="math inline">-80.37</span>
+</td>
+<td class="num">0.61</td>
+<td class="num"><span class="math inline">-10.57</span>
+</td>
+<td class="num">62.21</td>
+</tr>
+<tr>
+<td class="num">770</td>
+<td class="num">8.06</td>
+<td class="num">0.43</td>
+<td class="num"><span class="math inline">-7.86</span>
+</td>
+<td class="num">33.61</td>
+<td class="num"><span class="math inline">-84.80</span>
+</td>
+<td class="num">0.50</td>
+<td class="num"><span class="math inline">-7.93</span>
+</td>
+<td class="num">52.85</td>
+</tr>
+<tr>
+<td class="num">780</td>
+<td class="num">4.39</td>
+<td class="num">0.27</td>
+<td class="num"><span class="math inline">-4.73</span>
+</td>
+<td class="num">20.87</td>
+<td class="num"><span class="math inline">-86.67</span>
+</td>
+<td class="num">0.42</td>
+<td class="num"><span class="math inline">-7.73</span>
+</td>
+<td class="num">48.35</td>
+</tr>
+<tr>
+<td class="num">785</td>
+<td class="num">3.25</td>
+<td class="num">0.21</td>
+<td class="num"><span class="math inline">-3.68</span>
+</td>
+<td class="num">16.34</td>
+<td class="num"><span class="math inline">-87.48</span>
+</td>
+<td class="num">0.39</td>
+<td class="num"><span class="math inline">-7.57</span>
+</td>
+<td class="num">46.31</td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>Watch how quickly aggregation clarifies a multi-leg trade. For our 30-day 100/110 bull call
-spread (<span class="math inline">n_{100}=+1, n_{110}=-1</span>), subtracting the 110 row from the
-100 row in Table <a href="#tab:greeks30">4.1</a> yields <span class="math display">\Delta_{\rm pos}
-= +31.1\text{ sh}, \quad
-\Gamma_{\rm pos} = +0.71\text{ sh/\$}, \quad
-\Theta_{\rm day} = -\$2.58/\text{day}, \quad
-\nu_{\rm pt} = +\$3.09/\text{pt}.</span> At entry (<span class="math inline">S_0=100</span>), the
-bull call spread is slightly long gamma and long vega because the long 100 call sits right at the
-money while the short 110 call sits out of the money. If spot rallies to $108, however, the short
-110 call moves near the money and dominates the position: gamma and vega flip <em>negative</em>, and
-theta flips <em>positive</em>. A vertical spread that begins life wanting higher volatility finishes
-life wanting calm passage of time. Always recompute Greeks at the current spot, remaining time, and
-live surface—never rely on entry-day Greeks halfway through a trade.</p>
+<p>Notice an important reality visible in Table <a href="#tab:greeks30">4.1</a>: unlike a zero-carry
+European textbook chain, calls and puts at the same strike do <em>not in general</em> share
+identical gamma, theta, or vega (even though isolated rounded values happen to match, such as <span
+class="math inline">\Gamma = 0.32</span> at <span class="math inline">K=650</span> and <span
+class="math inline">\nu_{\rm pt} = \$89.65</span>/pt at <span class="math inline">K=720</span>). At
+<span class="math inline">K=716</span>, the call carries <span class="math inline">\Gamma =
+0.82</span> and <span class="math inline">\Theta_{\rm day} = -\$30.66</span>/day while the put
+carries <span class="math inline">\Gamma = 0.74</span> and <span class="math inline">\Theta_{\rm
+day} = -\$25.54</span>/day; at <span class="math inline">K=785</span>, the deep in-the-money
+American put carries <span class="math inline">1.86\times</span> the call’s gamma (<span class="math
+inline">0.39</span> versus <span class="math inline">0.21</span>) and <span class="math
+inline">2.83\times</span> its vega (<span class="math inline">\$46.31</span>/pt versus <span
+class="math inline">\$16.34</span>/pt)—only vega exceeds twice the call’s value—reflecting its
+higher vendor IV (23.79% versus 15.10%) and American exercise dynamics. Always read the Greeks of
+the actual contract side you intend to trade.</p>
+<p>Watch how quickly aggregation clarifies a multi-leg trade. For the 36-day SPY 690/645 OTM put
+spread hedge in Chapter <a href="convexity.html#ch:convexity">10</a> (<span class="math
+inline">n_{690P}=+1, n_{645P}=-1</span>), subtracting the 645 put columns from the 690 put columns
+in Table <a href="#tab:greeks30">4.1</a> yields <span class="math display">\Delta_{\rm pos} =
+-16.57\text{ sh}, \quad
+\Gamma_{\rm pos} = +0.28\text{ sh/\$}, \quad
+\Theta_{\rm day} = -\$5.58/\text{day}, \quad
+\nu_{\rm pt} = +\$29.29/\text{pt}.</span> The archived snapshot provides these entry Greeks at <span
+class="math inline">S_0 = \$715.685</span> only, where the spread is long gamma and long vega
+because the long 690 put sits much closer to spot than the short 645 put. As SPY moves sharply lower
+toward the short 645 strike, the short leg increasingly dominates the exposure, yet the exact sign
+flip depends on remaining time and the evolved volatility surface: as a zero-carry BSM countercheck
+at <span class="math inline">S = \$655</span> holding 36 DTE and each strike’s archived IV (26.95%
+on 690P, 32.80% on 645P) fixed, vega flips negative (<span class="math inline">-\$10.77</span>/pt)
+and theta flips positive (<span class="math inline">+\$10.57</span>/day), while net gamma remains
+slightly positive (<span class="math inline">+0.0313</span> sh/$) until spot moves closer to 645 or
+time decays further. A vertical spread that begins life wanting higher volatility can finish life
+near its short strike wanting calm passage of time, which is why you must always recompute Greeks at
+the current spot, remaining tenor, and live surface rather than projecting signs from entry-day
+rules of thumb.</p>
 <h2 id="the-gammatheta-trade-off-and-local-pnl-attribution">The gamma–theta trade-off and local PnL
 attribution</h2>
 <p>Combining the first- and second-order Taylor terms in spot, time, and implied volatility gives
@@ -288,16 +471,19 @@ tenor-specific IVs gives <span class="math display">\Theta_{\rm day} = -\frac{M 
 365}\sum_i n_i \Gamma_i \sigma_i^2,</span> where <span class="math inline">\Gamma_i</span> are
 per-share leg gammas. Because <span class="math inline">\sigma_i^2</span> stays inside the sum, a
 skewed package can carry positive net gamma and positive daily theta simultaneously—as the worked
-90P/110C bullish risk reversal in Chapter <a href="skew.html#ch:skew">8</a> does (<span class="math
-inline">\Gamma \approx +0.50</span> sh/$ and <span class="math inline">\Theta_{\rm day} \approx
-+\$0.40</span>/day, selling higher-IV downside gamma against lower-IV upside gamma). When all active
-legs share one common implied volatility <span class="math inline">\sigma_{\rm imp}</span> (such as
-a single-strike straddle), the identity simplifies to <span class="math inline">\Theta_{\rm day} =
--\tfrac{1}{2}\Gamma_{\rm pos} S^2 \sigma_{\rm imp}^2/365</span>. Substituting that common-IV
-identity into <a href="#eq:pnl-approx">(4.5)</a> for a delta-neutral position (<span class="math
-inline">\Delta_{\rm pos}=0</span>) over one calendar day (<span class="math inline">\Delta t_{\rm
-days}=1</span>) at constant IV gives <span class="math display">\Delta P_{\rm hedged} \approx
-\frac{1}{2}\,\Gamma_{\rm pos}\,S^2
+SPY 673P/750C bullish risk reversal in Chapter <a href="skew.html#ch:skew">8</a> does (<span
+class="math inline">\Gamma_{\rm pos} = +0.31</span> sh/$ and <span class="math inline">\Theta_{\rm
+day} = +\$7.68</span>/day, selling higher-IV downside put gamma at 29.12% IV against lower-IV upside
+call gamma at 17.19% IV). Similarly, steep downside skew can pull a bull put spread’s entry theta
+slightly negative even when net gamma is negative (Chapter <a
+href="mixed.html#ch:mixed">14</a>).</p>
+<p>When all active legs share one common implied volatility <span class="math inline">\sigma_{\rm
+imp}</span> (approximately true for an ATM straddle), the identity simplifies to <span class="math
+inline">\Theta_{\rm day} = -\tfrac{1}{2}\Gamma_{\rm pos} S^2 \sigma_{\rm imp}^2/365</span>.
+Substituting that common-IV identity into <a href="#eq:pnl-approx">(4.5)</a> for a delta-neutral
+position (<span class="math inline">\Delta_{\rm pos}=0</span>) over one calendar day (<span
+class="math inline">\Delta t_{\rm days}=1</span>) at constant IV gives <span class="math
+display">\Delta P_{\rm hedged} \approx \frac{1}{2}\,\Gamma_{\rm pos}\,S^2
 \left[\left(\frac{\Delta S}{S}\right)^2 - \frac{\sigma_{\rm imp}^2}{365}\right].</span> The bracket
 captures the local second-order mechanics of volatility trading <span class="cite">[<a
 href="bibliography.html#ref-sinclair">9</a>, <a href="bibliography.html#ref-taleb">10</a>]</span>.
@@ -305,13 +491,19 @@ For a long straddle (<span class="math inline">\Gamma_{\rm pos} &gt; 0</span>), 
 approximation turns positive when the realized daily move <span class="math inline">|\Delta
 S|/S</span> exceeds the daily breakeven threshold <span class="math inline">\sigma_{\rm
 imp}/\sqrt{365}</span> (or roughly <span class="math inline">\sigma_{\rm imp}/\sqrt{252} =
-\sigma_{\rm imp}/15.87</span> per trading day, the classic “rule of 16”). At 42% ATM IV, the implied
-one-day trading move is <span class="math inline">42\% / 15.87 \approx 2.65\%</span>. Check this
-directly against Table <a href="#tab:greeks30">4.1</a>: the 30-day 100 straddle has <span
-class="math inline">\Gamma_{\rm pos} = +6.61</span> and <span class="math inline">\Theta_{\rm day} =
--\$15.98/\text{day}</span>; solving <span class="math inline">\frac{1}{2}(6.61)(\Delta S)^2 =
-15.98</span> gives <span class="math inline">|\Delta S| = \$2.20</span> per calendar day (or <span
-class="math inline">\sqrt{365/252}\times 2.20 = \$2.65</span> per trading day).</p>
+\sigma_{\rm imp}/15.87</span> per trading day, the classic “rule of 16”). At SPY’s 22.62% 36-day ATM
+IV, the implied one-trading-day move is <span class="math inline">22.62\% / 15.87 \approx
+1.425\%</span>, or about $10.20 on $715.685. Check this directly against Table <a
+href="#tab:greeks30">4.1</a>: adding the 716 call and 716 put rows gives SPY’s 36-day straddle
+Greeks <span class="math inline">\Gamma_{\rm pos} = +1.560</span> sh/$ and <span class="math
+inline">\Theta_{\rm day} = -\$56.20</span>/day; solving <span class="math
+inline">\frac{1}{2}(1.560)(\Delta S)^2 = 56.20</span> yields a delta-hedged one-calendar-day
+breakeven move of <strong>$8.488</strong> (or <span class="math inline">\sqrt{365/252}\times 8.488
+\approx \$10.22</span> per trading day). At 65 DTE, SPY’s 716 straddle carries <span class="math
+inline">\Gamma_{\rm pos} = +1.200</span> and <span class="math inline">\Theta_{\rm day} =
+-\$40.37</span>/day (one-calendar-day breakeven $8.203); on SOFI 29 DTE, the 13 straddle carries
+<span class="math inline">\Gamma_{\rm pos} = +35.030</span> and <span class="math
+inline">\Theta_{\rm day} = -\$3.06</span>/day (one-calendar-day breakeven $0.418).</p>
 <p>In live markets, discrete re-hedging introduces two extra costs absent from the continuous PDE:
 crossing the stock spread each time you rebalance, and unhedged overnight gaps where spot jumps past
 the local quadratic approximation. Always record hedge fills and stock carry alongside option fills
@@ -322,16 +514,16 @@ plots in Part II depict unhedged buy-and-hold packages without dynamic stock re
 K</span>), Black–Scholes sensitivities obey clean scaling laws in remaining time <span class="math
 inline">T</span>: <span class="math display">\Gamma_{\rm ATM} \propto \frac{1}{\sqrt{T}}, \qquad
 |\Theta_{\rm ATM}| \propto \frac{1}{\sqrt{T}}, \qquad
-\nu_{\rm ATM} \propto \sqrt{T}.</span> Figure <a href="#fig:greeks-dte">4.1</a> plots exact
-per-contract ATM gamma, vega, and daily theta magnitude for a 100-strike option at <span class="math
-inline">\sigma = 40\%</span> as DTE runs from 60 days down to 1 day.</p>
+\nu_{\rm ATM} \propto \sqrt{T}.</span> Figure <a href="#fig:greeks-dte">4.1</a> plots these
+analytical scaling laws for a stylized unit-scale constant-volatility ATM option (<span class="math
+inline">S=K=100</span>, <span class="math inline">\sigma = 40\%</span>, <span class="math
+inline">r=q=0</span>) as DTE runs from 60 days down to 1 day.</p>
 <figure class="book-figure" id="fig:greeks-dte">
-<svg viewBox="0 0 420 284" width="100%" role="img"
+<svg viewBox="0 0 420 300" width="100%" role="img"
 aria-labelledby="fig:greeks-dte-title fig:greeks-dte-desc" xmlns="http://www.w3.org/2000/svg">
-<title id="fig:greeks-dte-title">ATM Greeks by time to expiration</title>
+<title id="fig:greeks-dte-title">Per-contract Greek magnitude</title>
 <desc id="fig:greeks-dte-desc">Horizontal axis: Days to expiration (DTE). Vertical axis:
-Per-contract Greek magnitude. Series: Gamma (shares/$), Vega ($/IV pt), |Daily theta|
-($/day).</desc>
+Per-contract Greek magnitude. Series: Γ (sh/$), ν (per point) ($/pt), |daily Θ| ($/day).</desc>
 <g font-family="system-ui, sans-serif" fill="#183448">
 <text x="54" y="18" text-anchor="start" font-size="14">Per-contract Greek magnitude</text>
 <path d="M54.000,33V166" stroke="#dce5e8"/>
@@ -359,7 +551,10 @@ Per-contract Greek magnitude. Series: Gamma (shares/$), Vega ($/IV pt), |Daily t
 <path d="M54,45.091H398" stroke="#dce5e8"/>
 <text x="46" y="49.0909" text-anchor="end" font-size="13">40</text>
 <text x="226" y="208" text-anchor="middle" font-size="14">Days to expiration (DTE)</text>
-<g transform="matrix(5.83050847458 0 0 -3.02272727273 48.1694915254 166)" fill="none">
+<defs><clipPath id="fig:greeks-dte-plot"><rect x="54" y="33" width="344"
+height="133"/></clipPath></defs>
+<g clip-path="url(#fig:greeks-dte-plot)"><g transform="matrix(5.83050847458 0 0 -3.02272727273
+48.1694915254 166)" fill="none">
 <polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
 vector-effect="non-scaling-stroke"
 points="1,19.05 2,13.47 5,8.52 10,6.02 15,4.92 20,4.26 30,3.47 45,2.83 60,2.45"/>
@@ -369,47 +564,51 @@ points="1,2.09 2,2.95 5,4.67 10,6.60 15,8.08 20,9.33 30,11.42 45,13.97 60,16.12"
 <polyline stroke="#54717c" stroke-width="2.5" stroke-linejoin="round"
 vector-effect="non-scaling-stroke" stroke-dasharray="5 4"
 points="1,41.76 2,29.53 5,18.67 10,13.20 15,10.77 20,9.33 30,7.61 45,6.21 60,5.37"/>
-</g>
-<path d="M54,233h18" stroke="#237f80" stroke-width="2.5"/>
-<text x="78" y="237" text-anchor="start" font-size="13">Gamma (shares/$)</text>
-<path d="M223,233h18" stroke="#975127" stroke-width="2.5"/>
-<text x="247" y="237" text-anchor="start" font-size="13">Vega ($/IV pt)</text>
-<path d="M54,263h18" stroke="#54717c" stroke-width="2.5" stroke-dasharray="5 4"/>
-<text x="78" y="267" text-anchor="start" font-size="13">|Daily theta| ($/day)</text>
+</g></g>
+<path d="M54,234h18" stroke="#237f80" stroke-width="2.5"/>
+<text x="78" y="238" text-anchor="start" font-size="13">Γ (sh/$)</text>
+<path d="M54,260h18" stroke="#975127" stroke-width="2.5"/>
+<text x="78" y="264" text-anchor="start" font-size="13">ν (per point) ($/pt)</text>
+<path d="M54,286h18" stroke="#54717c" stroke-width="2.5" stroke-dasharray="5 4"/>
+<text x="78" y="290" text-anchor="start" font-size="13">|daily Θ| ($/day)</text>
 </g></svg>
-<figcaption>Divergence of ATM gamma, vega, and daily theta magnitude (S=K=100, σ=40%, one
-contract) as expiration approaches. Short-dated ATM options concentrate gamma and theta;
-longer-dated options concentrate vega.</figcaption>
+<figcaption>Analytical Black–Scholes scaling of ATM gamma, vega, and daily theta magnitude (stylized
+zero-carry reference <span class="math inline">S=K=100, \sigma=40\%</span>, one contract) as
+expiration approaches. Short-dated ATM options concentrate gamma and theta; longer-dated options
+concentrate vega.</figcaption>
 </figure>
-<p>Three practical rules follow immediately from Figure <a href="#fig:greeks-dte">4.1</a>:</p>
+<p>Three practical rules follow immediately from Figure <a href="#fig:greeks-dte">4.1</a> and appear
+directly in our archived SPY chains:</p>
 <ol>
 <li>
-<p><strong>Vega lives in the back; gamma and theta live in the front.</strong> In a 30/60-day ATM
-calendar spread (short 30-day 100 call, long 60-day 100 call), the short front leg dominates gamma
-(<span class="math inline">\Gamma = -0.73</span> sh/$) and theta (<span class="math
-inline">\Theta_{\rm day} = +\$2.88/\text{day}</span>), while the long back leg dominates vega (<span
-class="math inline">\nu_{\rm pt} = +\$4.71/\text{pt}</span>).</p>
+<p><strong>Vega lives in the back; gamma and theta live in the front.</strong> In SPY’s 36/65-day
+716 ATM call calendar spread (short 36-day 716 call, long 65-day 716 call; Chapter <a
+href="relative.html#ch:relative">11</a>), the short front leg dominates gamma (<span class="math
+inline">\Gamma_{\rm pos} =
+-0.20</span> sh/$) and theta (<span class="math inline">\Theta_{\rm day} = +\$7.21</span>/day),
+while the long back leg dominates vega (<span class="math inline">\nu_{\rm pt} =
++\$30.26</span>/pt).</p>
 </li>
 <li>
 <p><strong>Beware parallel-vega illusions across expiries.</strong> Summing vega across two
 different maturities assumes both slices move by the same number of volatility points. As a common
 desk stress convention, traders often scale IV shocks inversely with <span class="math
 inline">\sqrt{T}</span>—giving <em>time-weighted vega</em> weighted by <span class="math
-inline">\sqrt{30/\mathrm{DTE}}</span> (a <span class="math inline">\sqrt{2} \approx 1.41</span>
-front-to-back shock ratio for 30 vs 60 DTE). Under an equal additive total-variance shock <span
-class="math inline">\Delta w</span>, differential IV changes instead scale as <span class="math
-inline">1/(T\sigma)</span>, which gives <span class="math inline">(60/30)(0.38/0.42) \approx
-1.81</span> on our illustrative slices. Always bucket vega by expiration and stress-test front and
-back shocks separately.</p>
+inline">\sqrt{30/\mathrm{DTE}}</span> (a <span class="math inline">\sqrt{65/36} \approx 1.34</span>
+front-to-back shock ratio between SPY’s 36-day and 65-day slices). Under an equal additive
+total-variance shock <span class="math inline">\Delta w</span>, differential IV changes instead
+scale as <span class="math inline">1/(T\sigma)</span>, giving <span class="math
+inline">(65/36)(0.2184/0.2262) \approx 1.74</span> on SPY’s archived slices. Always bucket vega by
+expiration and stress-test front and back shocks separately.</p>
 </li>
 <li>
 <p><strong>Gamma risk explodes near expiration.</strong> Notice the steep climb in ATM gamma and
-daily theta below 10 DTE. With the parameters in Figure <a href="#fig:greeks-dte">4.1</a> (40% IV,
-<span class="math inline">K=100</span>), a one-dollar move from $100 to $101 swings one call’s delta
-by about 7.1 shares at 7 DTE and by roughly 18.2 shares at 1 DTE—and even more on expiration
-afternoon. Holding a short ATM option into expiration day exposes the account to violent delta flips
-(pin risk), which is why Part III emphasizes closing or rolling short-premium positions well before
-expiration day.</p>
+daily theta below 10 DTE in Figure <a href="#fig:greeks-dte">4.1</a>. Under those stylized
+parameters (40% IV, <span class="math inline">K=100</span>), a one-dollar move from $100 to $101
+swings one call’s delta by about 7.1 shares at 7 DTE and by roughly 18.2 shares at 1 DTE—and even
+more on expiration afternoon. Holding a short ATM option into expiration day exposes the account to
+violent delta flips (pin risk), which is why Part III emphasizes closing or rolling short-premium
+positions well before expiration day.</p>
 </li>
 </ol>
 <p><strong class="cue">Higher-order sensitivities in brief</strong> Two cross-derivatives matter
@@ -425,7 +624,7 @@ href="surface.html"><small>Previous</small>Reading volatility across strikes and
 <a href="direction.html"><small>Next</small>Direction (mean return)</a>
 </nav>
 <div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
-pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.05 MB</a>
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.19 MB</a>
 </div>
 </article>
 </div>

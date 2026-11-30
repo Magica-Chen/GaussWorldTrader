@@ -71,7 +71,7 @@ aria-hidden="true">↗</span></a>
 <div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
 Chain</a>
 <a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
-PDF · 1.05 MB</a>
+PDF · 1.19 MB</a>
 </div>
 <p class="chapter-label">Chapter 12 <span> / </span> Strategies by axis</p>
 <h1 id="ch:regime">Regime (state changes)</h1>
@@ -86,8 +86,8 @@ predictive quantiles with a bid/ask edge filter and conditional value-at-risk (C
 sizing.</p>
 <h2 id="gp-regime-edge-filter-tail-risk-sizing">GP regime + edge filter + tail-risk sizing</h2>
 <p><strong class="cue">Position (dynamic rule)</strong> At decision time <span class="math
-inline">t</span>, choose a target horizon <span class="math inline">T</span> (weekly 5–10 DTE or
-monthly 20–45 DTE), infer the predictive log-return distribution <span class="math display">X_{t,T}
+inline">t</span>, choose a target horizon <span class="math inline">T</span> (weekly 5–10 DTE or
+monthly 20–45 DTE), infer the predictive log-return distribution <span class="math display">X_{t,T}
 = \log(S_T / S_t) \sim \mathcal{N}(\mu_t, s_t^2), \qquad S_T = S_t e^{X_{t,T}},</span> from a
 Gaussian Process (or comparable probabilistic state-space model) conditioned on recent returns,
 realized volatility, and surface features, and map the predicted regime to signed stock lots <span
@@ -142,8 +142,8 @@ href="cashflows.html#eq:lognormal-V">(2.5)</a> must exceed a minimum reserve <sp
 inline">e_{\min}</span> after executable spreads and fees. For a long call, <span class="math
 inline">V_c^{\rm GP}(K) - C_a(K, T) \ge e_{\min}</span>; for a bull call spread, <span class="math
 inline">[V_c^{\rm GP}(K_1) - V_c^{\rm GP}(K_2)] - [C_a(K_1) - C_b(K_2)]
-\ge e_{\min}</span>. If no candidate passes both the regime screen and the edge filter, hold cash—no
-trade is a valid regime decision.</p>
+\ge e_{\min}</span>. If no candidate passes both the regime screen and the edge filter—or if risk
+sizing rounds down to zero affordable contracts—hold cash; no trade is a valid regime decision.</p>
 <div aria-labelledby="tab:gp-regime-map-caption" class="table-scroll" id="tab:gp-regime-map"
 role="region" tabindex="0">
 <table>
@@ -225,101 +225,139 @@ class="math inline">(q_{0.10}, q_{0.50}, q_{0.90})</span> pass spread and OI scr
 executable <span class="math inline">\mathbb{E}[\Pi] \ge 100 e_{\min}</span>, and compute stressed
 <span class="math inline">\mathrm{CVaR}_{0.95}</span> under both the base GP <span class="math
 inline">s_t</span> and a <span class="math inline">1.5\times</span> volatility shock.</p>
-<p><strong class="cue">Worked example</strong> Suppose at <span class="math inline">S_0 = 100</span>
-our GP model outputs a 30-day predictive distribution with <span class="math inline">\mu_t =
-0.04</span> and <span class="math inline">s_t = 0.09</span> (annualized forecast vol <span
-class="math inline">\approx
-31.4\%</span>, well below the chain’s 42.0% ATM IV). Compute the regime indicators: <span
-class="math display">\begin{aligned}
-p_{\uparrow} &amp;= \Phi(0.04 / 0.09) = \Phi(0.4444) = 0.6716, \\
-q_{0.10} &amp;= 100 e^{0.04 - 1.2816(0.09)} = 92.74, \qquad
-q_{0.50} = 100 e^{0.04} = 104.08, \\
-q_{0.90} &amp;= 100 e^{0.04 + 1.2816(0.09)} = 116.81,
-\end{aligned}</span> with log-width <span class="math inline">W = \log(116.81 / 92.74) =
-0.2307</span>, strictly smaller than the chain’s implied width <span class="math inline">W_{\rm imp}
-= 2.563(0.42)\sqrt{30/365} = 0.3086</span>. Because <span class="math inline">p_{\uparrow} =
-0.672 &gt; 0.60</span> and the forecast distribution is narrow relative to implied dispersion, we
-evaluate the 30-day 100/110 bull call spread from Table <a href="chain.html#tab:chain30">1.2</a> to
-cap debit outlay and maximum loss: buy the 100 call (<span class="math inline">C_a = 4.86</span>)
-and sell the 110 call (<span class="math inline">C_b = 1.22</span>) for executable debit <span
-class="math inline">D = \$3.64</span> (<span class="math inline">\$364</span>; mid <span class="math
-inline">\$3.52</span>, spread drag <span class="math inline">\$12.00</span>).</p>
-<p>Now run the bid/ask edge filter via <a href="cashflows.html#eq:lognormal-V">(2.5)</a>: <span
-class="math inline">F = 104.5035</span>, <span class="math inline">V_c^{\rm GP}(100) =
-6.3525</span>, and <span class="math inline">V_c^{\rm GP}(110) = 1.7087</span>. Notice the
-leg-by-leg trade-off under this strongly bullish forecast: the long 100 call carries standalone EV
-<span class="math inline">100(6.3525 - 4.86) = +\$149.25</span>, while selling the 110 call at <span
-class="math inline">\$1.22</span> gives up <span class="math inline">100(1.22 - 1.7087) =
--\$48.87</span> of right-tail EV. Capping upside does <em>not</em> earn extra expected profit
-here—instead, it trims debit and worst-case loss by 25% (from <span class="math inline">\$486</span>
-to <span class="math inline">\$364</span>) and cuts net vega by more than 70% (from <span
-class="math inline">+\$11.42</span>/pt to <span class="math inline">+\$3.09</span>/pt), leaving net
-expected profit <span class="math display">\mathbb{E}[\Pi] = 100(6.3525 - 1.7087 - 3.64) =
-+\$100.37\text{ per spread}</span> (an edge of <span class="math inline">\$1.00</span> per share,
-passing an error reserve of <span class="math inline">e_{\min} = \$0.25</span>/share). Maximum
-profit is <span class="math inline">+\$636</span> above <span class="math inline">110</span>,
-maximum loss is <span class="math inline">-\$364</span> below <span class="math inline">100</span>,
-and executable breakeven is <span class="math inline">\$103.64</span> (win probability <span
-class="math inline">\mathbb{P}(S_T &gt; 103.64) = 51.9\%</span>). Entry Greeks are <span class="math
-inline">\Delta = +31.1</span> sh, <span class="math inline">\Gamma = +0.71</span> sh/$, <span
-class="math inline">\Theta_{\rm day} = -\$2.58</span>/day, and <span class="math inline">\nu_{\rm
-pt} = +\$3.09</span>/pt. Finally, apply CVaR sizing: because <span class="math
-inline">\mathbb{P}(S_T \le 100) = 1 - p_{\uparrow} = 32.8\% &gt; 5\%</span>, the entire worst 5%
-tail realizes maximum loss, so <span class="math inline">\mathrm{VaR}_{0.95} = \mathrm{CVaR}_{0.95}
-= -\$364.00</span>. On a <span class="math inline">\$50{,}000</span> account with a 2% tail budget
-(<span class="math inline">L_{\max} = \$1{,}000</span>), equation <a
-href="#eq:cvar-constraint">(12.1)</a> sizes the trade to <span class="math inline">\lfloor 1{,}000 /
-364 \rfloor = 2</span> spreads (risking <span class="math inline">\$728</span>).</p>
+<p><strong class="cue">Worked example (scenario inputs on archived SPY quotes)</strong> The
+25 Nov 2026 15:30 ET archive introduced in Chapter <a href="chain.html#ch:chain">1</a> contains
+<em>no</em> fitted Gaussian Process signals or IV percentile history; the predictive parameters
+below are scenario assumptions used to walk the complete mapping, edge-filter, and sizing pipeline
+on real 36-day SPY OPRA quotes (SIP midpoint <span class="math inline">S_0 = \$715.685</span>, ATM
+mean IV <span class="math inline">22.62\%</span>, 36-day horizon ATM volatility <span class="math
+inline">\sigma_{\rm ATM}\sqrt{36/365} = 0.071039</span>).</p>
+<p>Suppose the scenario specifies a 36-day bullish, low-dispersion log-return distribution with
+<span class="math inline">\mu_t = 0.039072</span> and <span class="math inline">s_t =
+0.053279</span> (physical mean spot <span class="math inline">F = \$745.2584</span>). Its regime
+indicators are <span class="math display">\begin{aligned}
+p_{\uparrow} &amp;= 76.83\%, \\
+q_{0.10} &amp;= \$695.08, \qquad
+q_{0.50} = \$744.20, \qquad
+q_{0.90} = \$796.79.
+\end{aligned}</span> Because <span class="math inline">p_{\uparrow} = 76.83\% \ge 60\%</span> and
+the scenario log-return standard deviation <span class="math inline">s_t = 0.053279</span> is
+strictly narrower than the chain’s 36-day implied horizon volatility <span class="math
+inline">0.071039</span> (so <span class="math inline">W &lt; W_{\rm imp}</span>), Table <a
+href="#tab:gp-regime-map">12.1</a> nominates a bull call spread anchored near spot (<span
+class="math inline">K_1 = 716</span>) with the short strike nearest <span class="math
+inline">q_{0.90} = \$796.79</span>. In the full archived SPY 2026-12-31 chain, the highest listed
+strike nearest <span class="math inline">\$796.79</span> is <span class="math inline">K_2 =
+787</span> (beyond the condensed rows of Table <a href="chain.html#tab:real-spy-2026-12-31">1.2</a>,
+which stop at <span class="math inline">785</span>). Buy one 36-day 716 call
+(<code>SPY261231C00716000</code>, ask <span class="math inline">C_a = \$20.49</span>, bid <span
+class="math inline">\$20.39</span>, mid <span class="math inline">\$20.440</span>, <span class="math
+inline">\Delta = 0.5333</span>, vendor IV <span class="math inline">21.48\%</span>, spread <span
+class="math inline">0.49\%</span>, size <span class="math inline">45 \times 80</span>, quote age
+<span class="math inline">1.34</span> s) and sell one 36-day 787 call
+(<code>SPY261231C00787000</code>, bid <span class="math inline">C_b = \$0.36</span>, ask <span
+class="math inline">\$0.38</span>, mid <span class="math inline">\$0.370</span>, <span class="math
+inline">\Delta = 0.0288</span>, vendor IV <span class="math inline">15.10\%</span>, spread <span
+class="math inline">5.41\%</span>, size <span class="math inline">276 \times 276</span>, quote age
+<span class="math inline">1.60</span> s). Executable net debit is <span class="math inline">D =
+20.49 - 0.36 = \$20.13</span> (<span class="math inline">\$2{,}013.00</span>; mid <span class="math
+inline">\$20.07</span> or <span class="math inline">\$2{,}007.00</span>, spread drag <span
+class="math inline">\$6.00</span>), equal to <span class="math inline">28.35\%</span> of the <span
+class="math inline">\$71</span> strike width.</p>
+<p>Now inspect the bid/ask edge filter leg by leg via <a
+href="cashflows.html#eq:lognormal-V">(2.5)</a>: <span class="math inline">V_c^{\rm GP}(716) =
+\$34.3472</span>/share and <span class="math inline">V_c^{\rm GP}(787) = \$3.2534</span>/share. The
+long 716 call carries standalone EV <span class="math inline">+\$1{,}385.72</span>, while selling
+the far-OTM 787 call at <span class="math inline">\$0.36</span> gives up <span class="math
+inline">-\$289.34</span> of right-tail EV. Notice how the nearest quoted wing to the 90th-percentile
+target (<span class="math inline">\$796.79</span>)—at <span class="math inline">\$787</span>, its
+actual physical percentile under the stated GP distribution is <span class="math
+inline">85.30\%</span>—behaves differently from a compact synthetic spread: because the 787 call
+sits deep out of the money (<span class="math inline">\Delta = 0.0288</span>, bid <span class="math
+inline">\$0.36</span>, <span class="math inline">5.41\%</span> relative spread), selling it reduces
+debit by only <span class="math inline">\$36</span> (from <span class="math
+inline">\$2{,}049.00</span> to <span class="math inline">\$2{,}013.00</span>) and trims vega only
+modestly (from <span class="math inline">+\$89.34</span>/pt on the naked 716 call to <span
+class="math inline">+\$74.57</span>/pt), leaving net expected profit <span class="math
+display">\mathbb{E}[\Pi] = 100(34.3472 - 3.2534 - 20.13) = +\$1{,}096.38\text{ per spread}</span>
+(an executable edge of <span class="math inline">+\$10.96</span>/share, well above a <span
+class="math inline">\$0.25</span>/share reserve). Maximum profit is <span class="math
+inline">+\$5{,}087.00</span> at <span class="math inline">S_T \ge 787</span>, maximum loss is <span
+class="math inline">-\$2{,}013.00</span> at <span class="math inline">S_T \le 716</span>, and
+executable breakeven is <span class="math inline">\$736.13</span>. Entry Greeks are <span
+class="math inline">\Delta = +50.45</span> sh, <span class="math inline">\Gamma = +0.63</span> sh/$,
+<span class="math inline">\Theta_{\rm day} = -\$27.34</span>/day, <span class="math inline">\nu_{\rm
+pt} = +\$74.57</span>/pt, and <span class="math inline">\rho = +\$33.63</span>/pt.</p>
+<p>Finally, apply CVaR and Kelly sizing—where real SPY contract notional produces a decisive
+operational rejection. Because <span class="math inline">\mathbb{P}(S_T \le 716) &gt; \mathbb{P}(S_T
+\le 715.685) = 1 - p_{\uparrow} = 23.17\% &gt; 5\%</span>, the entire worst 5% tail realizes maximum
+loss, so <span class="math inline">\mathrm{VaR}_{0.95} = \mathrm{CVaR}_{0.95} =
+-\$2{,}013.00</span>. Even though unconstrained exact Kelly on this <span class="math
+inline">\$2{,}013.00</span> unit risk is <span class="math inline">38.72\%</span> (quarter Kelly
+<span class="math inline">9.68\%</span>), a <span class="math inline">\$50{,}000</span> account
+enforcing a hard 2% loss cap (<span class="math inline">L_{\max} = \$1{,}000</span>) computes <span
+class="math inline">\lfloor 1{,}000 / 2{,}013 \rfloor = \mathbf{0}</span> spreads via <a
+href="#eq:cvar-constraint">(12.1)</a>. Never round up to one contract: at SPY’s <span class="math
+inline">\$716</span> share price, a single 100-share ATM bull call spread risks more than twice the
+<span class="math inline">\$1{,}000</span> cap, so the pipeline holds cash (or narrows the spread /
+moves to a smaller-notional underlying) despite strong positive EV.</p>
 <figure class="book-figure" id="payoff-regime-1">
 <svg viewBox="0 0 420 222" width="100%" role="img"
 aria-labelledby="payoff-regime-1-title payoff-regime-1-desc" xmlns="http://www.w3.org/2000/svg">
-<title id="payoff-regime-1-title">GP-selected 100/110 bull call spread (D=3.64)</title>
-<desc id="payoff-regime-1-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit /
-loss (USD). Plotted (spot, P/L) pairs: (70, -364), (100, -364), (110, 636), (135, 636).</desc>
+<title id="payoff-regime-1-title">GP regime + edge filter + tail-risk sizing</title>
+<desc id="payoff-regime-1-desc">Horizontal axis: SPY horizon spot (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (608.000000, -2013.00), (716.000000, -2013.00),
+(736.130000, -0.00), (787.000000, 5087.00), (824.000000, 5087.00).</desc>
 <g font-family="system-ui, sans-serif" fill="#183448">
 <text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
-<path d="M54.000,33V166" stroke="#dce5e8"/>
-<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
-<path d="M106.923,33V166" stroke="#dce5e8"/>
-<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
-<path d="M159.846,33V166" stroke="#dce5e8"/>
-<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
-<path d="M212.769,33V166" stroke="#dce5e8"/>
-<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
-<path d="M265.692,33V166" stroke="#dce5e8"/>
-<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
-<path d="M318.615,33V166" stroke="#dce5e8"/>
-<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
-<path d="M371.538,33V166" stroke="#dce5e8"/>
-<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M81.074,33V166" stroke="#dce5e8"/>
+<text x="81.0741" y="186" text-anchor="middle" font-size="13">625</text>
+<path d="M120.889,33V166" stroke="#dce5e8"/>
+<text x="120.889" y="186" text-anchor="middle" font-size="13">650</text>
+<path d="M160.704,33V166" stroke="#dce5e8"/>
+<text x="160.704" y="186" text-anchor="middle" font-size="13">675</text>
+<path d="M200.519,33V166" stroke="#dce5e8"/>
+<text x="200.519" y="186" text-anchor="middle" font-size="13">700</text>
+<path d="M240.333,33V166" stroke="#dce5e8"/>
+<text x="240.333" y="186" text-anchor="middle" font-size="13">725</text>
+<path d="M280.148,33V166" stroke="#dce5e8"/>
+<text x="280.148" y="186" text-anchor="middle" font-size="13">750</text>
+<path d="M319.963,33V166" stroke="#dce5e8"/>
+<text x="319.963" y="186" text-anchor="middle" font-size="13">775</text>
+<path d="M359.778,33V166" stroke="#dce5e8"/>
+<text x="359.778" y="186" text-anchor="middle" font-size="13">800</text>
 <path d="M54,166.000H398" stroke="#dce5e8"/>
-<text x="46" y="170" text-anchor="end" font-size="13">−500</text>
+<text x="46" y="170" text-anchor="end" font-size="13">−4,000</text>
 <path d="M54,139.400H398" stroke="#dce5e8"/>
-<text x="46" y="143.4" text-anchor="end" font-size="13">−250</text>
+<text x="46" y="143.4" text-anchor="end" font-size="13">−2,000</text>
 <path d="M54,112.800H398" stroke="#dce5e8"/>
 <text x="46" y="116.8" text-anchor="end" font-size="13">0</text>
 <path d="M54,86.200H398" stroke="#dce5e8"/>
-<text x="46" y="90.2" text-anchor="end" font-size="13">250</text>
+<text x="46" y="90.2" text-anchor="end" font-size="13">2,000</text>
 <path d="M54,59.600H398" stroke="#dce5e8"/>
-<text x="46" y="63.6" text-anchor="end" font-size="13">500</text>
+<text x="46" y="63.6" text-anchor="end" font-size="13">4,000</text>
 <path d="M54,33.000H398" stroke="#dce5e8"/>
-<text x="46" y="37" text-anchor="end" font-size="13">750</text>
+<text x="46" y="37" text-anchor="end" font-size="13">6,000</text>
 <path d="M54,112.800H398" stroke="#54717c" stroke-dasharray="4 3"/>
-<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
-<g transform="matrix(5.29230769231 0 0 -0.1064 -316.461538462 112.8)" fill="none">
+<text x="226" y="208" text-anchor="middle" font-size="14">SPY horizon spot (USD)</text>
+<defs><clipPath id="payoff-regime-1-plot"><rect x="54" y="33" width="344"
+height="133"/></clipPath></defs>
+<g clip-path="url(#payoff-regime-1-plot)"><g transform="matrix(1.59259259259 0 0 -0.0133
+-914.296296296 112.8)" fill="none">
 <polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
 vector-effect="non-scaling-stroke"
-points="70,-364 100,-364 110,636 135,636"/>
-</g>
+points="608.000000,-2013.00 716.000000,-2013.00 736.130000,-0.00 787.000000,5087.00
+824.000000,5087.00"/>
+</g></g>
 </g></svg>
-<figcaption>GP-selected 100/110 bull call spread (D=3.64)</figcaption>
+<figcaption>GP regime + edge filter + tail-risk sizing</figcaption>
 </figure>
 <nav class="page-turns" aria-label="Chapter navigation"><a
 href="relative.html"><small>Previous</small>Relative value (mispricing)</a>
 <a href="microstructure.html"><small>Next</small>Microstructure (frictions)</a>
 </nav>
 <div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
-pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.05 MB</a>
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.19 MB</a>
 </div>
 </article>
 </div>

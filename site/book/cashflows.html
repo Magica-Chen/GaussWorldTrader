@@ -69,7 +69,7 @@ cashflows</a>
 <div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
 Chain</a>
 <a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
-PDF · 1.05 MB</a>
+PDF · 1.19 MB</a>
 </div>
 <p class="chapter-label">Chapter 2 <span> / </span> Market mechanics from the chain</p>
 <h1 id="ch:cash">Executable prices and forecast cashflows</h1>
@@ -102,28 +102,34 @@ id="eq:pnl">\Pi(S_T) = M \left[ h(S_T - S_0) + \sum_i n_i g_i(S_T) + B \right].\
 </p>
 <p>In an actual brokerage account, five additional ledger lines enter realized PnL: cash financing
 or margin interest, stock dividends, short-stock borrow fees, commissions and exchange fees, and the
-exit spread if you close before expiration. Our worked examples set these lines to zero so that the
-quoted premium and terminal obligations stand out cleanly. Whenever carry or borrow is material
-(such as a deep-in-the-money spread, a long-dated LEAPS, or a hard-to-borrow short stock), discount
-or compound every cashflow to a single valuation date before comparing alternatives.</p>
-<p><strong class="cue">Worked example: executable versus midpoint</strong> Consider the 30-day
-100/110 bull call spread from Table <a href="chain.html#tab:chain30">1.2</a>: buy one 100 call
-(<span class="math inline">n_1=+1, a_1=4.86</span>) and sell one 110 call (<span class="math
-inline">n_2=-1, b_2=1.22</span>). The executable option cashflow is <span class="math inline">B =
--(4.86) + 1.22 = -3.64</span>, a debit of <span class="math inline">D = \$3.64</span> per share
-($364 per package). At <span class="math inline">S_T = 107</span>, the 100 call delivers $7.00, the
-110 call expires worthless, and <span class="math inline">\Pi(107) = 100(7 - 0 - 3.64) =
-+\$336</span>. At <span class="math inline">S_T = 112</span>, the calls deliver $12 and owe $2,
-capping profit at <span class="math inline">\Pi(112) = 100(10 - 3.64) = +\$636</span>. Below <span
-class="math inline">100</span>, both calls expire worthless and loss is capped at <span class="math
-inline">-\$364</span>. The executable breakeven is <span class="math inline">100 + 3.64 =
-103.64</span>.</p>
-<p>Had you priced both legs at their midpoints ($4.80 and $1.28), the spreadsheet would have
-recorded a debit of $3.52, a maximum profit of $648, and a breakeven of $103.52. That twelve-cent
-gap ($12 per spread, or 3.4% of debit) is not a rounding nuisance: it is the exact dollar cost of
-crossing both spreads, and it compounds rapidly on four-leg structures such as iron condors (where
-crossing all four spreads in Table <a href="chain.html#tab:chain30">1.2</a> costs $24 per package
-against a $202 credit—nearly 12% of maximum profit).</p>
+exit spread if you close before expiration. Our worked examples set these unobserved lines to zero
+(and proxy stock legs at the archived SIP midpoint) so that the quoted option premium and terminal
+obligations stand out cleanly. Whenever carry or borrow is material (such as a deep-in-the-money
+spread, a long-dated LEAPS, or a hard-to-borrow short stock), discount or compound every cashflow to
+a single valuation date before comparing alternatives.</p>
+<p><strong class="cue">Worked example: executable versus midpoint</strong> Consider the 36-day SPY
+708/787 bull call spread from the archived 25 November 2026 chain (summarized in Table <a
+href="chain.html#tab:real-spy-2026-12-31">1.2</a>): buy one <code>SPY261231C00708000</code> (<span
+class="math inline">n_1=+1, a_1=25.87, m_1=25.660</span>) and sell one
+<code>SPY261231C00787000</code> (<span class="math inline">n_2=-1, b_2=0.36, m_2=0.370</span>). The
+executable option cashflow is <span class="math inline">B = -25.87 + 0.36 = -25.51</span>, a natural
+debit of <span class="math inline">D = \$25.51</span> per share ($2<span>,</span>551.00 per
+package). At <span class="math inline">S_T = 750</span>, the 708 call delivers $42.00, the 787 call
+expires worthless, and <span class="math inline">\Pi(750) = 100(42 - 25.51) = +\$1{,}649.00</span>.
+At <span class="math inline">S_T = 800</span>, the calls deliver $92.00 and owe $13.00, capping
+profit at <span class="math inline">\Pi(800) = 100(79 - 25.51) = +\$5{,}349.00</span>. At or below
+$708, both calls expire worthless and loss is capped at <span class="math
+inline">-\$2{,}551.00</span>. The executable breakeven is <span class="math inline">708 + 25.51 =
+\$733.51</span>.</p>
+<p>Had you priced both legs at their midpoints ($25.660 and $0.370), the spreadsheet would have
+recorded a debit of $25.29 ($2<span>,</span>529.00), a maximum profit of $5<span>,</span>371.00, and
+a breakeven of $733.29. That $0.22/share gap ($22.00 per spread, or 0.86% of natural debit) is the
+exact dollar cost of crossing both spreads. Even on a deep institutional ETF like SPY, spread drag
+escalates sharply on four-contract structures with modest net credits: on the 36-day SPY 726/716/691
+put broken-wing butterfly in Chapter <a href="mixed.html#ch:mixed">14</a>, crossing all four quotes
+costs $42.00 out of a $339.00 midpoint credit (leaving $297.00 at natural prices, or 14.14%
+friction)—enough to flip the trade’s expected P/L from positive at midpoint (+$23.72) to
+<em>negative</em> at natural prices (<span class="math inline">-\$18.28</span>).</p>
 <h2 id="midpoint-microprice-and-effective-spread">Midpoint, microprice, and effective spread</h2>
 <p>Because you rarely want to cross a wide spread blindly, you need an intraday reference price that
 estimates where a patient limit order might fill. Two simple benchmarks come directly from
@@ -131,14 +137,27 @@ top-of-book chain fields: <span class="math display">\begin{aligned}
 m &amp;= \frac{a + b}{2} \qquad \text{(arithmetic midpoint)}, \\
 m_{\mu} &amp;= \frac{a Q_b + b Q_a}{Q_b + Q_a} \qquad \text{(top-of-book microprice)}.
 \end{aligned}</span> The microprice weights each side by the <em>opposite</em> displayed size,
-leaning toward the thinner side where queue pressure is more likely to lift or hit first. Suppose
-the 30-day 105 call is quoted $2.61 bid for <span class="math inline">Q_b = 30</span> contracts by
-$2.71 offered for <span class="math inline">Q_a = 10</span> contracts. The arithmetic midpoint is
-<span class="math inline">\$2.66</span>, while the microprice is <span class="math inline">(2.71
-\times 30 + 2.61 \times 10) / 40 = \$2.685</span>, signaling that immediate buy pressure sits closer
-to the offer. Remember that displayed option quotes are frequently maintained by automated market
-makers who can replenish a small offer instantly; treat microprice as a short-lived execution cue to
-log rather than a durable forecast of fair value.</p>
+leaning toward the thinner side where queue pressure is more likely to lift or hit first. Compare
+two actual quotes from our 25 November 2026 archive:</p>
+<ul>
+<li>
+<p><code>SPY261231C00716000</code> (Table <a href="chain.html#tab:real-spy-2026-12-31">1.2</a>)
+quotes $20.39 bid for <span class="math inline">Q_b = 45</span> contracts by $20.49 offered for
+<span class="math inline">Q_a = 80</span> contracts. Its arithmetic midpoint is $20.440, while its
+microprice is <span class="math inline">(20.49 \times 45 + 20.39 \times 80)/125 = \$20.4260</span>,
+leaning slightly toward the bid because displayed offer depth is heavier.</p>
+</li>
+<li>
+<p><code>SOFI261224C00013000</code> (Table <a href="chain.html#tab:real-sofi-2026-12-24">1.4</a>)
+quotes $0.94 bid for <span class="math inline">Q_b = 147</span> contracts by $0.97 offered for <span
+class="math inline">Q_a = 25</span> contracts. Its arithmetic midpoint is $0.955, while its
+microprice jumps to <span class="math inline">(0.97 \times 147 + 0.94 \times 25)/172 =
+\$0.9656</span>, signaling that immediate buy pressure sits much closer to the thinner offer.</p>
+</li>
+</ul>
+<p>Remember that displayed option quotes are frequently maintained by automated market makers who
+can replenish a small offer instantly; treat microprice as a short-lived execution cue to log rather
+than a durable forecast of fair value.</p>
 <p>Once an order fills at execution price <span class="math inline">p_{\rm fill}</span>, measure
 execution quality against the arrival midpoint <span class="math inline">m_0</span> recorded at
 decision time: <span class="math display">\text{Effective spread} = 2 \cdot d \cdot (p_{\rm fill} -
@@ -146,90 +165,107 @@ m_0),
 \qquad d = \begin{cases} +1 &amp; \text{for a buy},\\ -1 &amp; \text{for a sell}.\end{cases}</span>
 The one-way implementation cost relative to arrival mid is half the effective spread, <span
 class="math inline">d(p_{\rm fill} - m_0)</span>, multiplied by <span class="math inline">M</span>
-per contract. If you buy the 105 call at $2.69 when arrival mid is $2.66, your effective spread is
-$0.06 (compared with a quoted spread of $0.10), and your one-way slippage relative to mid is $3.00
-per contract. A full round trip incurs two execution decisions plus commissions and exchange fees,
-and if the trade is held only briefly, the exit spread can erase an otherwise sound entry fill.</p>
+per contract. Because the archive records quotes rather than fills, take a hypothetical fill
+illustration on <code>SPY261231C00716000</code>: buying at $20.46 against its arrival midpoint of
+$20.440 produces an effective spread of $0.04 (versus the $0.10 quoted spread) and a one-way
+slippage of $2.00 per contract. A full round trip incurs two execution decisions plus commissions
+and exchange fees, and if the trade is held only briefly, the exit spread can erase an otherwise
+sound entry fill.</p>
 <div aria-labelledby="tab:spread-drag-caption" class="table-scroll" id="tab:spread-drag"
 role="region" tabindex="0">
 <table>
-<caption id="tab:spread-drag-caption">Table 2.1. One-way natural spread cost (crossing all legs at
-entry) for representative structures priced from Table <a href="chain.html#tab:chain30">1.2</a>.
-Four-contract structures with tight net premiums face severe percentage friction if executed at
-natural prices.</caption>
+<caption id="tab:spread-drag-caption">Table 2.1. One-way natural spread cost (crossing all option
+legs at entry) for representative structures from the 25 November 2026 archive (Tables <a
+href="chain.html#tab:real-spy-2026-12-31">1.2</a> and <a
+href="chain.html#tab:real-sofi-2027-01-15">1.5</a> and the full retained SPY chain in
+<code>theory/data/snapshot_spy.csv</code>). Option cash columns are in dollars per share, spread
+drag is in dollars per 100-share package (<span class="math inline">M=100</span>), and the final
+column divides package drag by <span class="math inline">M|B_{\rm exec}|</span> (for example, <span
+class="math inline">\$5.00 / (100 \times \$18.080) = 0.28\%</span> on the long 720 call).</caption>
 <thead>
 <tr>
-<th scope="col">Structure (30 DTE, 1 pkg)</th>
-<th class="num" scope="col"><span class="math inline">B_{\rm mid}</span> ($)</th>
-<th class="num" scope="col"><span class="math inline">B_{\rm exec}</span> ($)</th>
-<th class="num" scope="col">Spread drag ($)</th>
-<th class="num" scope="col">Drag / <span class="math inline">|B_{\rm exec}|</span>
+<th scope="col">Structure (archived snapshot, 1 pkg)</th>
+<th class="num" scope="col"><span class="math inline">B_{\rm mid}</span> ($/sh)</th>
+<th class="num" scope="col"><span class="math inline">B_{\rm exec}</span> ($/sh)</th>
+<th class="num" scope="col">Spread drag ($/pkg)</th>
+<th class="num" scope="col">Drag / <span class="math inline">(M|B_{\rm exec}|)</span>
 </th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Long 105 call</td>
-<td class="num"><span class="math inline">-2.66</span>
+<td>SPY 36d Long 720 call</td>
+<td class="num"><span class="math inline">-18.030</span>
 </td>
-<td class="num"><span class="math inline">-2.71</span>
+<td class="num"><span class="math inline">-18.080</span>
 </td>
 <td class="num">5.00</td>
-<td class="num">1.85%</td>
+<td class="num">0.28%</td>
 </tr>
 <tr>
-<td>Bull call 100/110</td>
-<td class="num"><span class="math inline">-3.52</span>
+<td>SPY 36d Bull call 708/787</td>
+<td class="num"><span class="math inline">-25.290</span>
 </td>
-<td class="num"><span class="math inline">-3.64</span>
+<td class="num"><span class="math inline">-25.510</span>
 </td>
-<td class="num">12.00</td>
-<td class="num">3.30%</td>
+<td class="num">22.00</td>
+<td class="num">0.86%</td>
 </tr>
 <tr>
-<td>Long straddle 100</td>
-<td class="num"><span class="math inline">-9.60</span>
+<td>SPY 36d Long straddle 716</td>
+<td class="num"><span class="math inline">-40.520</span>
 </td>
-<td class="num"><span class="math inline">-9.72</span>
+<td class="num"><span class="math inline">-40.650</span>
 </td>
-<td class="num">12.00</td>
-<td class="num">1.23%</td>
+<td class="num">13.00</td>
+<td class="num">0.32%</td>
 </tr>
 <tr>
-<td>Short strangle 90/110</td>
-<td class="num"><span class="math inline">+2.71</span>
+<td>SPY 36d Short strangle 667/752</td>
+<td class="num"><span class="math inline">+12.135</span>
 </td>
-<td class="num"><span class="math inline">+2.59</span>
+<td class="num"><span class="math inline">+12.060</span>
 </td>
-<td class="num">12.00</td>
-<td class="num">4.63%</td>
+<td class="num">7.50</td>
+<td class="num">0.62%</td>
 </tr>
 <tr>
-<td>Iron condor 80/90/110/120</td>
-<td class="num"><span class="math inline">+2.26</span>
+<td>SPY 36d Iron condor 645/679/747/781</td>
+<td class="num"><span class="math inline">+9.660</span>
 </td>
-<td class="num"><span class="math inline">+2.02</span>
+<td class="num"><span class="math inline">+9.530</span>
 </td>
-<td class="num">24.00</td>
-<td class="num">11.88%</td>
+<td class="num">13.00</td>
+<td class="num">1.36%</td>
 </tr>
 <tr>
-<td>Put BWB 105/100/90</td>
-<td class="num"><span class="math inline">+0.51</span>
+<td>SPY 36d Put BWB 726/716/691</td>
+<td class="num"><span class="math inline">+3.390</span>
 </td>
-<td class="num"><span class="math inline">+0.28</span>
+<td class="num"><span class="math inline">+2.970</span>
 </td>
-<td class="num">23.00</td>
-<td class="num">82.14%</td>
+<td class="num">42.00</td>
+<td class="num">14.14%</td>
+</tr>
+<tr>
+<td>SOFI 51d Collar 12P/14C (options only)</td>
+<td class="num"><span class="math inline">+0.105</span>
+</td>
+<td class="num"><span class="math inline">+0.090</span>
+</td>
+<td class="num">1.50</td>
+<td class="num">16.67%</td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>Table <a href="#tab:spread-drag">2.1</a> illustrates why bid/ask awareness changes strategy
-selection. Crossing the spread on a single ATM/NTM call costs 1.85% of debit. Crossing all four legs
-of a 105/100/90 put broken-wing butterfly consumes $23 out of a $51 midpoint credit (leaving only
-$28 at natural prices). Without a multi-leg limit order that recaptures a meaningful share of that
-spread, the broken-wing butterfly starts with an overwhelming handicap.</p>
+<p>Table <a href="#tab:spread-drag">2.1</a> shows how real market liquidity separates structures. On
+SPY, crossing the bid/ask on a single ATM/NTM call (720C) costs only $5.00 (0.28% of debit), and
+even a four-leg iron condor costs $13.00 (1.36% of its $953.00 credit). By contrast, the
+four-contract SPY 726/716/691 put broken-wing butterfly surrenders $42.00 out of its $339.00
+midpoint credit (14.14% of natural credit), and the option collar on SOFI (12P/14C) surrenders $1.50
+out of a $10.50 midpoint credit (16.67% of natural credit). Without a multi-leg limit order that
+recaptures a meaningful share of that spread, thin-net structures start with a severe handicap.</p>
 <h2 id="expected-payoff-under-a-forecast-distribution">Expected payoff under a forecast
 distribution</h2>
 <p>Knowing what a trade costs is half the decision; the other half is estimating what its terminal
@@ -258,12 +294,14 @@ volatility equals implied volatility <span class="math inline">\sigma_{\rm imp}<
 href="#eq:lognormal-V">(2.5)</a> evaluates expected terminal cashflows under your <em>physical</em>
 forecast <span class="math inline">(\mu, s)</span>. The model used to invert option quotes into
 implied volatility answers a different question from the statistical model used to estimate trading
-edge.</p>
+edge. Throughout Part II, each scenario’s <span class="math inline">(\mu, s)</span> is an explicit
+forecast assumption expressed relative to horizon ATM implied volatility rather than an estimated
+live signal from the archive.</p>
 <p>A directional probability alone—say, “a 60% chance the stock finishes higher”—is never enough to
 price an option. The call integral <span class="math inline">V_c(K)</span> weights every outcome
 above <span class="math inline">K</span> by how far above <span class="math inline">K</span> it
-lands. Two distributions with the exact same probability of finishing above $105 can assign
-completely different fair values to the 105 call if one has fatter upside tails. Similarly, around
+lands. Two distributions with the exact same probability of finishing above $720 can assign
+completely different fair values to the 720 call if one has fatter upside tails. Similarly, around
 earnings or macro announcements where returns are bimodal, a single Gaussian understates jump risk.
 Because expectation is linear, a regime mixture <span class="math inline">f(x) = \sum_{r=1}^R w_r
 f_r(x)</span> with weights <span class="math inline">\sum_r w_r = 1</span> requires no new
@@ -271,7 +309,7 @@ machinery: evaluate <span class="math inline">F^{(r)}, V_c^{(r)}(K), V_p^{(r)}(K
 regime <span class="math inline">r</span> via <a href="#eq:lognormal-V">(2.5)</a> and form the
 weighted sum <span class="math display">V_c(K) = \sum_{r=1}^R w_r V_c^{(r)}(K), \qquad V_p(K) =
 \sum_{r=1}^R w_r V_p^{(r)}(K).</span> Chapter <a href="events.html#ch:events">9</a> uses this
-two-regime mixture explicitly to price earnings straddles and strangles.</p>
+two-regime mixture framework to analyze event straddles and strangles.</p>
 <p><strong class="cue">From forecast value to reservation price</strong> Let <span class="math
 inline">V_{\rm pkg} = h(F - S_0) + \sum_i n_i V_i</span> be the package’s signed per-share forecast
 terminal value, and express fees, planned exit friction, and the estimation-error reserve <span
@@ -286,16 +324,14 @@ class="math inline">|V_{\rm pkg}|</span>: a credit package can have a <em>positi
 terminal value <span class="math inline">V_{\rm pkg} &gt; 0</span>, yet <span class="math
 inline">\mathrm{Cr}_{\min}</span> turns negative (allowing a debit) only when <span class="math
 inline">V_{\rm pkg}</span> exceeds the combined hurdle <span class="math inline">\text{fees} +
-\text{expected exit friction} + e_{\min}</span>. For example, the worked 90P/110C bullish risk
-reversal in Chapter <a href="skew.html#ch:skew">8</a> has <span class="math inline">V_{\rm pkg}
-\approx +\$2.1171</span> before its <span class="math inline">\$0.03</span> entry credit: against a
-<span class="math inline">\$2.50</span> combined hurdle, <span class="math
-inline">\mathrm{Cr}_{\min}
-= +\$0.3829</span> (still requiring a credit), whereas against a <span class="math
-inline">\$1.00</span> hurdle, <span class="math inline">\mathrm{Cr}_{\min} = -\$1.1171</span>
-(tolerating a debit up to <span class="math inline">\$1.1171</span>). Never equate a raw theoretical
-edge of two cents per share with a tradable signal when your model’s forecast uncertainty is twenty
-cents.</p>
+\text{expected exit friction} + e_{\min}</span>. For example, the worked SPY 673P/750C bullish risk
+reversal in Chapter <a href="skew.html#ch:skew">8</a> has <span class="math inline">V_{\rm pkg} =
+17.0102 - 1.0402 = +\$15.9700</span>/share before its $4.00/share natural entry credit: against a
+$20.00/share combined hurdle, <span class="math inline">\mathrm{Cr}_{\min} = +\$4.0300</span> (still
+requiring more credit than the market’s $4.00), whereas against a $10.00/share hurdle, <span
+class="math inline">\mathrm{Cr}_{\min} = -\$5.9700</span> (tolerating a debit up to $5.9700). Never
+equate a raw theoretical edge of a few cents per share with a tradable signal when your model’s
+forecast uncertainty is far larger.</p>
 <h2 id="exact-breakevens-and-extreme-payoffs">Exact breakevens and extreme payoffs</h2>
 <p>Every single-expiry package <a href="#eq:pnl">(2.1)</a> is continuous and piecewise linear in
 <span class="math inline">S_T</span> on <span class="math inline">[0, \infty)</span>, changing slope
@@ -332,15 +368,16 @@ merge adjacent zero intervals.</p>
 </li>
 </ol>
 <p>Run this calculation at executable cashflows <span class="math inline">B</span> rather than
-midpoints, checking beyond <span class="math inline">[70, 135]</span> where ratio spreads or risk
-reversals can hide extra roots or unbounded tails. Every chart in Part II places explicit vertices
-at all strikes so corners match the algebraic kinks.</p>
+midpoints, checking beyond each chart’s plotted spot window (<span class="math inline">[608,
+824]</span> for SPY and <span class="math inline">[11, 16]</span> for SOFI) where ratio spreads or
+risk reversals can hide extra roots or unbounded tails. Every single-expiry chart in Part II places
+explicit vertices at all strikes so corners match the algebraic kinks.</p>
 <nav class="page-turns" aria-label="Chapter navigation"><a
 href="chain.html"><small>Previous</small>Reading the option chain</a>
 <a href="surface.html"><small>Next</small>Reading volatility across strikes and dates</a>
 </nav>
 <div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
-pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.05 MB</a>
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.19 MB</a>
 </div>
 </article>
 </div>

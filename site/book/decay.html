@@ -75,7 +75,7 @@ aria-hidden="true">↗</span></a>
 <div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
 Chain</a>
 <a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
-PDF · 1.05 MB</a>
+PDF · 1.19 MB</a>
 </div>
 <p class="chapter-label">Chapter 7 <span> / </span> Strategies by axis</p>
 <h1 id="ch:decay">Time decay (theta)</h1>
@@ -84,15 +84,23 @@ option value in exchange for bearing equity-like downside exposure or capping up
 Unlike delta-neutral short straddles, the three income structures in this chapter—covered call,
 cash-secured put, and the wheel—are explicitly long equity delta. They earn positive theta when spot
 drifts moderately higher or stays range-bound, and suffer losses identical to cushioned stock
-ownership during sharp sell-offs. See Chapter <a href="volatility.html#ch:volatility">6</a> for
-neutral short-vol trades and Chapter <a href="mixed.html#ch:mixed">14</a> for defined-risk iron
+ownership during sharp sell-offs. Because all three structures center on equity ownership or
+physical share assignment, every worked example in this chapter uses the 25 Nov 2026 15:30 ET
+archived 29-day SOFI chain (Table <a href="chain.html#tab:real-sofi-2026-12-24">1.4</a>, introduced
+in Chapter <a href="chain.html#ch:chain">1</a>; stock legs use the SIP midpoint <span class="math
+inline">\$13.085</span> proxy, since the archive records no stock bid/ask or depth, before fees,
+carry, and dividends). See Chapter <a href="volatility.html#ch:volatility">6</a> for neutral
+short-vol trades and Chapter <a href="mixed.html#ch:mixed">14</a> for defined-risk iron
 structures.</p>
 <div aria-labelledby="tab:decay-summary-caption" class="table-scroll" id="tab:decay-summary"
 role="region" tabindex="0">
 <table>
 <caption id="tab:decay-summary-caption">Table 7.1. Theta-oriented equity-income strategies priced
-from Table <a href="chain.html#tab:chain30">1.2</a> (<span class="math inline">S_0=100</span>). All
-maxima and minima hold at <span class="math inline">S_T \ge 0</span>.</caption>
+from the 25 Nov 2026 15:30 ET archived SOFI 2026-12-24 chain (29 DTE, Table <a
+href="chain.html#tab:real-sofi-2026-12-24">1.4</a>; stock legs use the SIP midpoint $13.085 proxy).
+All maxima and minima hold at <span class="math inline">S_T \ge 0</span>. *The wheel assigned branch
+is a conditional proxy reusing the same-minute 29-day 14 call bid ($0.49); no future quote or
+assignment fill is observed.</caption>
 <thead>
 <tr>
 <th scope="col">Strategy</th>
@@ -112,9 +120,9 @@ maxima and minima hold at <span class="math inline">S_T \ge 0</span>.</caption>
 </td>
 <td><span class="math inline">-100(S_0{-}C_b)</span>
 </td>
-<td class="num"><span class="math inline">110C, C_b{=}1.22</span>
+<td class="num"><span class="math inline">14C, C_b{=}0.49</span>
 </td>
-<td class="num">98.78</td>
+<td class="num">12.595</td>
 </tr>
 <tr>
 <td>Cash-sec. put</td>
@@ -123,21 +131,21 @@ maxima and minima hold at <span class="math inline">S_T \ge 0</span>.</caption>
 </td>
 <td><span class="math inline">-100(K{-}P_b)</span>
 </td>
-<td class="num"><span class="math inline">100P, P_b{=}4.74</span>
+<td class="num"><span class="math inline">12P, P_b{=}0.45</span>
 </td>
-<td class="num">95.26</td>
+<td class="num">11.55</td>
 </tr>
 <tr>
-<td>Wheel (assgn.)</td>
+<td>Wheel (cond.)*</td>
 <td>CSP <span class="math inline">K_p \to</span> CC <span class="math inline">K_c</span>
 </td>
 <td><span class="math inline">100(K_c{-}K_p{+}P_b{+}C_b)</span>
 </td>
 <td><span class="math inline">-100(K_p{-}P_b{-}C_b)</span>
 </td>
-<td class="num"><span class="math inline">100P/110C</span>
+<td class="num"><span class="math inline">12P \to 14C</span>
 </td>
-<td class="num">94.04</td>
+<td class="num">11.06</td>
 </tr>
 </tbody>
 </table>
@@ -169,80 +177,105 @@ percentile exceeds 50 (or IV exceeds forecasted realized volatility). Execute by
 class="math inline">\Delta \in [0.20, 0.35]</span>) with 21–45 DTE using limit orders near mid (or a
 single buy-write MLEG order if opening stock and call together).</p>
 <p><strong class="cue">Vol-aware note</strong> Because equity skew depresses OTM call IV relative to
-ATM and puts, far-OTM covered calls can offer poor compensation for capping upside during low-IV
-regimes. Covered calls work best when overall IV percentile is elevated or when upside call skew
-flattens during a rally.</p>
-<p><strong class="cue">Chain checklist</strong> Check live call bid size <span class="math
-inline">Q_b</span>, relative spread <span class="math inline">(C_a-C_b)/C_m</span>, upcoming
-ex-dividend dates (short ITM calls face early assignment whenever immediate exercise value <span
-class="math inline">S^- - K</span> exceeds the call’s full post-dividend continuation value <span
-class="math inline">C^{\rm Eur}(S^- - D_{\rm div}, K, \tau)</span>, equivalently <span class="math
-inline">D_{\rm div} \ge P^{\rm Eur}(S^- - D_{\rm div}, K, \tau) + K(1 - e^{-r\tau})</span> for <span
-class="math inline">r \ge 0</span> with no subsequent dividends; never compare <span class="math
-inline">D_{\rm div}</span> merely with post-dividend call extrinsic value, which fails when the
-dividend pushes the call out of the money—for example, at <span class="math inline">S^- = 100.20, K
-= 100, D_{\rm div} = 1.20</span>, 7 DTE, 20% IV, and zero rates, continuation value is <span
-class="math inline">\$0.67</span> versus <span class="math inline">\$0.20</span> from exercise, so
-exercise is suboptimal; see Chapter <a href="lifecycle.html#ch:life">18</a>), upcoming earnings, and
-whether the call credit meets your minimum annualized yield hurdle.</p>
-<p><strong class="cue">Worked example</strong> Buy 100 shares at <span class="math inline">S_0 =
-100</span> and sell one 30-day 110 call from Table <a href="chain.html#tab:chain30">1.2</a> at <span
-class="math inline">C_b = 1.22</span> (mid <span class="math inline">1.28</span>, spread drag <span
-class="math inline">\$6.00</span>). Maximum profit is capped at <span class="math inline">100(110 -
-100 + 1.22) = +\$1{,}122</span> for <span class="math inline">S_T \ge 110</span>; maximum loss at
-<span class="math inline">S_T = 0</span> is <span class="math inline">-\$9{,}878</span>; executable
-breakeven is <span class="math inline">\$98.78</span>. Entry Greeks are <span class="math
-inline">\Delta = +78.7</span> sh, <span class="math inline">\Gamma = -2.60</span> sh/$, <span
-class="math inline">\Theta_{\rm day} = +\$5.41</span>/day, and <span class="math inline">\nu_{\rm
-pt} = -\$8.33</span>/pt. Under a mildly bullish, calm forecast <span class="math inline">(\mu =
-0.02, s = 0.09)</span>, <span class="math inline">F = 102.4342</span> and <span class="math
-inline">V_c(110) = 1.1644</span>, so <span class="math inline">\mathbb{E}[\Pi_{\rm CC}] = 100(2.4342
-- 1.1644 + 1.22)
-= +\$248.97</span> (of which <span class="math inline">+\$5.56</span> is pure option edge above raw
-stock drift).</p>
+ATM and puts (in Table <a href="chain.html#tab:real-sofi-2026-12-24">1.4</a>, the 29-day SOFI 14
+call carries <span class="math inline">56.94\%</span> archived IV and <span class="math
+inline">57.36\%</span> zero-carry bid IV versus <span class="math inline">61.08\%</span> mean ATM IV
+and <span class="math inline">65.14\%</span> on the 12 put), far-OTM covered calls can offer poor
+compensation for capping upside during low-IV regimes. Covered calls work best when overall IV
+percentile is elevated or when upside call skew flattens during a rally.</p>
+<p><strong class="cue">Chain checklist</strong> Check stock bid/ask liquidity (unobserved in the
+archive, which provides only the SIP midpoint <span class="math inline">\$13.085</span>), live call
+bid size <span class="math inline">Q_b</span> (<span class="math inline">81</span> contracts on the
+29-day SOFI 14 call), quote age (<span class="math inline">8.25\text{ s}</span>, exceeding a
+5-second screen), relative spread <span class="math inline">(C_a-C_b)/C_m</span> (<span class="math
+inline">4.00\%</span>), upcoming ex-dividend dates (short ITM calls face early assignment whenever
+immediate exercise value <span class="math inline">S^- - K</span> exceeds the call’s full
+post-dividend continuation value <span class="math inline">C^{\rm Eur}(S^- - D_{\rm div}, K,
+\tau)</span>, equivalently <span class="math inline">D_{\rm div} \ge P^{\rm Eur}(S^- - D_{\rm div},
+K, \tau) + K(1 - e^{-r\tau})</span> for <span class="math inline">r \ge 0</span> with no subsequent
+dividends; never compare <span class="math inline">D_{\rm div}</span> merely with post-dividend call
+extrinsic value, which fails when the dividend pushes the call out of the money—for example, at
+<span class="math inline">S^- = 100.20, K = 100, D_{\rm div} = 1.20</span>, 7 DTE, 20% IV, and zero
+rates, continuation value is <span class="math inline">\$0.67</span> versus <span class="math
+inline">\$0.20</span> from exercise, so exercise is suboptimal; see Chapter <a
+href="lifecycle.html#ch:life">18</a>), upcoming earnings, and whether the call credit meets your
+minimum annualized yield hurdle.</p>
+<p><strong class="cue">Worked example</strong> Buy 100 shares of SOFI at the SIP midpoint proxy
+<span class="math inline">S_0 = \$13.085</span> and sell one 29-day 14 call
+(<code>SOFI261224C00014000</code>) from Table <a href="chain.html#tab:real-sofi-2026-12-24">1.4</a>
+at <span class="math inline">C_b = 0.49</span> (<span class="math inline">C_a = 0.51</span>, mid
+<span class="math inline">0.500</span>, spread drag <span class="math inline">\$1.00</span>,
+relative spread <span class="math inline">4.00\%</span>, displayed size <span class="math inline">81
+\times 30</span>, quote age <span class="math inline">8.25\text{ s}</span>, archived IV <span
+class="math inline">56.94\%</span>, <span class="math inline">\Delta = 0.3750</span>). Note the
+real-chain caveat: <span class="math inline">\$14</span> is the highest listed call in the archived
+29-day slice, and its <span class="math inline">0.3750</span> delta exceeds the preferred <span
+class="math inline">0.35</span> ceiling. Natural option cash is <span class="math
+inline">+\$49.00</span> (<span class="math inline">+\$50.00</span> at mid), bringing net entry cash
+including shares to <span class="math inline">-\$1{,}259.50</span> (<span class="math
+inline">-\$1{,}258.50</span> at mid). Maximum profit is capped at <span class="math inline">100(14 -
+13.085 + 0.49) = +\$140.50</span> for <span class="math inline">S_T \ge 14</span>; maximum loss at
+<span class="math inline">S_T = 0</span> is <span class="math inline">-\$1{,}259.50</span>;
+executable breakeven is <span class="math inline">\$12.595</span>. Entry Greeks are <span
+class="math inline">\Delta = +62.50</span> sh, <span class="math inline">\Gamma = -18.05</span>
+sh/$, <span class="math inline">\Theta_{\rm day} = +\$1.42</span>/day, and <span class="math
+inline">\nu_{\rm pt} = -\$1.40</span>/pt. Under a mildly bullish 29-day scenario (<span class="math
+inline">\mu = 0.025825, s = 0.129126</span>), <span class="math inline">F = 13.5397</span> and <span
+class="math inline">V_c(14) = 0.5023</span>, so total <span class="math inline">\mathbb{E}[\Pi_{\rm
+CC}] = +\$44.24</span>—notice a telling real-data contrast: because the <span class="math
+inline">\$0.49</span> bid sits just below <span class="math inline">V_c(14) = 0.5023</span>, the
+short call leg itself contributes <span class="math inline">-\$1.23</span> in expected value,
+meaning all of the package’s expected gain comes from equity drift rather than positive call-selling
+edge at natural bid!</p>
 <figure class="book-figure" id="payoff-decay-1">
 <svg viewBox="0 0 420 222" width="100%" role="img"
 aria-labelledby="payoff-decay-1-title payoff-decay-1-desc" xmlns="http://www.w3.org/2000/svg">
-<title id="payoff-decay-1-title">Covered call: stock + short 110 call (call bid=1.22)</title>
-<desc id="payoff-decay-1-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit /
-loss (USD). Plotted (spot, P/L) pairs: (70, -2878), (110, 1122), (135, 1122).</desc>
+<title id="payoff-decay-1-title">Covered call</title>
+<desc id="payoff-decay-1-desc">Horizontal axis: SOFI horizon spot (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (11.000000, -159.50), (12.595000, -0.00), (14.000000,
+140.50), (16.000000, 140.50).</desc>
 <g font-family="system-ui, sans-serif" fill="#183448">
 <text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
 <path d="M54.000,33V166" stroke="#dce5e8"/>
-<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
-<path d="M106.923,33V166" stroke="#dce5e8"/>
-<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
-<path d="M159.846,33V166" stroke="#dce5e8"/>
-<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
-<path d="M212.769,33V166" stroke="#dce5e8"/>
-<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
-<path d="M265.692,33V166" stroke="#dce5e8"/>
-<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
-<path d="M318.615,33V166" stroke="#dce5e8"/>
-<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
-<path d="M371.538,33V166" stroke="#dce5e8"/>
-<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<text x="54" y="186" text-anchor="middle" font-size="13">11</text>
+<path d="M122.800,33V166" stroke="#dce5e8"/>
+<text x="122.8" y="186" text-anchor="middle" font-size="13">12</text>
+<path d="M191.600,33V166" stroke="#dce5e8"/>
+<text x="191.6" y="186" text-anchor="middle" font-size="13">13</text>
+<path d="M260.400,33V166" stroke="#dce5e8"/>
+<text x="260.4" y="186" text-anchor="middle" font-size="13">14</text>
+<path d="M329.200,33V166" stroke="#dce5e8"/>
+<text x="329.2" y="186" text-anchor="middle" font-size="13">15</text>
+<path d="M398.000,33V166" stroke="#dce5e8"/>
+<text x="398" y="186" text-anchor="middle" font-size="13">16</text>
 <path d="M54,166.000H398" stroke="#dce5e8"/>
-<text x="46" y="170" text-anchor="end" font-size="13">−3,000</text>
-<path d="M54,139.400H398" stroke="#dce5e8"/>
-<text x="46" y="143.4" text-anchor="end" font-size="13">−2,000</text>
-<path d="M54,112.800H398" stroke="#dce5e8"/>
-<text x="46" y="116.8" text-anchor="end" font-size="13">−1,000</text>
-<path d="M54,86.200H398" stroke="#dce5e8"/>
-<text x="46" y="90.2" text-anchor="end" font-size="13">0</text>
-<path d="M54,59.600H398" stroke="#dce5e8"/>
-<text x="46" y="63.6" text-anchor="end" font-size="13">1,000</text>
+<text x="46" y="170" text-anchor="end" font-size="13">−200</text>
+<path d="M54,147.000H398" stroke="#dce5e8"/>
+<text x="46" y="151" text-anchor="end" font-size="13">−150</text>
+<path d="M54,128.000H398" stroke="#dce5e8"/>
+<text x="46" y="132" text-anchor="end" font-size="13">−100</text>
+<path d="M54,109.000H398" stroke="#dce5e8"/>
+<text x="46" y="113" text-anchor="end" font-size="13">−50</text>
+<path d="M54,90.000H398" stroke="#dce5e8"/>
+<text x="46" y="94" text-anchor="end" font-size="13">0</text>
+<path d="M54,71.000H398" stroke="#dce5e8"/>
+<text x="46" y="75" text-anchor="end" font-size="13">50</text>
+<path d="M54,52.000H398" stroke="#dce5e8"/>
+<text x="46" y="56" text-anchor="end" font-size="13">100</text>
 <path d="M54,33.000H398" stroke="#dce5e8"/>
-<text x="46" y="37" text-anchor="end" font-size="13">2,000</text>
-<path d="M54,86.200H398" stroke="#54717c" stroke-dasharray="4 3"/>
-<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
-<g transform="matrix(5.29230769231 0 0 -0.0266 -316.461538462 86.2)" fill="none">
+<text x="46" y="37" text-anchor="end" font-size="13">150</text>
+<path d="M54,90.000H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">SOFI horizon spot (USD)</text>
+<defs><clipPath id="payoff-decay-1-plot"><rect x="54" y="33" width="344"
+height="133"/></clipPath></defs>
+<g clip-path="url(#payoff-decay-1-plot)"><g transform="matrix(68.8 0 0 -0.38 -702.8 90)"
+fill="none">
 <polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
 vector-effect="non-scaling-stroke"
-points="70,-2878 110,1122 135,1122"/>
-</g>
+points="11.000000,-159.50 12.595000,-0.00 14.000000,140.50 16.000000,140.50"/>
+</g></g>
 </g></svg>
-<figcaption>Covered call: stock + short 110 call (call bid=1.22)</figcaption>
+<figcaption>Covered call</figcaption>
 </figure>
 <h2 id="cash-secured-put">Cash-secured put</h2>
 <p><strong class="cue">Position</strong> Sell one put at strike <span class="math inline">K \le
@@ -276,76 +309,86 @@ inline">|\Delta| \in [0.20, 0.30]</span>)—or at the ATM strike when targeting 
 high credit—with 20–45 DTE, seeking 1–3% of <span class="math inline">S_0</span> in credit via a
 limit order near mid.</p>
 <p><strong class="cue">Vol-aware note</strong> Cash-secured puts directly harvest both high IV
-percentile and steep downside skew. In Table <a href="chain.html#tab:chain30">1.2</a>, the 95 put
-carries 43.50% IV versus 40.50% on the 105 call. Avoid selling puts into deteriorating fundamental
+percentile and steep downside skew. In Table <a href="chain.html#tab:real-sofi-2026-12-24">1.4</a>,
+the 29-day SOFI 12 put carries <span class="math inline">65.14\%</span> archived IV (<span
+class="math inline">63.17\%</span> zero-carry bid IV) versus <span class="math
+inline">56.94\%</span> on the 14 call (<span class="math inline">57.36\%</span> bid IV) and <span
+class="math inline">61.08\%</span> mean ATM IV. Avoid selling puts into deteriorating fundamental
 catalysts where downside gap risk overwhelms collected premium.</p>
 <p><strong class="cue">Chain checklist</strong> Verify live put bid size <span class="math
-inline">Q_b</span>, relative spread <span class="math inline">(P_a - P_b)/P_m</span>, put IV versus
-realized volatility, available cash collateral <span class="math inline">100K</span>, earnings date,
-and whether cash collateral earns money-market yield in the account.</p>
-<p><strong class="cue">Worked example</strong> Sell one 30-day 100 put from Table <a
-href="chain.html#tab:chain30">1.2</a> at <span class="math inline">P_b = 4.74</span> (mid <span
-class="math inline">4.80</span>, spread drag <span class="math inline">\$6.00</span>; <span
-class="math inline">\$10{,}000</span> gross cash secured). Maximum profit is <span class="math
-inline">+\$474</span> for <span class="math inline">S_T \ge 100</span>; maximum loss at <span
-class="math inline">S_T = 0</span> is <span class="math inline">-\$9{,}526</span>; executable
-breakeven is <span class="math inline">\$95.26</span>. Entry Greeks are <span class="math
-inline">\Delta = +47.6</span> sh, <span class="math inline">\Gamma = -3.31</span> sh/$, <span
-class="math inline">\Theta_{\rm day} = +\$7.99</span>/day, and <span class="math inline">\nu_{\rm
-pt} = -\$11.42</span>/pt. Under <span class="math inline">(\mu = 0.02, s = 0.09)</span>, <span
-class="math inline">V_p(100) = 2.5447</span>, giving <span class="math inline">\mathbb{E}[\Pi_{\rm
-CSP}] = 100(4.74 - 2.5447) = +\$219.53</span>. (As an OTM alternative from the same chain, selling
-the 95 put at <span class="math inline">P_b = 2.70</span> lowers breakeven to <span class="math
-inline">\$92.30</span> and trims max profit to <span class="math inline">+\$270</span>, with <span
-class="math inline">\Delta = +31.8</span> sh and <span class="math inline">\mathbb{E}[\Pi] =
-+\$170.15</span>.)</p>
+inline">Q_b</span> (<span class="math inline">75</span> contracts on the 29-day SOFI 12 put), quote
+age (<span class="math inline">9.88\text{ s}</span> here, the stalest quote in the 29-day SOFI slice
+and well above a 5-second active-option screen), relative spread <span class="math inline">(P_a -
+P_b)/P_m</span> (<span class="math inline">4.35\%</span>), put IV versus realized volatility,
+available cash collateral <span class="math inline">100K</span>, earnings date, and whether cash
+collateral earns money-market yield in the account.</p>
+<p><strong class="cue">Worked example</strong> Sell one 29-day SOFI 12 put
+(<code>SOFI261224P00012000</code>) from Table <a href="chain.html#tab:real-sofi-2026-12-24">1.4</a>
+at <span class="math inline">P_b = 0.45</span> (<span class="math inline">P_a = 0.47</span>, mid
+<span class="math inline">0.460</span>, spread drag <span class="math inline">\$1.00</span>,
+relative spread <span class="math inline">4.35\%</span>, displayed size <span class="math inline">75
+\times 257</span>, quote age <span class="math inline">9.88\text{ s}</span>, archived IV <span
+class="math inline">65.14\%</span>, <span class="math inline">\Delta = -0.2801</span>; <span
+class="math inline">\$1{,}200</span> gross cash secured). Three real-chain screening notes apply:
+<span class="math inline">\$12</span> is the lowest listed strike in the archived 29-day slice, its
+<span class="math inline">9.88\text{ s}</span> quote age exceeds a 5-second freshness screen, and
+the <span class="math inline">\$0.45</span> bid exceeds the preferred 1–3% of spot credit range (it
+equals <span class="math inline">3.75\%</span> of the <span class="math inline">\$12</span> strike,
+reflecting SOFI’s elevated <span class="math inline">65.14\%</span> put IV). Maximum profit is <span
+class="math inline">+\$45.00</span> (<span class="math inline">+\$46.00</span> at mid) for <span
+class="math inline">S_T \ge 12</span>; maximum loss at <span class="math inline">S_T = 0</span> is
+<span class="math inline">-\$1{,}155.00</span>; executable breakeven is <span class="math
+inline">\$11.55</span>. Entry Greeks are <span class="math inline">\Delta = +28.01</span> sh, <span
+class="math inline">\Gamma = -14.01</span> sh/$, <span class="math inline">\Theta_{\rm day} =
++\$1.35</span>/day, and <span class="math inline">\nu_{\rm pt} = -\$1.24</span>/pt. Under the 29-day
+scenario (<span class="math inline">\mu = 0.034434, s = 0.129126</span>), <span class="math
+inline">F = 13.6568</span> and <span class="math inline">V_p(12) = 0.1371</span>, giving <span
+class="math inline">\mathbb{E}[\Pi_{\rm CSP}] = 100(0.45 - 0.1371) = +\$31.29</span> at the bid.</p>
 <figure class="book-figure" id="payoff-decay-2">
 <svg viewBox="0 0 420 222" width="100%" role="img"
 aria-labelledby="payoff-decay-2-title payoff-decay-2-desc" xmlns="http://www.w3.org/2000/svg">
-<title id="payoff-decay-2-title">Cash-secured 100 put (put bid=4.74)</title>
-<desc id="payoff-decay-2-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit /
-loss (USD). Plotted (spot, P/L) pairs: (70, -2526), (100, 474), (135, 474).</desc>
+<title id="payoff-decay-2-title">Cash-secured put</title>
+<desc id="payoff-decay-2-desc">Horizontal axis: SOFI horizon spot (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (11.000000, -55.00), (11.550000, 0.00), (12.000000, 45.00),
+(16.000000, 45.00).</desc>
 <g font-family="system-ui, sans-serif" fill="#183448">
 <text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
 <path d="M54.000,33V166" stroke="#dce5e8"/>
-<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
-<path d="M106.923,33V166" stroke="#dce5e8"/>
-<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
-<path d="M159.846,33V166" stroke="#dce5e8"/>
-<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
-<path d="M212.769,33V166" stroke="#dce5e8"/>
-<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
-<path d="M265.692,33V166" stroke="#dce5e8"/>
-<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
-<path d="M318.615,33V166" stroke="#dce5e8"/>
-<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
-<path d="M371.538,33V166" stroke="#dce5e8"/>
-<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<text x="54" y="186" text-anchor="middle" font-size="13">11</text>
+<path d="M122.800,33V166" stroke="#dce5e8"/>
+<text x="122.8" y="186" text-anchor="middle" font-size="13">12</text>
+<path d="M191.600,33V166" stroke="#dce5e8"/>
+<text x="191.6" y="186" text-anchor="middle" font-size="13">13</text>
+<path d="M260.400,33V166" stroke="#dce5e8"/>
+<text x="260.4" y="186" text-anchor="middle" font-size="13">14</text>
+<path d="M329.200,33V166" stroke="#dce5e8"/>
+<text x="329.2" y="186" text-anchor="middle" font-size="13">15</text>
+<path d="M398.000,33V166" stroke="#dce5e8"/>
+<text x="398" y="186" text-anchor="middle" font-size="13">16</text>
 <path d="M54,166.000H398" stroke="#dce5e8"/>
-<text x="46" y="170" text-anchor="end" font-size="13">−3,000</text>
-<path d="M54,147.000H398" stroke="#dce5e8"/>
-<text x="46" y="151" text-anchor="end" font-size="13">−2,500</text>
-<path d="M54,128.000H398" stroke="#dce5e8"/>
-<text x="46" y="132" text-anchor="end" font-size="13">−2,000</text>
-<path d="M54,109.000H398" stroke="#dce5e8"/>
-<text x="46" y="113" text-anchor="end" font-size="13">−1,500</text>
-<path d="M54,90.000H398" stroke="#dce5e8"/>
-<text x="46" y="94" text-anchor="end" font-size="13">−1,000</text>
-<path d="M54,71.000H398" stroke="#dce5e8"/>
-<text x="46" y="75" text-anchor="end" font-size="13">−500</text>
-<path d="M54,52.000H398" stroke="#dce5e8"/>
-<text x="46" y="56" text-anchor="end" font-size="13">0</text>
+<text x="46" y="170" text-anchor="end" font-size="13">−75</text>
+<path d="M54,139.400H398" stroke="#dce5e8"/>
+<text x="46" y="143.4" text-anchor="end" font-size="13">−50</text>
+<path d="M54,112.800H398" stroke="#dce5e8"/>
+<text x="46" y="116.8" text-anchor="end" font-size="13">−25</text>
+<path d="M54,86.200H398" stroke="#dce5e8"/>
+<text x="46" y="90.2" text-anchor="end" font-size="13">0</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">25</text>
 <path d="M54,33.000H398" stroke="#dce5e8"/>
-<text x="46" y="37" text-anchor="end" font-size="13">500</text>
-<path d="M54,52.000H398" stroke="#54717c" stroke-dasharray="4 3"/>
-<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
-<g transform="matrix(5.29230769231 0 0 -0.038 -316.461538462 52)" fill="none">
+<text x="46" y="37" text-anchor="end" font-size="13">50</text>
+<path d="M54,86.200H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">SOFI horizon spot (USD)</text>
+<defs><clipPath id="payoff-decay-2-plot"><rect x="54" y="33" width="344"
+height="133"/></clipPath></defs>
+<g clip-path="url(#payoff-decay-2-plot)"><g transform="matrix(68.8 0 0 -1.064 -702.8 86.2)"
+fill="none">
 <polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
 vector-effect="non-scaling-stroke"
-points="70,-2526 100,474 135,474"/>
-</g>
+points="11.000000,-55.00 11.550000,0.00 12.000000,45.00 16.000000,45.00"/>
+</g></g>
 </g></svg>
-<figcaption>Cash-secured 100 put (put bid=4.74)</figcaption>
+<figcaption>Cash-secured put</figcaption>
 </figure>
 <h2 id="wheel-strategy">Wheel strategy</h2>
 <p><strong class="cue">Position</strong> The wheel is a two-phase stateful income cycle that
@@ -395,81 +438,123 @@ puts at <span class="math inline">0.90 S_0</span> to <span class="math inline">0
 inline">1.15 S_0</span>. After a drawdown, beware selling a Phase 2 call whose strike <em>plus</em>
 call credit falls below your put-adjusted basis (<span class="math inline">K_c + C_b^{(2)} &lt; K_p
 - P_b</span>), which locks in a net loss if called away; by contrast, a call struck slightly below
-basis can still profit if its credit bridges the gap (with basis <span class="math
-inline">\$95.26</span>, selling a 95 call for <span class="math inline">\$0.50</span> still nets
-<span class="math inline">+\$24</span> if called away).</p>
+your put-adjusted basis (for instance, below <span class="math inline">\$11.55</span> in the SOFI
+cycle below) can still net a profit if called away whenever <span class="math inline">K_c +
+C_b^{(2)} &gt; K_p - P_b</span>.</p>
 <p><strong class="cue">Vol-aware note</strong> The wheel harvests high put IV on the way in and
 elevated call IV after a sell-off or volatility surge. Its hidden trap is <em>path dependence</em>:
-if a stock drops from $100 to $78 during Phase 1, the 110 call in Phase 2 will pay virtually
-nothing, forcing you either to accept tiny credits at <span class="math inline">K_c = 100</span> or
-to wait for a recovery.</p>
+if SOFI drops sharply below the <span class="math inline">\$12</span> put strike during Phase 1 (say
+into the single digits), an out-of-the-money <span class="math inline">\$14</span> call in Phase 2
+will pay virtually nothing, forcing you either to accept tiny credits near your <span class="math
+inline">\$11.55</span> basis or to wait for a recovery.</p>
 <p><strong class="cue">Chain checklist</strong> Check full underlying liquidity, put and call bid
-spreads across multiple strikes, earnings calendar before each cycle roll, cash reserve <span
-class="math inline">100 K_p</span>, and dividend dates during the stock-holding phase.</p>
-<p><strong class="cue">Worked example</strong> Suppose Phase 1 sells the 30-day 100 put from
-Table <a href="chain.html#tab:chain30">1.2</a> for <span class="math inline">P_b = 4.74</span> and
-is assigned just below 100, giving an effective basis of <span class="math inline">\$95.26</span>.
-Suppose spot hovers near 100 as Phase 2 opens with similar 30-day quotes, and you sell the 110 call
-for <span class="math inline">C_b^{(2)} = 1.22</span> (total option credit <span class="math
-inline">\$5.96</span> per share, or <span class="math inline">\$596</span>). Cumulative maximum
-profit for <span class="math inline">S_{T_2} \ge 110</span> is <span class="math inline">100(110 -
-100 + 5.96) = +\$1{,}596</span>; cumulative maximum loss at <span class="math inline">S_{T_2} =
-0</span> is <span class="math inline">-\$9{,}404</span>; cumulative breakeven is <span class="math
-inline">\$94.04</span>. Under a Phase 2 forecast <span class="math inline">(\mu = 0.02, s =
-0.09)</span> starting from <span class="math inline">S = 100</span>, <span class="math
-inline">F^{(2)} = 102.4342</span> and <span class="math inline">V_c(110) = 1.1644</span>, giving
-conditional cumulative <span class="math inline">\mathbb{E}[\Pi_{\rm Wheel}] =
-100(102.4342 - 95.26 - 1.1644 + 1.22) = +\$722.97</span>.</p>
+spreads and quote ages across multiple strikes, earnings calendar before each cycle roll, cash
+reserve <span class="math inline">100 K_p</span>, and dividend dates during the stock-holding
+phase.</p>
+<p><strong class="cue">Worked example</strong> Because a full wheel cycle requires a <em>future</em>
+option quote after assignment, the archived single-minute SOFI snapshot can ground Phase 1 directly
+and Phase 2 only as an <em>explicitly conditional proxy</em>.</p>
+<ul>
+<li>
+<p><strong>Phase 1 (observed CSP):</strong> Sell one 29-day SOFI 12 put
+(<code>SOFI261224P00012000</code>) from Table <a href="chain.html#tab:real-sofi-2026-12-24">1.4</a>
+at <span class="math inline">P_b = 0.45</span> (mid <span class="math inline">0.460</span>, quote
+age <span class="math inline">9.88\text{ s}</span>, size <span class="math inline">75 \times
+257</span>, spread <span class="math inline">4.35\%</span>, IV <span class="math
+inline">65.14\%</span>, <span class="math inline">\Delta = -0.2801</span>). If unassigned, Phase 1
+finishes with <span class="math inline">+\$45.00</span>. Phase 1 entry Greeks are <span class="math
+inline">\Delta = +28.01</span> sh, <span class="math inline">\Gamma = -14.01</span> sh/$, <span
+class="math inline">\Theta_{\rm day} = +\$1.35</span>/day, and <span class="math inline">\nu_{\rm
+pt} = -\$1.24</span>/pt.</p>
+</li>
+<li>
+<p><strong>Phase 2 (conditional assigned branch proxy):</strong> Assume assignment of 100 shares at
+<span class="math inline">\$12.00</span> (put-adjusted effective basis <span class="math
+inline">\$11.55</span>), followed by a recovery to the sampled <span class="math
+inline">\$13.085</span> spot and an identical fresh 29-day call market proxied by the same-minute 14
+call quote (<code>SOFI261224C00014000</code> identifies the historical proxy, not a future order):
+sell one 14 call at <span class="math inline">C_b^{(2)} = 0.49</span> (mid <span class="math
+inline">0.500</span>, quote age <span class="math inline">8.25\text{ s}</span>, size <span
+class="math inline">81 \times 30</span>, spread <span class="math inline">4.00\%</span>, IV <span
+class="math inline">56.94\%</span>, <span class="math inline">\Delta = 0.3750</span>, above the
+preferred <span class="math inline">0.35</span> delta ceiling). Phase 2 entry Greeks—reported
+separately from Phase 1, since the two phases never coexist—are <span class="math inline">\Delta =
++62.50</span> sh, <span class="math inline">\Gamma = -18.05</span> sh/$, <span class="math
+inline">\Theta_{\rm day} = +\$1.42</span>/day, and <span class="math inline">\nu_{\rm pt} =
+-\$1.40</span>/pt.</p>
+</li>
+</ul>
+<p>No second fill, future quote, assignment event, or unconditional cycle EV is observed in the
+archive. Conditional on assignment and the proxy call quote, cumulative option credit is <span
+class="math inline">+\$94.00</span> natural (<span class="math inline">+\$96.00</span> at mid,
+spread drag <span class="math inline">\$2.00</span>), net cumulative cash including the 100 assigned
+shares at <span class="math inline">\$12.00</span> is <span class="math inline">-\$1{,}106.00</span>
+(<span class="math inline">-\$1{,}104.00</span> at mid), cumulative maximum profit for <span
+class="math inline">S_{T_2} \ge 14</span> is <span class="math inline">100(14 - 12 + 0.45 + 0.49) =
++\$294.00</span>, cumulative maximum loss at <span class="math inline">S_{T_2} = 0</span> is <span
+class="math inline">-\$1{,}106.00</span>, and cumulative executable breakeven is <span class="math
+inline">\$11.06</span>. Under a Phase 2 scenario (<span class="math inline">\mu = 0.025825, s =
+0.137734</span>) starting from the assumed recovery to <span class="math inline">\$13.085</span>,
+<span class="math inline">F^{(2)} = 13.5553</span> and <span class="math inline">V_c^{(2)}(14) =
+0.5547</span> (a standalone Phase 2 call leg EV of <span class="math inline">-\$6.47</span> at the
+<span class="math inline">\$0.49</span> bid), giving conditional cumulative <span class="math
+inline">\mathbb{E}[\Pi_{\rm Wheel} \mid \text{assigned},\, K_c,\, C_b^{(2)}] = +\$194.05</span>.</p>
 <figure class="book-figure" id="payoff-decay-3">
 <svg viewBox="0 0 420 222" width="100%" role="img"
 aria-labelledby="payoff-decay-3-title payoff-decay-3-desc" xmlns="http://www.w3.org/2000/svg">
-<title id="payoff-decay-3-title">Wheel (assigned 100 put + short 110 call)</title>
-<desc id="payoff-decay-3-desc">Horizontal axis: Terminal spot Sₜ₂ (USD). Vertical axis: Profit /
-loss (USD). Plotted (spot, P/L) pairs: (70, -2404), (110, 1596), (135, 1596).</desc>
+<title id="payoff-decay-3-title">Wheel strategy</title>
+<desc id="payoff-decay-3-desc">Horizontal axis: SOFI horizon spot (USD). Vertical axis: Profit /
+loss (USD). Plotted (spot, P/L) pairs: (11.000000, -6.00), (11.060000, 0.00), (14.000000, 294.00),
+(16.000000, 294.00).</desc>
 <g font-family="system-ui, sans-serif" fill="#183448">
 <text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
 <path d="M54.000,33V166" stroke="#dce5e8"/>
-<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
-<path d="M106.923,33V166" stroke="#dce5e8"/>
-<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
-<path d="M159.846,33V166" stroke="#dce5e8"/>
-<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
-<path d="M212.769,33V166" stroke="#dce5e8"/>
-<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
-<path d="M265.692,33V166" stroke="#dce5e8"/>
-<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
-<path d="M318.615,33V166" stroke="#dce5e8"/>
-<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
-<path d="M371.538,33V166" stroke="#dce5e8"/>
-<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<text x="54" y="186" text-anchor="middle" font-size="13">11</text>
+<path d="M122.800,33V166" stroke="#dce5e8"/>
+<text x="122.8" y="186" text-anchor="middle" font-size="13">12</text>
+<path d="M191.600,33V166" stroke="#dce5e8"/>
+<text x="191.6" y="186" text-anchor="middle" font-size="13">13</text>
+<path d="M260.400,33V166" stroke="#dce5e8"/>
+<text x="260.4" y="186" text-anchor="middle" font-size="13">14</text>
+<path d="M329.200,33V166" stroke="#dce5e8"/>
+<text x="329.2" y="186" text-anchor="middle" font-size="13">15</text>
+<path d="M398.000,33V166" stroke="#dce5e8"/>
+<text x="398" y="186" text-anchor="middle" font-size="13">16</text>
 <path d="M54,166.000H398" stroke="#dce5e8"/>
-<text x="46" y="170" text-anchor="end" font-size="13">−3,000</text>
-<path d="M54,139.400H398" stroke="#dce5e8"/>
-<text x="46" y="143.4" text-anchor="end" font-size="13">−2,000</text>
-<path d="M54,112.800H398" stroke="#dce5e8"/>
-<text x="46" y="116.8" text-anchor="end" font-size="13">−1,000</text>
-<path d="M54,86.200H398" stroke="#dce5e8"/>
-<text x="46" y="90.2" text-anchor="end" font-size="13">0</text>
-<path d="M54,59.600H398" stroke="#dce5e8"/>
-<text x="46" y="63.6" text-anchor="end" font-size="13">1,000</text>
+<text x="46" y="170" text-anchor="end" font-size="13">−50</text>
+<path d="M54,147.000H398" stroke="#dce5e8"/>
+<text x="46" y="151" text-anchor="end" font-size="13">0</text>
+<path d="M54,128.000H398" stroke="#dce5e8"/>
+<text x="46" y="132" text-anchor="end" font-size="13">50</text>
+<path d="M54,109.000H398" stroke="#dce5e8"/>
+<text x="46" y="113" text-anchor="end" font-size="13">100</text>
+<path d="M54,90.000H398" stroke="#dce5e8"/>
+<text x="46" y="94" text-anchor="end" font-size="13">150</text>
+<path d="M54,71.000H398" stroke="#dce5e8"/>
+<text x="46" y="75" text-anchor="end" font-size="13">200</text>
+<path d="M54,52.000H398" stroke="#dce5e8"/>
+<text x="46" y="56" text-anchor="end" font-size="13">250</text>
 <path d="M54,33.000H398" stroke="#dce5e8"/>
-<text x="46" y="37" text-anchor="end" font-size="13">2,000</text>
-<path d="M54,86.200H398" stroke="#54717c" stroke-dasharray="4 3"/>
-<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ₂ (USD)</text>
-<g transform="matrix(5.29230769231 0 0 -0.0266 -316.461538462 86.2)" fill="none">
+<text x="46" y="37" text-anchor="end" font-size="13">300</text>
+<path d="M54,147.000H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">SOFI horizon spot (USD)</text>
+<defs><clipPath id="payoff-decay-3-plot"><rect x="54" y="33" width="344"
+height="133"/></clipPath></defs>
+<g clip-path="url(#payoff-decay-3-plot)"><g transform="matrix(68.8 0 0 -0.38 -702.8 147)"
+fill="none">
 <polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
 vector-effect="non-scaling-stroke"
-points="70,-2404 110,1596 135,1596"/>
-</g>
+points="11.000000,-6.00 11.060000,0.00 14.000000,294.00 16.000000,294.00"/>
+</g></g>
 </g></svg>
-<figcaption>Wheel (assigned 100 put + short 110 call)</figcaption>
+<figcaption>Wheel strategy</figcaption>
 </figure>
 <nav class="page-turns" aria-label="Chapter navigation"><a
 href="volatility.html"><small>Previous</small>Volatility (variance)</a>
 <a href="skew.html"><small>Next</small>Skew (asymmetry)</a>
 </nav>
 <div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
-pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.05 MB</a>
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.19 MB</a>
 </div>
 </article>
 </div>

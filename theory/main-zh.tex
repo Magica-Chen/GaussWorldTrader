@@ -27,14 +27,15 @@ pdfkeywords={期权，波动率，交易执行，风险}}
 \setlength{\emergencystretch}{1.5em}
 \newcommand{\cue}[1]{\par\smallskip\noindent{\sffamily\bfseries\color{pine}#1}\quad}
 \newcommand{\E}{\mathbb{E}}
-\newcommand{\paychart}[2]{\begin{center}\begin{tikzpicture}
+\newcommand{\paychart}[3][]{\begin{center}\begin{tikzpicture}
 \begin{axis}[width=.97\linewidth,height=5.5cm,grid=major,grid style={gray!16},
 tick label style={font=\footnotesize},label style={font=\small},
 scaled ticks=false,yticklabel style={/pgf/number format/1000 sep={}},
-xlabel={#1},ylabel={盈亏（美元）},xmin=70,xmax=135,
-xtick={70,80,90,100,110,120,130}]
-\addplot[gray,dashed] coordinates {(70,0)(135,0)};
-\addplot[pine,very thick,no marks] coordinates {#2};
+xlabel={#2},ylabel={盈亏（美元）},xmin=70,xmax=135,
+xtick={70,80,90,100,110,120,130},#1]
+\addplot[gray,dashed,samples=2,
+domain=\pgfkeysvalueof{/pgfplots/xmin}:\pgfkeysvalueof{/pgfplots/xmax}] {0};
+\addplot[pine,very thick,no marks] coordinates {#3};
 \end{axis}\end{tikzpicture}\end{center}}
 \title{期权链上的策略}
 \author{Zexun Chen}

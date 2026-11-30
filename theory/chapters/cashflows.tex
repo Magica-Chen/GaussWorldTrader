@@ -37,27 +37,33 @@ expiration is
 In an actual brokerage account, five additional ledger lines enter realized PnL: cash
 financing or margin interest, stock dividends, short-stock borrow fees, commissions and
 exchange fees, and the exit spread if you close before expiration. Our worked examples set
-these lines to zero so that the quoted premium and terminal obligations stand out cleanly.
-Whenever carry or borrow is material (such as a deep-in-the-money spread, a long-dated
-LEAPS, or a hard-to-borrow short stock), discount or compound every cashflow to a single
-valuation date before comparing alternatives.
+these unobserved lines to zero (and proxy stock legs at the archived SIP midpoint) so that
+the quoted option premium and terminal obligations stand out cleanly. Whenever carry or
+borrow is material (such as a deep-in-the-money spread, a long-dated LEAPS, or a
+hard-to-borrow short stock), discount or compound every cashflow to a single valuation
+date before comparing alternatives.
 
-\cue{Worked example: executable versus midpoint} Consider the 30-day 100/110 bull call
-spread from Table~\ref{tab:chain30}: buy one 100 call ($n_1=+1, a_1=4.86$) and sell one
-110 call ($n_2=-1, b_2=1.22$). The executable option cashflow is
-$B = -(4.86) + 1.22 = -3.64$, a debit of $D = \$3.64$ per share (\$364 per package).
-At $S_T = 107$, the 100 call delivers \$7.00, the 110 call expires worthless, and
-$\Pi(107) = 100(7 - 0 - 3.64) = +\$336$. At $S_T = 112$, the calls deliver \$12 and owe
-\$2, capping profit at $\Pi(112) = 100(10 - 3.64) = +\$636$. Below $100$, both calls
-expire worthless and loss is capped at $-\$364$. The executable breakeven is
-$100 + 3.64 = 103.64$.
+\cue{Worked example: executable versus midpoint} Consider the 36-day SPY 708/787 bull call
+spread from the archived 25~November 2026 chain (summarized in
+Table~\ref{tab:real-spy-2026-12-31}): buy one \texttt{SPY261231C00708000}
+($n_1=+1, a_1=25.87, m_1=25.660$) and sell one \texttt{SPY261231C00787000}
+($n_2=-1, b_2=0.36, m_2=0.370$). The executable option cashflow is
+$B = -25.87 + 0.36 = -25.51$, a natural debit of $D = \$25.51$ per share (\$2{,}551.00 per
+package). At $S_T = 750$, the 708 call delivers \$42.00, the 787 call expires worthless,
+and $\Pi(750) = 100(42 - 25.51) = +\$1{,}649.00$. At $S_T = 800$, the calls deliver \$92.00
+and owe \$13.00, capping profit at $\Pi(800) = 100(79 - 25.51) = +\$5{,}349.00$. At or below
+\$708, both calls expire worthless and loss is capped at $-\$2{,}551.00$. The executable
+breakeven is $708 + 25.51 = \$733.51$.
 
-Had you priced both legs at their midpoints (\$4.80 and \$1.28), the spreadsheet would have
-recorded a debit of \$3.52, a maximum profit of \$648, and a breakeven of \$103.52. That
-twelve-cent gap (\$12 per spread, or 3.4\% of debit) is not a rounding nuisance: it is the
-exact dollar cost of crossing both spreads, and it compounds rapidly on four-leg structures
-such as iron condors (where crossing all four spreads in Table~\ref{tab:chain30} costs
-\$24 per package against a \$202 credit---nearly 12\% of maximum profit).
+Had you priced both legs at their midpoints (\$25.660 and \$0.370), the spreadsheet would
+have recorded a debit of \$25.29 (\$2{,}529.00), a maximum profit of \$5{,}371.00, and a
+breakeven of \$733.29. That \$0.22/share gap (\$22.00 per spread, or 0.86\% of natural
+debit) is the exact dollar cost of crossing both spreads. Even on a deep institutional ETF
+like SPY, spread drag escalates sharply on four-contract structures with modest net
+credits: on the 36-day SPY 726/716/691 put broken-wing butterfly in Chapter~\ref{ch:mixed},
+crossing all four quotes costs \$42.00 out of a \$339.00 midpoint credit (leaving \$297.00
+at natural prices, or 14.14\% friction)---enough to flip the trade's expected P/L from
+positive at midpoint (+\$23.72) to \emph{negative} at natural prices ($-\$18.28$).
 
 \section{Midpoint, microprice, and effective spread}
 Because you rarely want to cross a wide spread blindly, you need an intraday reference price
@@ -68,13 +74,23 @@ from top-of-book chain fields:
   m_{\mu} &= \frac{a Q_b + b Q_a}{Q_b + Q_a} \qquad \text{(top-of-book microprice)}.
 \end{align}
 The microprice weights each side by the \emph{opposite} displayed size, leaning toward the
-thinner side where queue pressure is more likely to lift or hit first. Suppose the 30-day
-105 call is quoted \$2.61 bid for $Q_b = 30$ contracts by \$2.71 offered for $Q_a = 10$
-contracts. The arithmetic midpoint is $\$2.66$, while the microprice is
-$(2.71 \times 30 + 2.61 \times 10) / 40 = \$2.685$, signaling that immediate buy pressure
-sits closer to the offer. Remember that displayed option quotes are frequently maintained
-by automated market makers who can replenish a small offer instantly; treat microprice as
-a short-lived execution cue to log rather than a durable forecast of fair value.
+thinner side where queue pressure is more likely to lift or hit first. Compare two actual
+quotes from our 25~November 2026 archive:
+\begin{itemize}
+  \item \texttt{SPY261231C00716000} (Table~\ref{tab:real-spy-2026-12-31}) quotes \$20.39
+  bid for $Q_b = 45$ contracts by \$20.49 offered for $Q_a = 80$ contracts. Its arithmetic
+  midpoint is \$20.440, while its microprice is
+  $(20.49 \times 45 + 20.39 \times 80)/125 = \$20.4260$, leaning slightly toward the bid
+  because displayed offer depth is heavier.
+  \item \texttt{SOFI261224C00013000} (Table~\ref{tab:real-sofi-2026-12-24}) quotes \$0.94
+  bid for $Q_b = 147$ contracts by \$0.97 offered for $Q_a = 25$ contracts. Its arithmetic
+  midpoint is \$0.955, while its microprice jumps to
+  $(0.97 \times 147 + 0.94 \times 25)/172 = \$0.9656$, signaling that immediate buy
+  pressure sits much closer to the thinner offer.
+\end{itemize}
+Remember that displayed option quotes are frequently maintained by automated market makers
+who can replenish a small offer instantly; treat microprice as a short-lived execution cue
+to log rather than a durable forecast of fair value.
 
 Once an order fills at execution price $p_{\rm fill}$, measure execution quality against
 the arrival midpoint $m_0$ recorded at decision time:
@@ -83,39 +99,47 @@ the arrival midpoint $m_0$ recorded at decision time:
   \qquad d = \begin{cases} +1 & \text{for a buy},\\ -1 & \text{for a sell}.\end{cases}
 \]
 The one-way implementation cost relative to arrival mid is half the effective spread,
-$d(p_{\rm fill} - m_0)$, multiplied by $M$ per contract. If you buy the 105 call at
-\$2.69 when arrival mid is \$2.66, your effective spread is \$0.06 (compared with a
-quoted spread of \$0.10), and your one-way slippage relative to mid is \$3.00 per contract.
+$d(p_{\rm fill} - m_0)$, multiplied by $M$ per contract. Because the archive records quotes
+rather than fills, take a hypothetical fill illustration on \texttt{SPY261231C00716000}:
+buying at \$20.46 against its arrival midpoint of \$20.440 produces an effective spread of
+\$0.04 (versus the \$0.10 quoted spread) and a one-way slippage of \$2.00 per contract.
 A full round trip incurs two execution decisions plus commissions and exchange fees, and if
 the trade is held only briefly, the exit spread can erase an otherwise sound entry fill.
 
 \begin{table}[ht]
 \centering
 \small
-\begin{tabular}{@{}l rrr r@{}}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}l rrr r@{}}
 \toprule
-Structure (30 DTE, 1 pkg) & $B_{\rm mid}$ (\$) & $B_{\rm exec}$ (\$) & Spread drag (\$) & Drag / $|B_{\rm exec}|$ \\
+Structure (archived snapshot, 1 pkg) & $B_{\rm mid}$ (\$/sh) & $B_{\rm exec}$ (\$/sh) & Spread drag (\$/pkg) & Drag / $(M|B_{\rm exec}|)$ \\
 \midrule
-Long 105 call              & $-2.66$ & $-2.71$ &  5.00 &  1.85\% \\
-Bull call 100/110          & $-3.52$ & $-3.64$ & 12.00 &  3.30\% \\
-Long straddle 100          & $-9.60$ & $-9.72$ & 12.00 &  1.23\% \\
-Short strangle 90/110      & $+2.71$ & $+2.59$ & 12.00 &  4.63\% \\
-Iron condor 80/90/110/120  & $+2.26$ & $+2.02$ & 24.00 & 11.88\% \\
-Put BWB 105/100/90         & $+0.51$ & $+0.28$ & 23.00 & 82.14\% \\
+SPY 36d Long 720 call                  & $-18.030$ & $-18.080$ &  5.00 &  0.28\% \\
+SPY 36d Bull call 708/787              & $-25.290$ & $-25.510$ & 22.00 &  0.86\% \\
+SPY 36d Long straddle 716              & $-40.520$ & $-40.650$ & 13.00 &  0.32\% \\
+SPY 36d Short strangle 667/752         & $+12.135$ & $+12.060$ &  7.50 &  0.62\% \\
+SPY 36d Iron condor 645/679/747/781    &  $+9.660$ &  $+9.530$ & 13.00 &  1.36\% \\
+SPY 36d Put BWB 726/716/691            &  $+3.390$ &  $+2.970$ & 42.00 & 14.14\% \\
+SOFI 51d Collar 12P/14C (options only) &  $+0.105$ &  $+0.090$ &  1.50 & 16.67\% \\
 \bottomrule
-\end{tabular}
-\caption{One-way natural spread cost (crossing all legs at entry) for representative
-structures priced from Table~\ref{tab:chain30}. Four-contract structures with tight net
-premiums face severe percentage friction if executed at natural prices.}
+\end{tabular}}
+\caption{One-way natural spread cost (crossing all option legs at entry) for
+representative structures from the 25~November 2026 archive
+(Tables~\ref{tab:real-spy-2026-12-31} and~\ref{tab:real-sofi-2027-01-15} and the full
+retained SPY chain in \texttt{theory/\allowbreak data/\allowbreak snapshot\_spy.csv}). Option cash columns are in
+dollars per share, spread drag is in dollars per 100-share package ($M=100$), and the
+final column divides package drag by $M|B_{\rm exec}|$ (for example,
+$\$5.00 / (100 \times \$18.080) = 0.28\%$ on the long 720 call).}
 \label{tab:spread-drag}
 \end{table}
 
-Table~\ref{tab:spread-drag} illustrates why bid/ask awareness changes strategy selection.
-Crossing the spread on a single ATM/NTM call costs 1.85\% of debit. Crossing all four legs
-of a 105/100/90 put broken-wing butterfly consumes \$23 out of a \$51 midpoint credit
-(leaving only \$28 at natural prices). Without a multi-leg limit order that recaptures a
-meaningful share of that spread, the broken-wing butterfly starts with an overwhelming
-handicap.
+Table~\ref{tab:spread-drag} shows how real market liquidity separates structures. On SPY,
+crossing the bid/ask on a single ATM/NTM call (720C) costs only \$5.00 (0.28\% of debit),
+and even a four-leg iron condor costs \$13.00 (1.36\% of its \$953.00 credit). By contrast,
+the four-contract SPY 726/716/691 put broken-wing butterfly surrenders \$42.00 out of its
+\$339.00 midpoint credit (14.14\% of natural credit), and the option collar on SOFI
+(12P/14C) surrenders \$1.50 out of a \$10.50 midpoint credit (16.67\% of natural credit).
+Without a multi-leg limit order that recaptures a meaningful share of that spread, thin-net
+structures start with a severe handicap.
 
 \section{Expected payoff under a forecast distribution}
 Knowing what a trade costs is half the decision; the other half is estimating what its
@@ -150,12 +174,14 @@ difference: Black--Scholes prices contracts under the \emph{risk-neutral} measur
 $\sigma_{\rm imp}$), whereas \eqref{eq:lognormal-V} evaluates expected terminal cashflows
 under your \emph{physical} forecast $(\mu, s)$. The model used to invert option quotes into
 implied volatility answers a different question from the statistical model used to estimate
-trading edge.
+trading edge. Throughout Part~II, each scenario's $(\mu, s)$ is an explicit forecast
+assumption expressed relative to horizon ATM implied volatility rather than an estimated
+live signal from the archive.
 
 A directional probability alone---say, ``a 60\% chance the stock finishes higher''---is
 never enough to price an option. The call integral $V_c(K)$ weights every outcome above $K$
 by how far above $K$ it lands. Two distributions with the exact same probability of
-finishing above \$105 can assign completely different fair values to the 105 call if one
+finishing above \$720 can assign completely different fair values to the 720 call if one
 has fatter upside tails. Similarly, around earnings or macro announcements where returns
 are bimodal, a single Gaussian understates jump risk. Because expectation is linear, a
 regime mixture $f(x) = \sum_{r=1}^R w_r f_r(x)$ with weights $\sum_r w_r = 1$ requires no
@@ -164,7 +190,7 @@ new machinery: evaluate $F^{(r)}, V_c^{(r)}(K), V_p^{(r)}(K)$ inside each regime
 \[
   V_c(K) = \sum_{r=1}^R w_r V_c^{(r)}(K), \qquad V_p(K) = \sum_{r=1}^R w_r V_p^{(r)}(K).
 \]
-Chapter~\ref{ch:events} uses this two-regime mixture explicitly to price earnings straddles
+Chapter~\ref{ch:events} uses this two-regime mixture framework to analyze event straddles
 and strangles.
 
 \cue{From forecast value to reservation price} Let $V_{\rm pkg} = h(F - S_0) + \sum_i n_i V_i$
@@ -182,13 +208,14 @@ Equivalently, for a credit entry ($B = +\mathrm{Cr}$), the minimum acceptable cr
 Keep the signed value $V_{\rm pkg}$ rather than $|V_{\rm pkg}|$: a credit package can have
 a \emph{positive} forecast terminal value $V_{\rm pkg} > 0$, yet $\mathrm{Cr}_{\min}$ turns
 negative (allowing a debit) only when $V_{\rm pkg}$ exceeds the combined hurdle
-$\text{fees} + \text{expected exit friction} + e_{\min}$. For example, the worked
-90P/110C bullish risk reversal in Chapter~\ref{ch:skew} has $V_{\rm pkg} \approx +\$2.1171$
-before its $\$0.03$ entry credit: against a $\$2.50$ combined hurdle, $\mathrm{Cr}_{\min}
-= +\$0.3829$ (still requiring a credit), whereas against a $\$1.00$ hurdle,
-$\mathrm{Cr}_{\min} = -\$1.1171$ (tolerating a debit up to $\$1.1171$). Never equate a raw
-theoretical edge of two cents per share with a tradable signal when your model's forecast
-uncertainty is twenty cents.
+$\text{fees} + \text{expected exit friction} + e_{\min}$. For example, the worked SPY
+673P/750C bullish risk reversal in Chapter~\ref{ch:skew} has
+$V_{\rm pkg} = 17.0102 - 1.0402 = +\$15.9700$/share before its \$4.00/share natural entry
+credit: against a \$20.00/share combined hurdle, $\mathrm{Cr}_{\min} = +\$4.0300$ (still
+requiring more credit than the market's \$4.00), whereas against a \$10.00/share hurdle,
+$\mathrm{Cr}_{\min} = -\$5.9700$ (tolerating a debit up to \$5.9700). Never equate a raw
+theoretical edge of a few cents per share with a tradable signal when your model's forecast
+uncertainty is far larger.
 
 \section{Exact breakevens and extreme payoffs}
 Every single-expiry package \eqref{eq:pnl} is continuous and piecewise linear in $S_T$ on
@@ -215,6 +242,7 @@ extrema:
 \end{enumerate}
 
 Run this calculation at executable cashflows $B$ rather than midpoints, checking beyond
-$[70, 135]$ where ratio spreads or risk reversals can hide extra roots or unbounded tails.
-Every chart in Part~II places explicit vertices at all strikes so corners match the
+each chart's plotted spot window ($[608, 824]$ for SPY and $[11, 16]$ for SOFI) where
+ratio spreads or risk reversals can hide extra roots or unbounded tails. Every
+single-expiry chart in Part~II places explicit vertices at all strikes so corners match the
 algebraic kinks.

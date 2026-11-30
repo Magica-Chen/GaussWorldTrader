@@ -78,7 +78,7 @@ call)</a>
 <div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
 Chain</a>
 <a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
-PDF · 1.05 MB</a>
+PDF · 1.19 MB</a>
 </div>
 <p class="chapter-label">Chapter 5 <span> / </span> Strategies by axis</p>
 <h1 id="ch:direction">Direction (mean return)</h1>
@@ -86,17 +86,22 @@ PDF · 1.05 MB</a>
 return distribution: the drift of the underlying price over the option horizon. When the stock moves
 in your forecast direction fast enough to overcome paid premium and time decay, positive or negative
 delta exposure generates profit; when the stock stalls or reverses, premium decays against you. This
-chapter covers single-leg directional options (long call and long put) and stock-plus-call overlays
-(stock plus long call and protective call). Defined-risk vertical spreads appear in Chapter <a
+chapter covers single-leg directional options (long call and long put, illustrated on the archived
+36-day SPY chain) and stock-plus-call overlays (stock plus long call and protective call,
+illustrated on the archived SOFI chains from the same 25 Nov 2026 15:30 ET snapshot introduced in
+Chapter <a href="chain.html#ch:chain">1</a>). Defined-risk vertical spreads appear in Chapter <a
 href="mixed.html#ch:mixed">14</a>, and put-based equity hedges appear in Chapters <a
 href="skew.html#ch:skew">8</a> and <a href="convexity.html#ch:convexity">10</a>.</p>
 <div aria-labelledby="tab:dir-summary-caption" class="table-scroll" id="tab:dir-summary"
 role="region" tabindex="0">
 <table>
-<caption id="tab:dir-summary-caption">Table 5.1. Directional strategies priced from the 30-day
-illustrative chain (Table <a href="chain.html#tab:chain30">1.2</a>, <span class="math
-inline">S_0=100</span>). All maxima and minima respect <span class="math inline">S_T \ge
-0</span>.</caption>
+<caption id="tab:dir-summary-caption">Table 5.1. Directional strategies priced from the 25 Nov 2026
+15:30 ET archived snapshot (Chapter <a href="chain.html#ch:chain">1</a>): SPY 36 DTE (SIP mid
+$715.685, summarized in Table <a href="chain.html#tab:real-spy-2026-12-31">1.2</a>, with strike 715
+from the full archived slice) for single-leg options; SOFI 51 DTE (Table <a
+href="chain.html#tab:real-sofi-2027-01-15">1.5</a>) and 29 DTE (Table <a
+href="chain.html#tab:real-sofi-2026-12-24">1.4</a>, SIP mid $13.085 proxy) for stock-plus-call
+overlays. All maxima and minima respect <span class="math inline">S_T \ge 0</span>.</caption>
 <thead>
 <tr>
 <th scope="col">Strategy</th>
@@ -115,44 +120,44 @@ inline">S_0=100</span>). All maxima and minima respect <span class="math inline"
 <td>Unlimited</td>
 <td><span class="math inline">-100 C_a</span>
 </td>
-<td class="num"><span class="math inline">K=105, C_a=2.71</span>
+<td class="num">SPY <span class="math inline">720C, C_a{=}18.08</span>
 </td>
-<td class="num">107.71</td>
+<td class="num">738.08</td>
 </tr>
 <tr>
 <td>Long put</td>
 <td>Buy 1 put <span class="math inline">K</span>
 </td>
-<td><span class="math inline">100(K-P_a)</span>
+<td><span class="math inline">100(K{-}P_a)</span>
 </td>
 <td><span class="math inline">-100 P_a</span>
 </td>
-<td class="num"><span class="math inline">K=95, P_a=2.80</span>
+<td class="num">SPY <span class="math inline">715P, P_a{=}19.77</span>
 </td>
-<td class="num">92.20</td>
+<td class="num">695.23</td>
 </tr>
 <tr>
 <td>Stock + long call</td>
-<td>Long stock + buy call <span class="math inline">K</span>
+<td>Long stk + call <span class="math inline">K</span>
 </td>
 <td>Unlimited</td>
-<td><span class="math inline">-100(S_0+C_a)</span>
+<td><span class="math inline">-100(S_0{+}C_a)</span>
 </td>
-<td class="num"><span class="math inline">K=110, C_a=1.34</span>
+<td class="num">SOFI <span class="math inline">14C, C_a{=}0.78</span>
 </td>
-<td class="num">101.34</td>
+<td class="num">13.865</td>
 </tr>
 <tr>
 <td>Protective call</td>
-<td>Short stock + buy call <span class="math inline">K</span>
+<td>Short stk + call <span class="math inline">K</span>
 </td>
-<td><span class="math inline">100(S_0-C_a)</span>
+<td><span class="math inline">100(S_0{-}C_a)</span>
 </td>
-<td><span class="math inline">100(S_0-K-C_a)</span>
+<td><span class="math inline">100(S_0{-}K{-}C_a)</span>
 </td>
-<td class="num"><span class="math inline">K=110, C_a=1.34</span>
+<td class="num">SOFI <span class="math inline">14C, C_a{=}0.51</span>
 </td>
-<td class="num">98.66</td>
+<td class="num">12.575</td>
 </tr>
 </tbody>
 </table>
@@ -187,71 +192,80 @@ volatility compression that can offset a moderate rally in spot.</p>
 <p><strong class="cue">Chain checklist</strong> Verify real-time OPRA quote timestamp, ask size
 <span class="math inline">Q_a \ge</span> target contracts, relative spread <span class="math
 inline">(C_a - C_b)/C_m \le 10\%</span> (prefer <span class="math inline">\le 5\%</span>), positive
-bid, prior OI <span class="math inline">\ge 100</span>, ex-dividend date (large dividends depress
-call value), and whether an upcoming earnings announcement inflates front IV.</p>
-<p><strong class="cue">Worked example</strong> Buy one 30-day 105 call from Table <a
-href="chain.html#tab:chain30">1.2</a> at <span class="math inline">C_a = 2.71</span> (mid <span
-class="math inline">2.66</span>, one-way spread drag <span class="math inline">\$5.00</span>,
-relative spread <span class="math inline">3.76\%</span>). Maximum loss is <span class="math
-inline">-\$271</span> at <span class="math inline">S_T \le 105</span>, maximum profit is unlimited,
-and executable breakeven is <span class="math inline">\$107.71</span> (versus <span class="math
-inline">\$107.66</span> at mid). Entry Greeks from Table <a href="greeks.html#tab:greeks30">4.1</a>
-are <span class="math inline">\Delta = +35.9</span> sh, <span class="math inline">\Gamma =
-+3.22</span> sh/$, <span class="math inline">\Theta_{\rm day} = -\$7.23</span>/day, and <span
-class="math inline">\nu_{\rm pt} = +\$10.71</span>/pt. Under a bullish 30-day forecast <span
-class="math inline">(\mu = 0.06, s = 0.12)</span>, equation <a
-href="cashflows.html#eq:lognormal-V">(2.5)</a> gives <span class="math inline">F = 106.95</span> and
-<span class="math inline">V_c(105) = 6.1053</span>, so <span class="math inline">\mathbb{E}[\Pi_{\rm
-LC}] = 100(6.1053 - 2.71) = +\$339.53</span> at the ask (<span class="math inline">\$344.53</span>
-at mid).</p>
+bid, prior OI <span class="math inline">\ge 100</span> (note that OI and session volume are absent
+from the single-minute archive), ex-dividend date (large dividends depress call value), and whether
+an upcoming event inflates front IV.</p>
+<p><strong class="cue">Worked example</strong> From the 25 Nov 2026 15:30 ET SPY snapshot (SIP
+midpoint <span class="math inline">\$715.685</span>, Table <a
+href="chain.html#tab:real-spy-2026-12-31">1.2</a>), buy one 36-day 720 call
+(<code>SPY261231C00720000</code>) at <span class="math inline">C_a = 18.08</span> (<span class="math
+inline">C_b = 17.98</span>, mid <span class="math inline">18.030</span>, one-way spread drag <span
+class="math inline">\$5.00</span>, relative spread <span class="math inline">0.55\%</span>,
+displayed size <span class="math inline">45 \times 146</span>, quote age <span class="math
+inline">1.31\text{ s}</span>, archived IV <span class="math inline">20.96\%</span>, <span
+class="math inline">\Delta = 0.4997</span>). Natural entry cash is <span class="math
+inline">-\$1{,}808.00</span> (<span class="math inline">-\$1{,}803.00</span> at mid), before fees,
+carry, and dividends. Maximum loss is <span class="math inline">-\$1{,}808.00</span> for <span
+class="math inline">S_T \le 720</span>, maximum profit is unlimited, and executable breakeven is
+<span class="math inline">\$738.08</span>. Archived vendor entry Greeks (Chapter <a
+href="greeks.html#ch:greeks">4</a>) are <span class="math inline">\Delta = +49.97</span> sh, <span
+class="math inline">\Gamma = +0.85</span> sh/$, <span class="math inline">\Theta_{\rm day} =
+-\$29.88</span>/day, and <span class="math inline">\nu_{\rm pt} = +\$89.65</span>/pt. Under a
+bullish 36-day physical scenario (<span class="math inline">\mu = 0.046175, s = 0.071039</span>; an
+assumed calculation input rather than an estimated signal), equation <a
+href="cashflows.html#eq:lognormal-V">(2.5)</a> gives mean spot <span class="math inline">F =
+751.4005</span> and <span class="math inline">V_c(720) = 40.1980</span>, so <span class="math
+inline">\mathbb{E}[\Pi_{\rm LC}] = 100(40.1980 - 18.08) = +\$2{,}211.80</span> at the ask.</p>
 <figure class="book-figure" id="payoff-direction-1">
 <svg viewBox="0 0 420 222" width="100%" role="img"
 aria-labelledby="payoff-direction-1-title payoff-direction-1-desc"
 xmlns="http://www.w3.org/2000/svg">
-<title id="payoff-direction-1-title">Long 105 call (call ask=2.71)</title>
-<desc id="payoff-direction-1-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit
-/ loss (USD). Plotted (spot, P/L) pairs: (70, -271), (105, -271), (135, 2729).</desc>
+<title id="payoff-direction-1-title">Long call</title>
+<desc id="payoff-direction-1-desc">Horizontal axis: SPY horizon spot (USD). Vertical axis: Profit
+/ loss (USD). Plotted (spot, P/L) pairs: (608.000000, -1808.00), (720.000000, -1808.00),
+(738.080000, 0.00), (824.000000, 8592.00).</desc>
 <g font-family="system-ui, sans-serif" fill="#183448">
 <text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
-<path d="M54.000,33V166" stroke="#dce5e8"/>
-<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
-<path d="M106.923,33V166" stroke="#dce5e8"/>
-<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
-<path d="M159.846,33V166" stroke="#dce5e8"/>
-<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
-<path d="M212.769,33V166" stroke="#dce5e8"/>
-<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
-<path d="M265.692,33V166" stroke="#dce5e8"/>
-<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
-<path d="M318.615,33V166" stroke="#dce5e8"/>
-<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
-<path d="M371.538,33V166" stroke="#dce5e8"/>
-<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M81.074,33V166" stroke="#dce5e8"/>
+<text x="81.0741" y="186" text-anchor="middle" font-size="13">625</text>
+<path d="M120.889,33V166" stroke="#dce5e8"/>
+<text x="120.889" y="186" text-anchor="middle" font-size="13">650</text>
+<path d="M160.704,33V166" stroke="#dce5e8"/>
+<text x="160.704" y="186" text-anchor="middle" font-size="13">675</text>
+<path d="M200.519,33V166" stroke="#dce5e8"/>
+<text x="200.519" y="186" text-anchor="middle" font-size="13">700</text>
+<path d="M240.333,33V166" stroke="#dce5e8"/>
+<text x="240.333" y="186" text-anchor="middle" font-size="13">725</text>
+<path d="M280.148,33V166" stroke="#dce5e8"/>
+<text x="280.148" y="186" text-anchor="middle" font-size="13">750</text>
+<path d="M319.963,33V166" stroke="#dce5e8"/>
+<text x="319.963" y="186" text-anchor="middle" font-size="13">775</text>
+<path d="M359.778,33V166" stroke="#dce5e8"/>
+<text x="359.778" y="186" text-anchor="middle" font-size="13">800</text>
 <path d="M54,166.000H398" stroke="#dce5e8"/>
-<text x="46" y="170" text-anchor="end" font-size="13">−500</text>
-<path d="M54,147.000H398" stroke="#dce5e8"/>
-<text x="46" y="151" text-anchor="end" font-size="13">0</text>
-<path d="M54,128.000H398" stroke="#dce5e8"/>
-<text x="46" y="132" text-anchor="end" font-size="13">500</text>
-<path d="M54,109.000H398" stroke="#dce5e8"/>
-<text x="46" y="113" text-anchor="end" font-size="13">1,000</text>
-<path d="M54,90.000H398" stroke="#dce5e8"/>
-<text x="46" y="94" text-anchor="end" font-size="13">1,500</text>
-<path d="M54,71.000H398" stroke="#dce5e8"/>
-<text x="46" y="75" text-anchor="end" font-size="13">2,000</text>
-<path d="M54,52.000H398" stroke="#dce5e8"/>
-<text x="46" y="56" text-anchor="end" font-size="13">2,500</text>
+<text x="46" y="170" text-anchor="end" font-size="13">−2,500</text>
+<path d="M54,139.400H398" stroke="#dce5e8"/>
+<text x="46" y="143.4" text-anchor="end" font-size="13">0</text>
+<path d="M54,112.800H398" stroke="#dce5e8"/>
+<text x="46" y="116.8" text-anchor="end" font-size="13">2,500</text>
+<path d="M54,86.200H398" stroke="#dce5e8"/>
+<text x="46" y="90.2" text-anchor="end" font-size="13">5,000</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">7,500</text>
 <path d="M54,33.000H398" stroke="#dce5e8"/>
-<text x="46" y="37" text-anchor="end" font-size="13">3,000</text>
-<path d="M54,147.000H398" stroke="#54717c" stroke-dasharray="4 3"/>
-<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
-<g transform="matrix(5.29230769231 0 0 -0.038 -316.461538462 147)" fill="none">
+<text x="46" y="37" text-anchor="end" font-size="13">10,000</text>
+<path d="M54,139.400H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">SPY horizon spot (USD)</text>
+<defs><clipPath id="payoff-direction-1-plot"><rect x="54" y="33" width="344"
+height="133"/></clipPath></defs>
+<g clip-path="url(#payoff-direction-1-plot)"><g transform="matrix(1.59259259259 0 0 -0.01064
+-914.296296296 139.4)" fill="none">
 <polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
 vector-effect="non-scaling-stroke"
-points="70,-271 105,-271 135,2729"/>
-</g>
+points="608.000000,-1808.00 720.000000,-1808.00 738.080000,0.00 824.000000,8592.00"/>
+</g></g>
 </g></svg>
-<figcaption>Long 105 call (call ask=2.71)</figcaption>
+<figcaption>Long call</figcaption>
 </figure>
 <h2 id="long-put">Long put</h2>
 <p><strong class="cue">Position</strong> Buy one put at strike <span class="math inline">K</span>
@@ -273,76 +287,88 @@ class="math inline">1.00 S_0</span> (<span class="math inline">|\Delta| \in [0.4
 with 30–60 DTE, working limit orders inside the spread.</p>
 <p><strong class="cue">Vol-aware note</strong> Equity downside skew makes OTM puts systematically
 more expensive in IV terms than equidistant calls: in Table <a
-href="chain.html#tab:chain30">1.2</a>, the 95 put carries 43.50% IV versus 40.50% on the 105 call.
-On the other hand, sharp sell-offs typically lift implied volatility, giving long puts a favorable
-spot–volatility correlation (positive vega tailwind when spot falls). When skew is already steep and
-IV percentile is elevated, switching to a bear put spread (Chapter <a
-href="mixed.html#ch:mixed">14</a>) helps offset the high put IV.</p>
+href="chain.html#tab:real-spy-2026-12-31">1.2</a>, the 680 put (<span class="math inline">\Delta =
+-0.2533</span>) carries <span class="math inline">28.22\%</span> archived IV versus <span
+class="math inline">17.19\%</span> on the 750 call (<span class="math inline">\Delta =
+0.2207</span>), and the 36-day 25-delta risk reversal sits at <span class="math
+inline">\mathrm{RR}_{25} = -10.750</span> volatility points. On the other hand, sharp sell-offs
+typically lift implied volatility, giving long puts a favorable spot–volatility correlation
+(positive vega tailwind when spot falls). When skew is already steep and IV percentile is elevated,
+switching to a bear put spread (Chapter <a href="mixed.html#ch:mixed">14</a>) helps offset the high
+put IV.</p>
 <p><strong class="cue">Chain checklist</strong> Check live OPRA quote age, ask size <span
 class="math inline">Q_a</span>, relative spread <span class="math inline">(P_a - P_b)/P_m \le
-10\%</span>, put IV against ATM IV (skew steepness), prior OI and session volume, and whether an
-upcoming dividend is already priced into the put.</p>
-<p><strong class="cue">Worked example</strong> Buy one 30-day 95 put from Table <a
-href="chain.html#tab:chain30">1.2</a> at <span class="math inline">P_a = 2.80</span> (mid <span
-class="math inline">2.75</span>, spread drag <span class="math inline">\$5.00</span>, relative
-spread <span class="math inline">3.64\%</span>). Maximum loss is <span class="math
-inline">-\$280</span> for <span class="math inline">S_T \ge 95</span>, maximum profit is <span
-class="math inline">100(95 - 2.80) = +\$9{,}220</span> at <span class="math inline">S_T = 0</span>,
-and executable breakeven is <span class="math inline">\$92.20</span>. Entry Greeks are <span
-class="math inline">\Delta = -31.8</span> sh, <span class="math inline">\Gamma = +2.86</span> sh/$,
-<span class="math inline">\Theta_{\rm day} = -\$7.41</span>/day, and <span class="math
-inline">\nu_{\rm pt} = +\$10.22</span>/pt. Under a bearish forecast <span class="math inline">(\mu =
--0.06, s = 0.12)</span>, <span class="math inline">F = 94.86</span> and <span class="math
-inline">V_p(95) = 4.6137</span>, yielding <span class="math inline">\mathbb{E}[\Pi_{\rm LP}] =
-100(4.6137 - 2.80) = +\$181.37</span> at the ask (<span class="math inline">\$186.37</span> at
-mid).</p>
+10\%</span>, put IV against ATM IV (skew steepness), prior OI and session volume (not recorded in
+the archived minute), and whether an upcoming dividend is already priced into the put.</p>
+<p><strong class="cue">Worked example</strong> From the archived SPY 2026-12-31 chain (summarized in
+Table <a href="chain.html#tab:real-spy-2026-12-31">1.2</a>; strike 715 sits between the tabulated
+710 and 716 rows), buy one 36-day 715 put (<code>SPY261231P00715000</code>) at <span class="math
+inline">P_a = 19.77</span> (<span class="math inline">P_b = 19.62</span>, mid <span class="math
+inline">19.695</span>, spread drag <span class="math inline">\$7.50</span>, relative spread <span
+class="math inline">0.76\%</span>, displayed size <span class="math inline">177 \times 61</span>,
+quote age <span class="math inline">1.32\text{ s}</span>, archived IV <span class="math
+inline">23.88\%</span>, <span class="math inline">\Delta = -0.4598</span>). Natural entry cash is
+<span class="math inline">-\$1{,}977.00</span> (<span class="math inline">-\$1{,}969.50</span> at
+mid). Maximum loss is <span class="math inline">-\$1{,}977.00</span> for <span class="math
+inline">S_T \ge 715</span>, maximum profit is <span class="math inline">100(715 - 19.77) =
++\$69{,}523.00</span> at <span class="math inline">S_T = 0</span>, and executable breakeven is <span
+class="math inline">\$695.23</span>. Entry Greeks are <span class="math inline">\Delta =
+-45.98</span> sh, <span class="math inline">\Gamma = +0.74</span> sh/$, <span class="math
+inline">\Theta_{\rm day} = -\$25.70</span>/day, and <span class="math inline">\nu_{\rm pt} =
++\$89.19</span>/pt. Under a bearish 36-day scenario (<span class="math inline">\mu = -0.046175, s =
+0.071039</span>), <span class="math inline">F = 685.1159</span> and <span class="math
+inline">V_p(715) = 38.2541</span>, yielding <span class="math inline">\mathbb{E}[\Pi_{\rm LP}] =
+100(38.2541 - 19.77) = +\$1{,}848.41</span> at the ask.</p>
 <figure class="book-figure" id="payoff-direction-2">
 <svg viewBox="0 0 420 222" width="100%" role="img"
 aria-labelledby="payoff-direction-2-title payoff-direction-2-desc"
 xmlns="http://www.w3.org/2000/svg">
-<title id="payoff-direction-2-title">Long 95 put (put ask=2.80)</title>
-<desc id="payoff-direction-2-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit
-/ loss (USD). Plotted (spot, P/L) pairs: (70, 2220), (95, -280), (135, -280).</desc>
+<title id="payoff-direction-2-title">Long put</title>
+<desc id="payoff-direction-2-desc">Horizontal axis: SPY horizon spot (USD). Vertical axis: Profit
+/ loss (USD). Plotted (spot, P/L) pairs: (608.000000, 8723.00), (695.230000, -0.00), (715.000000,
+-1977.00), (824.000000, -1977.00).</desc>
 <g font-family="system-ui, sans-serif" fill="#183448">
 <text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
-<path d="M54.000,33V166" stroke="#dce5e8"/>
-<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
-<path d="M106.923,33V166" stroke="#dce5e8"/>
-<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
-<path d="M159.846,33V166" stroke="#dce5e8"/>
-<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
-<path d="M212.769,33V166" stroke="#dce5e8"/>
-<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
-<path d="M265.692,33V166" stroke="#dce5e8"/>
-<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
-<path d="M318.615,33V166" stroke="#dce5e8"/>
-<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
-<path d="M371.538,33V166" stroke="#dce5e8"/>
-<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<path d="M81.074,33V166" stroke="#dce5e8"/>
+<text x="81.0741" y="186" text-anchor="middle" font-size="13">625</text>
+<path d="M120.889,33V166" stroke="#dce5e8"/>
+<text x="120.889" y="186" text-anchor="middle" font-size="13">650</text>
+<path d="M160.704,33V166" stroke="#dce5e8"/>
+<text x="160.704" y="186" text-anchor="middle" font-size="13">675</text>
+<path d="M200.519,33V166" stroke="#dce5e8"/>
+<text x="200.519" y="186" text-anchor="middle" font-size="13">700</text>
+<path d="M240.333,33V166" stroke="#dce5e8"/>
+<text x="240.333" y="186" text-anchor="middle" font-size="13">725</text>
+<path d="M280.148,33V166" stroke="#dce5e8"/>
+<text x="280.148" y="186" text-anchor="middle" font-size="13">750</text>
+<path d="M319.963,33V166" stroke="#dce5e8"/>
+<text x="319.963" y="186" text-anchor="middle" font-size="13">775</text>
+<path d="M359.778,33V166" stroke="#dce5e8"/>
+<text x="359.778" y="186" text-anchor="middle" font-size="13">800</text>
 <path d="M54,166.000H398" stroke="#dce5e8"/>
-<text x="46" y="170" text-anchor="end" font-size="13">−500</text>
-<path d="M54,143.833H398" stroke="#dce5e8"/>
-<text x="46" y="147.833" text-anchor="end" font-size="13">0</text>
-<path d="M54,121.667H398" stroke="#dce5e8"/>
-<text x="46" y="125.667" text-anchor="end" font-size="13">500</text>
-<path d="M54,99.500H398" stroke="#dce5e8"/>
-<text x="46" y="103.5" text-anchor="end" font-size="13">1,000</text>
-<path d="M54,77.333H398" stroke="#dce5e8"/>
-<text x="46" y="81.3333" text-anchor="end" font-size="13">1,500</text>
-<path d="M54,55.167H398" stroke="#dce5e8"/>
-<text x="46" y="59.1667" text-anchor="end" font-size="13">2,000</text>
+<text x="46" y="170" text-anchor="end" font-size="13">−2,500</text>
+<path d="M54,139.400H398" stroke="#dce5e8"/>
+<text x="46" y="143.4" text-anchor="end" font-size="13">0</text>
+<path d="M54,112.800H398" stroke="#dce5e8"/>
+<text x="46" y="116.8" text-anchor="end" font-size="13">2,500</text>
+<path d="M54,86.200H398" stroke="#dce5e8"/>
+<text x="46" y="90.2" text-anchor="end" font-size="13">5,000</text>
+<path d="M54,59.600H398" stroke="#dce5e8"/>
+<text x="46" y="63.6" text-anchor="end" font-size="13">7,500</text>
 <path d="M54,33.000H398" stroke="#dce5e8"/>
-<text x="46" y="37" text-anchor="end" font-size="13">2,500</text>
-<path d="M54,143.833H398" stroke="#54717c" stroke-dasharray="4 3"/>
-<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
-<g transform="matrix(5.29230769231 0 0 -0.0443333333333 -316.461538462 143.833333333)"
-fill="none">
+<text x="46" y="37" text-anchor="end" font-size="13">10,000</text>
+<path d="M54,139.400H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">SPY horizon spot (USD)</text>
+<defs><clipPath id="payoff-direction-2-plot"><rect x="54" y="33" width="344"
+height="133"/></clipPath></defs>
+<g clip-path="url(#payoff-direction-2-plot)"><g transform="matrix(1.59259259259 0 0 -0.01064
+-914.296296296 139.4)" fill="none">
 <polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
 vector-effect="non-scaling-stroke"
-points="70,2220 95,-280 135,-280"/>
-</g>
+points="608.000000,8723.00 695.230000,-0.00 715.000000,-1977.00 824.000000,-1977.00"/>
+</g></g>
 </g></svg>
-<figcaption>Long 95 put (put ask=2.80)</figcaption>
+<figcaption>Long put</figcaption>
 </figure>
 <h2 id="stock-plus-long-call">Stock plus long call</h2>
 <p><strong class="cue">Position</strong> Buy 100 shares at <span class="math inline">S_0</span>
@@ -369,70 +395,91 @@ rallies of 10–20% or more when IV is not extreme. Execute by buying <span clas
 inline">\Delta \in [0.25, 0.40]</span>) at 30–60 DTE, keeping the call debit small relative to
 equity notional (for instance, 1–2% of <span class="math inline">S_0</span>).</p>
 <p><strong class="cue">Vol-aware note</strong> Equity downside skew works in this trade’s favor: OTM
-upside calls frequently sit at the lowest implied volatility on the entire smile (39.00% at <span
-class="math inline">K=110</span> versus 42.00% ATM in Table <a
-href="chain.html#tab:chain30">1.2</a>). Avoid adding the overlay when upside call skew has inverted
-during a momentum squeeze.</p>
-<p><strong class="cue">Chain checklist</strong> Check stock bid/ask liquidity, OTM call relative
-spread (the 110 call sits at 9.38% of mid, near the 10% screen limit), call IV versus ATM IV, ask
-size <span class="math inline">Q_a</span>, and cash financing cost on the stock purchase.</p>
-<p><strong class="cue">Worked example</strong> Buy 100 shares at <span class="math inline">S_0 =
-100</span> and buy one 30-day 110 call at <span class="math inline">C_a = 1.34</span> (mid <span
-class="math inline">1.28</span>, spread drag <span class="math inline">\$6.00</span>). Maximum loss
-at <span class="math inline">S_T = 0</span> is <span class="math inline">-\$10{,}134</span>; maximum
-profit is unlimited; at the kink <span class="math inline">S_T = 110</span>, profit is <span
-class="math inline">+\$866</span>; executable breakeven is <span class="math
-inline">\$101.34</span>. Entry Greeks are <span class="math inline">\Delta = +121.3</span> sh, <span
-class="math inline">\Gamma = +2.60</span> sh/$, <span class="math inline">\Theta_{\rm day} =
--\$5.41</span>/day, and <span class="math inline">\nu_{\rm pt} = +\$8.33</span>/pt. Under <span
-class="math inline">(\mu = 0.06, s = 0.12)</span>, <span class="math inline">F = 106.95</span> and
-<span class="math inline">V_c(110) = 3.8070</span>, giving <span class="math
-inline">\mathbb{E}[\Pi_{\rm S+LC}] = 100(6.9509 + 3.8070 - 1.34) = +\$941.79</span> (of which <span
-class="math inline">+\$246.70</span> comes strictly from the call leg).</p>
+upside calls frequently sit at the lowest implied volatility on the smile (<span class="math
+inline">56.59\%</span> archived IV at <span class="math inline">K = 14</span> versus <span
+class="math inline">59.20\%</span> on the ATM 13 call and <span class="math inline">61.97\%</span>
+on the 12 put in Table <a href="chain.html#tab:real-sofi-2027-01-15">1.5</a>). Avoid adding the
+overlay when upside call skew has inverted during a momentum squeeze.</p>
+<p><strong class="cue">Chain checklist</strong> Check stock bid/ask liquidity (the archive records
+only the SIP midpoint <span class="math inline">\$13.085</span>, with no stock bid/ask or depth),
+OTM call relative spread (the 51-day SOFI 14 call sits at <span class="math inline">2.60\%</span> of
+mid on <span class="math inline">\$0.76 \times \$0.78</span>), quote age (<span class="math
+inline">5.30\text{ s}</span> here, slightly above a 5-second screen), call IV versus ATM IV, ask
+size <span class="math inline">Q_a</span> (<span class="math inline">551</span> contracts), and cash
+financing cost on the stock purchase.</p>
+<p><strong class="cue">Worked example</strong> Using the 25 Nov 2026 15:30 ET SOFI snapshot (SIP
+midpoint <span class="math inline">\$13.085</span> as stock proxy; before fees, carry, and
+dividends) and the 51-day chain (Table <a href="chain.html#tab:real-sofi-2027-01-15">1.5</a>), buy
+100 shares at <span class="math inline">\$13.085</span> and buy one 51-day 14 call
+(<code>SOFI270115C00014000</code>) at <span class="math inline">C_a = 0.78</span> (<span class="math
+inline">C_b = 0.76</span>, mid <span class="math inline">0.770</span>, spread drag <span class="math
+inline">\$1.00</span>, relative spread <span class="math inline">2.60\%</span>, displayed size <span
+class="math inline">200 \times 551</span>, quote age <span class="math inline">5.30\text{ s}</span>,
+archived IV <span class="math inline">56.59\%</span>, <span class="math inline">\Delta =
+0.4266</span>). Three real-chain screening caveats apply: <span class="math inline">\$14</span> is
+the highest listed strike in the archived 51-day slice (below <span class="math inline">1.10
+S_0</span>), its <span class="math inline">0.4266</span> delta exceeds the preferred <span
+class="math inline">0.40</span> ceiling, and its <span class="math inline">\$0.78</span> ask exceeds
+the <span class="math inline">2\%</span> of spot budget. Natural option cash is <span class="math
+inline">-\$78.00</span> (<span class="math inline">-\$77.00</span> at mid), bringing total entry
+outlay including shares to <span class="math inline">-\$1{,}386.50</span> (<span class="math
+inline">-\$1{,}385.50</span> at mid). Maximum loss at <span class="math inline">S_T = 0</span> is
+<span class="math inline">-\$1{,}386.50</span>; maximum profit is unlimited; at the kink <span
+class="math inline">S_T = 14</span>, profit is <span class="math inline">+\$13.50</span>; executable
+breakeven is <span class="math inline">\$13.865</span>. Entry Greeks are <span class="math
+inline">\Delta = +142.66</span> sh, <span class="math inline">\Gamma = +14.16</span> sh/$, <span
+class="math inline">\Theta_{\rm day} = -\$1.12</span>/day, and <span class="math inline">\nu_{\rm
+pt} = +\$1.92</span>/pt. Under the 51-day bullish scenario (<span class="math inline">\mu =
+0.121401, s = 0.231765</span>), <span class="math inline">F = 15.1761</span> and <span class="math
+inline">V_c(14) = 2.0142</span>, giving <span class="math inline">\mathbb{E}[\Pi_{\rm S+LC}] =
++\$332.53</span> (of which <span class="math inline">+\$123.42</span> comes strictly from the call
+leg).</p>
 <figure class="book-figure" id="payoff-direction-3">
 <svg viewBox="0 0 420 222" width="100%" role="img"
 aria-labelledby="payoff-direction-3-title payoff-direction-3-desc"
 xmlns="http://www.w3.org/2000/svg">
-<title id="payoff-direction-3-title">Stock + long 110 call (call ask=1.34)</title>
-<desc id="payoff-direction-3-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit
-/ loss (USD). Plotted (spot, P/L) pairs: (70, -3134), (110, 866), (135, 5866).</desc>
+<title id="payoff-direction-3-title">Stock plus long call</title>
+<desc id="payoff-direction-3-desc">Horizontal axis: SOFI horizon spot (USD). Vertical axis: Profit
+/ loss (USD). Plotted (spot, P/L) pairs: (11.000000, -286.50), (13.865000, -0.00), (14.000000,
+13.50), (16.000000, 413.50).</desc>
 <g font-family="system-ui, sans-serif" fill="#183448">
 <text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
 <path d="M54.000,33V166" stroke="#dce5e8"/>
-<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
-<path d="M106.923,33V166" stroke="#dce5e8"/>
-<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
-<path d="M159.846,33V166" stroke="#dce5e8"/>
-<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
-<path d="M212.769,33V166" stroke="#dce5e8"/>
-<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
-<path d="M265.692,33V166" stroke="#dce5e8"/>
-<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
-<path d="M318.615,33V166" stroke="#dce5e8"/>
-<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
-<path d="M371.538,33V166" stroke="#dce5e8"/>
-<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<text x="54" y="186" text-anchor="middle" font-size="13">11</text>
+<path d="M122.800,33V166" stroke="#dce5e8"/>
+<text x="122.8" y="186" text-anchor="middle" font-size="13">12</text>
+<path d="M191.600,33V166" stroke="#dce5e8"/>
+<text x="191.6" y="186" text-anchor="middle" font-size="13">13</text>
+<path d="M260.400,33V166" stroke="#dce5e8"/>
+<text x="260.4" y="186" text-anchor="middle" font-size="13">14</text>
+<path d="M329.200,33V166" stroke="#dce5e8"/>
+<text x="329.2" y="186" text-anchor="middle" font-size="13">15</text>
+<path d="M398.000,33V166" stroke="#dce5e8"/>
+<text x="398" y="186" text-anchor="middle" font-size="13">16</text>
 <path d="M54,166.000H398" stroke="#dce5e8"/>
-<text x="46" y="170" text-anchor="end" font-size="13">−4,000</text>
+<text x="46" y="170" text-anchor="end" font-size="13">−400</text>
 <path d="M54,139.400H398" stroke="#dce5e8"/>
-<text x="46" y="143.4" text-anchor="end" font-size="13">−2,000</text>
+<text x="46" y="143.4" text-anchor="end" font-size="13">−200</text>
 <path d="M54,112.800H398" stroke="#dce5e8"/>
 <text x="46" y="116.8" text-anchor="end" font-size="13">0</text>
 <path d="M54,86.200H398" stroke="#dce5e8"/>
-<text x="46" y="90.2" text-anchor="end" font-size="13">2,000</text>
+<text x="46" y="90.2" text-anchor="end" font-size="13">200</text>
 <path d="M54,59.600H398" stroke="#dce5e8"/>
-<text x="46" y="63.6" text-anchor="end" font-size="13">4,000</text>
+<text x="46" y="63.6" text-anchor="end" font-size="13">400</text>
 <path d="M54,33.000H398" stroke="#dce5e8"/>
-<text x="46" y="37" text-anchor="end" font-size="13">6,000</text>
+<text x="46" y="37" text-anchor="end" font-size="13">600</text>
 <path d="M54,112.800H398" stroke="#54717c" stroke-dasharray="4 3"/>
-<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
-<g transform="matrix(5.29230769231 0 0 -0.0133 -316.461538462 112.8)" fill="none">
+<text x="226" y="208" text-anchor="middle" font-size="14">SOFI horizon spot (USD)</text>
+<defs><clipPath id="payoff-direction-3-plot"><rect x="54" y="33" width="344"
+height="133"/></clipPath></defs>
+<g clip-path="url(#payoff-direction-3-plot)"><g transform="matrix(68.8 0 0 -0.133 -702.8 112.8)"
+fill="none">
 <polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
 vector-effect="non-scaling-stroke"
-points="70,-3134 110,866 135,5866"/>
-</g>
+points="11.000000,-286.50 13.865000,-0.00 14.000000,13.50 16.000000,413.50"/>
+</g></g>
 </g></svg>
-<figcaption>Stock + long 110 call (call ask=1.34)</figcaption>
+<figcaption>Stock plus long call</figcaption>
 </figure>
 <h2 id="protective-call-short-stock-plus-long-call">Protective call (short stock plus long
 call)</h2>
@@ -460,79 +507,103 @@ inline">K \approx 1.05 S_0</span> to <span class="math inline">1.15 S_0</span> (
 inline">\Delta \in [0.20, 0.35]</span>) with 20–45 DTE, and always verify locate availability and
 daily borrow fee before shorting shares.</p>
 <p><strong class="cue">Vol-aware note</strong> Normal equity downside skew makes OTM upside calls
-cheaper in IV terms than puts, which can make short stock plus a cheap OTM call attractive in
-easy-to-borrow names. In hard-to-borrow squeeze candidates, however, call skew often flips upward
-and high borrow fees are already embedded in put–call parity.</p>
-<p><strong class="cue">Chain checklist</strong> Check short-stock locate and borrow rate (annualized
-fee), ex-dividend date (holding a short stock position going into the ex-dividend date obligates you
-to pay the cash dividend in lieu), call spread <span class="math inline">(C_a - C_b)/C_m</span>, ask
-size <span class="math inline">Q_a</span>, and parity comparison against simply buying the <span
-class="math inline">K</span>-strike put outright.</p>
-<p><strong class="cue">Worked example</strong> Short 100 shares at <span class="math inline">S_0 =
-100</span> and buy one 30-day 110 call at <span class="math inline">C_a = 1.34</span> (mid <span
-class="math inline">1.28</span>, spread drag <span class="math inline">\$6.00</span>). Maximum loss
-is capped at <span class="math inline">100(100 - 110 - 1.34) = -\$1{,}134</span> for all <span
-class="math inline">S_T \ge 110</span>; maximum profit at <span class="math inline">S_T = 0</span>
-is <span class="math inline">+\$9{,}866</span>; executable breakeven is <span class="math
-inline">\$98.66</span>. Entry Greeks are <span class="math inline">\Delta = -78.7</span> sh, <span
-class="math inline">\Gamma = +2.60</span> sh/$, <span class="math inline">\Theta_{\rm day} =
--\$5.41</span>/day, and <span class="math inline">\nu_{\rm pt} = +\$8.33</span>/pt. Under <span
-class="math inline">(\mu = -0.06, s = 0.12)</span>, <span class="math inline">F = 94.86</span> and
-<span class="math inline">V_c(110) = 0.6400</span>, yielding <span class="math
-inline">\mathbb{E}[\Pi_{\rm PC}] = 100(5.1430 + 0.6400 - 1.34) = +\$444.30</span> before borrow
-cost.</p>
+cheaper in IV terms than puts (in Table <a href="chain.html#tab:real-sofi-2026-12-24">1.4</a>, the
+29-day SOFI 14 call trades at <span class="math inline">56.94\%</span> archived IV versus <span
+class="math inline">61.47\%</span> ATM put IV and <span class="math inline">65.14\%</span> on the 12
+put), which can make short stock plus a cheap OTM call attractive in easy-to-borrow names. In
+hard-to-borrow squeeze candidates, however, call skew often flips upward and high borrow fees are
+already embedded in put–call parity.</p>
+<p><strong class="cue">Chain checklist</strong> Check short-stock locate and borrow rate (unobserved
+in the archived snapshot, as are stock bid/ask quotes and depth), ex-dividend date (holding a short
+stock position going into the ex-dividend date obligates you to pay the cash dividend in lieu), call
+spread <span class="math inline">(C_a - C_b)/C_m</span> (<span class="math inline">4.00\%</span> on
+the 29-day SOFI 14 call), quote age (<span class="math inline">8.25\text{ s}</span>, exceeding a
+5-second screen), ask size <span class="math inline">Q_a</span> (<span class="math inline">30</span>
+contracts), and parity comparison against simply buying the <span class="math
+inline">K</span>-strike put outright.</p>
+<p><strong class="cue">Worked example</strong> Using the 25 Nov 2026 15:30 ET SOFI snapshot (SIP
+midpoint <span class="math inline">\$13.085</span> proxy; no stock bid/ask, depth, short-stock
+locate, or borrow fee observed; before fees, carry, borrow, and dividends) and the 29-day chain
+(Table <a href="chain.html#tab:real-sofi-2026-12-24">1.4</a>), short 100 shares at <span class="math
+inline">\$13.085</span> and buy one 29-day 14 call (<code>SOFI261224C00014000</code>) at <span
+class="math inline">C_a = 0.51</span> (<span class="math inline">C_b = 0.49</span>, mid <span
+class="math inline">0.500</span>, spread drag <span class="math inline">\$1.00</span>, relative
+spread <span class="math inline">4.00\%</span>, displayed size <span class="math inline">81 \times
+30</span>, quote age <span class="math inline">8.25\text{ s}</span>, archived IV <span class="math
+inline">56.94\%</span>, <span class="math inline">\Delta = 0.3750</span>). Note that <span
+class="math inline">\$14</span> is the highest listed call in the archived 29-day slice and its
+<span class="math inline">0.3750</span> delta exceeds the preferred <span class="math
+inline">0.35</span> ceiling. Natural option cash is <span class="math inline">-\$51.00</span> (<span
+class="math inline">-\$50.00</span> at mid), and net entry cash including the short-sale proceeds is
+<span class="math inline">+\$1{,}257.50</span> (<span class="math inline">+\$1{,}258.50</span> at
+mid). Maximum loss is capped at <span class="math inline">100(13.085 - 14 - 0.51) = -\$142.50</span>
+for all <span class="math inline">S_T \ge 14</span>; maximum profit at <span class="math inline">S_T
+= 0</span> is <span class="math inline">+\$1{,}257.50</span>; executable breakeven is <span
+class="math inline">\$12.575</span>. Entry Greeks are <span class="math inline">\Delta =
+-62.50</span> sh, <span class="math inline">\Gamma = +18.05</span> sh/$, <span class="math
+inline">\Theta_{\rm day} = -\$1.42</span>/day, and <span class="math inline">\nu_{\rm pt} =
++\$1.40</span>/pt. Under the 29-day bearish scenario (<span class="math inline">\mu = -0.068867, s =
+0.189384</span>), <span class="math inline">F = 12.4352</span> and <span class="math inline">V_c(14)
+= 0.4031</span> (an expected call-leg insurance cost of <span class="math inline">-\$10.69</span>),
+yielding total <span class="math inline">\mathbb{E}[\Pi_{\rm PC}] = +\$54.28</span> before borrow
+cost and fees.</p>
 <figure class="book-figure" id="payoff-direction-4">
 <svg viewBox="0 0 420 222" width="100%" role="img"
 aria-labelledby="payoff-direction-4-title payoff-direction-4-desc"
 xmlns="http://www.w3.org/2000/svg">
-<title id="payoff-direction-4-title">Protective call: short stock + long 110 call (call
-ask=1.34)</title>
-<desc id="payoff-direction-4-desc">Horizontal axis: Terminal spot Sₜ (USD). Vertical axis: Profit
-/ loss (USD). Plotted (spot, P/L) pairs: (70, 2866), (110, -1134), (135, -1134).</desc>
+<title id="payoff-direction-4-title">Protective call (short stock plus long call)</title>
+<desc id="payoff-direction-4-desc">Horizontal axis: SOFI horizon spot (USD). Vertical axis: Profit
+/ loss (USD). Plotted (spot, P/L) pairs: (11.000000, 157.50), (12.575000, -0.00), (14.000000,
+-142.50), (16.000000, -142.50).</desc>
 <g font-family="system-ui, sans-serif" fill="#183448">
 <text x="54" y="18" text-anchor="start" font-size="14">Profit / loss (USD)</text>
 <path d="M54.000,33V166" stroke="#dce5e8"/>
-<text x="54" y="186" text-anchor="middle" font-size="13">70</text>
-<path d="M106.923,33V166" stroke="#dce5e8"/>
-<text x="106.923" y="186" text-anchor="middle" font-size="13">80</text>
-<path d="M159.846,33V166" stroke="#dce5e8"/>
-<text x="159.846" y="186" text-anchor="middle" font-size="13">90</text>
-<path d="M212.769,33V166" stroke="#dce5e8"/>
-<text x="212.769" y="186" text-anchor="middle" font-size="13">100</text>
-<path d="M265.692,33V166" stroke="#dce5e8"/>
-<text x="265.692" y="186" text-anchor="middle" font-size="13">110</text>
-<path d="M318.615,33V166" stroke="#dce5e8"/>
-<text x="318.615" y="186" text-anchor="middle" font-size="13">120</text>
-<path d="M371.538,33V166" stroke="#dce5e8"/>
-<text x="371.538" y="186" text-anchor="middle" font-size="13">130</text>
+<text x="54" y="186" text-anchor="middle" font-size="13">11</text>
+<path d="M122.800,33V166" stroke="#dce5e8"/>
+<text x="122.8" y="186" text-anchor="middle" font-size="13">12</text>
+<path d="M191.600,33V166" stroke="#dce5e8"/>
+<text x="191.6" y="186" text-anchor="middle" font-size="13">13</text>
+<path d="M260.400,33V166" stroke="#dce5e8"/>
+<text x="260.4" y="186" text-anchor="middle" font-size="13">14</text>
+<path d="M329.200,33V166" stroke="#dce5e8"/>
+<text x="329.2" y="186" text-anchor="middle" font-size="13">15</text>
+<path d="M398.000,33V166" stroke="#dce5e8"/>
+<text x="398" y="186" text-anchor="middle" font-size="13">16</text>
 <path d="M54,166.000H398" stroke="#dce5e8"/>
-<text x="46" y="170" text-anchor="end" font-size="13">−2,000</text>
-<path d="M54,139.400H398" stroke="#dce5e8"/>
-<text x="46" y="143.4" text-anchor="end" font-size="13">−1,000</text>
-<path d="M54,112.800H398" stroke="#dce5e8"/>
-<text x="46" y="116.8" text-anchor="end" font-size="13">0</text>
-<path d="M54,86.200H398" stroke="#dce5e8"/>
-<text x="46" y="90.2" text-anchor="end" font-size="13">1,000</text>
-<path d="M54,59.600H398" stroke="#dce5e8"/>
-<text x="46" y="63.6" text-anchor="end" font-size="13">2,000</text>
+<text x="46" y="170" text-anchor="end" font-size="13">−150</text>
+<path d="M54,147.000H398" stroke="#dce5e8"/>
+<text x="46" y="151" text-anchor="end" font-size="13">−100</text>
+<path d="M54,128.000H398" stroke="#dce5e8"/>
+<text x="46" y="132" text-anchor="end" font-size="13">−50</text>
+<path d="M54,109.000H398" stroke="#dce5e8"/>
+<text x="46" y="113" text-anchor="end" font-size="13">0</text>
+<path d="M54,90.000H398" stroke="#dce5e8"/>
+<text x="46" y="94" text-anchor="end" font-size="13">50</text>
+<path d="M54,71.000H398" stroke="#dce5e8"/>
+<text x="46" y="75" text-anchor="end" font-size="13">100</text>
+<path d="M54,52.000H398" stroke="#dce5e8"/>
+<text x="46" y="56" text-anchor="end" font-size="13">150</text>
 <path d="M54,33.000H398" stroke="#dce5e8"/>
-<text x="46" y="37" text-anchor="end" font-size="13">3,000</text>
-<path d="M54,112.800H398" stroke="#54717c" stroke-dasharray="4 3"/>
-<text x="226" y="208" text-anchor="middle" font-size="14">Terminal spot Sₜ (USD)</text>
-<g transform="matrix(5.29230769231 0 0 -0.0266 -316.461538462 112.8)" fill="none">
+<text x="46" y="37" text-anchor="end" font-size="13">200</text>
+<path d="M54,109.000H398" stroke="#54717c" stroke-dasharray="4 3"/>
+<text x="226" y="208" text-anchor="middle" font-size="14">SOFI horizon spot (USD)</text>
+<defs><clipPath id="payoff-direction-4-plot"><rect x="54" y="33" width="344"
+height="133"/></clipPath></defs>
+<g clip-path="url(#payoff-direction-4-plot)"><g transform="matrix(68.8 0 0 -0.38 -702.8 109)"
+fill="none">
 <polyline stroke="#237f80" stroke-width="2.5" stroke-linejoin="round"
 vector-effect="non-scaling-stroke"
-points="70,2866 110,-1134 135,-1134"/>
-</g>
+points="11.000000,157.50 12.575000,-0.00 14.000000,-142.50 16.000000,-142.50"/>
+</g></g>
 </g></svg>
-<figcaption>Protective call: short stock + long 110 call (call ask=1.34)</figcaption>
+<figcaption>Protective call (short stock plus long call)</figcaption>
 </figure>
 <nav class="page-turns" aria-label="Chapter navigation"><a
 href="greeks.html"><small>Previous</small>Greeks as decisions</a>
 <a href="volatility.html"><small>Next</small>Volatility (variance)</a>
 </nav>
 <div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
-pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.05 MB</a>
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.19 MB</a>
 </div>
 </article>
 </div>

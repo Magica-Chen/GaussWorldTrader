@@ -1,0 +1,3643 @@
+{
+  "methods": "Sample 2026-11-25 20:30:00 UTC (15:30 ET). Alpaca OPRA options and SIP stock\nmidpoints. Sample age is measured from each exchange quote timestamp to the sample label.\nEvery price and vendor Greek in the CSV is from that minute. Stock trades use the SIP\nmid as a proxy because the archive records no stock bid/ask or depth. Natural option cash\nuses ask for buys and bid for sales, subject to the displayed size; it is not a fill.\nDollar amounts are per package of 100-share contracts, before fees, carry, borrow and\ndividends. Max loss is an unsigned loss. Cash received is positive. Greeks are signed\ndelta shares, gamma shares/$, theta $/calendar day, vega $/IV point and rho $/rate point.\nSOFI's 25-delta wings are outside the archived slice: do not extrapolate.\n\nPhysical log returns are N(mu,s²) over the stated calendar-day horizon. Each scenario uses\nthe factors in FORECAST times the horizon ATM volatility, the mean of the nearest-strike\narchived call and put IVs times sqrt(DTE/365). These are assumptions, not estimated signals.\nFor time spreads, the residual call is marked at zero carry using the same-strike forward\ncall IV, conditional on that IV holding at the front expiry. Single-expiry charts use exact\nintrinsic payoffs. A wheel cycle requires a future quote: its second phase is explicitly\nconditional, and entry Greeks for each phase are separate. The archive does not establish\nfuture fills, OI, volume, fees, dividends, borrow availability, GP signals or IV percentile.\nPreferred strike, tenor and premium screens are discussed per entry; the two specified SPY\nexpiries are retained even for short-tenor examples.\n\nParity uses K + call bid − put ask through K + call ask − put bid. Check both spot (zero\ncarry) and the ATM synthetic forward midpoint (a unit-discount diagnostic). American\nexercise, dividends, financing and asynchronous quotes can move these intervals. An\nout-of-band result is reported as observed, not repaired or treated as executable arbitrage.\nIV bands invert the **bid and ask independently** at zero carry, so their levels can\ndiffer from the vendor IV. Straddle mid is an approximate absolute move about the listed\nATM strike. RR25 interpolates IV linearly between adjacent strikes in absolute delta\nseparately on each side; sign is call minus put. No extrapolation.\n\nRealized volatility uses sqrt(252 × mean(squared log close returns)) through the previous\ncompleted session. The stress grid is per one SPY bull put spread at entry, constant tenor,\neach leg's zero-carry mid-implied IV shifted in parallel. It adds the zero-carry BSM mark change\nto the observed entry P/L at midpoint. The walk is a hypothetical penny-limit sequence.\nThe sizing examples may yield zero affordable contracts. Do not round up.",
+  "markets": {
+    "SPY": {
+      "constant_diffusion_implied_jump_variance": 0.0007618071,
+      "spot": 715.685,
+      "stock_quote_time": "2026-11-25 20:29:56.805911848+00:00",
+      "expiries": [
+        {
+          "atm_straddle_gamma": 1.56,
+          "atm_straddle_theta_per_day": -56.2,
+          "delta_hedged_one_day_breakeven_move": 8.4883026602,
+          "bf25_pts": 0.3205698925,
+          "expiry": "2026-12-31",
+          "dte": 36,
+          "atm_strike": 716.0,
+          "atm_call_iv": 0.2148,
+          "atm_put_iv": 0.2376,
+          "atm_iv": 0.2262,
+          "total_variance": 0.005046553,
+          "straddle_bid": 40.39,
+          "straddle_mid": 40.52,
+          "straddle_ask": 40.65,
+          "straddle_mid_pct": 5.6617087126,
+          "sigma_move": 50.8416145433,
+          "rr25_call": {
+            "available": true,
+            "brackets": [
+              [
+                746.0,
+                0.2573,
+                0.1766
+              ],
+              [
+                747.0,
+                0.248,
+                0.1754
+              ]
+            ],
+            "second_weight": 0.7849462366,
+            "strike": 746.7849462366,
+            "iv": 0.1756580645
+          },
+          "rr25_put": {
+            "available": true,
+            "brackets": [
+              [
+                679.0,
+                -0.2488,
+                0.2835
+              ],
+              [
+                680.0,
+                -0.2533,
+                0.2822
+              ]
+            ],
+            "second_weight": 0.2666666667,
+            "strike": 679.2666666667,
+            "iv": 0.2831533333
+          },
+          "rr25_call_minus_put_pts": -10.7495268817,
+          "atm_call_iv_band": [
+            0.2291459665,
+            0.2302616942
+          ],
+          "atm_put_iv_band": [
+            0.2212802774,
+            0.2230653692
+          ]
+        },
+        {
+          "atm_straddle_gamma": 1.2,
+          "atm_straddle_theta_per_day": -40.37,
+          "delta_hedged_one_day_breakeven_move": 8.2026418509,
+          "bf25_pts": 0.122254902,
+          "expiry": "2027-01-29",
+          "dte": 65,
+          "atm_strike": 716.0,
+          "atm_call_iv": 0.2101,
+          "atm_put_iv": 0.2268,
+          "atm_iv": 0.21845,
+          "total_variance": 0.0084981539,
+          "straddle_bid": 52.42,
+          "straddle_mid": 52.575,
+          "straddle_ask": 52.73,
+          "straddle_mid_pct": 7.3461089725,
+          "sigma_move": 65.9757308886,
+          "rr25_call": {
+            "available": true,
+            "brackets": [
+              [
+                757.0,
+                0.2569,
+                0.1686
+              ],
+              [
+                758.0,
+                0.2497,
+                0.1678
+              ]
+            ],
+            "second_weight": 0.9583333333,
+            "strike": 757.9583333333,
+            "iv": 0.1678333333
+          },
+          "rr25_put": {
+            "available": true,
+            "brackets": [
+              [
+                671.0,
+                -0.248,
+                0.2721
+              ],
+              [
+                672.0,
+                -0.2514,
+                0.2711
+              ]
+            ],
+            "second_weight": 0.5882352941,
+            "strike": 671.5882352941,
+            "iv": 0.2715117647
+          },
+          "rr25_call_minus_put_pts": -10.3678431373,
+          "atm_call_iv_band": [
+            0.23024801,
+            0.2317434018
+          ],
+          "atm_put_iv_band": [
+            0.2048712284,
+            0.2059509682
+          ]
+        }
+      ],
+      "front_surface": [
+        {
+          "strike": 645.0,
+          "otm_side": "put",
+          "bid_ask_iv": [
+            0.3194390388,
+            0.3206443127
+          ],
+          "archived_otm_iv": 0.328,
+          "call_greeks": {
+            "delta": 88.56,
+            "gamma": 0.29,
+            "theta": -24.09,
+            "vega": 43.45,
+            "rho": 54.91
+          },
+          "put_greeks": {
+            "delta": -13.62,
+            "gamma": 0.3,
+            "theta": -21.22,
+            "vega": 49.07,
+            "rho": -10.13
+          }
+        },
+        {
+          "strike": 650.0,
+          "otm_side": "put",
+          "bid_ask_iv": [
+            0.3123414559,
+            0.3134773289
+          ],
+          "archived_otm_iv": 0.3211,
+          "call_greeks": {
+            "delta": 87.26,
+            "gamma": 0.32,
+            "theta": -25.12,
+            "vega": 46.88,
+            "rho": 54.43
+          },
+          "put_greeks": {
+            "delta": -14.86,
+            "gamma": 0.32,
+            "theta": -21.97,
+            "vega": 52.06,
+            "rho": -11.06
+          }
+        },
+        {
+          "strike": 660.0,
+          "otm_side": "put",
+          "bid_ask_iv": [
+            0.2987758882,
+            0.29978713
+          ],
+          "archived_otm_iv": 0.308,
+          "call_greeks": {
+            "delta": 84.29,
+            "gamma": 0.38,
+            "theta": -27.05,
+            "vega": 54.03,
+            "rho": 53.21
+          },
+          "put_greeks": {
+            "delta": -17.75,
+            "gamma": 0.38,
+            "theta": -23.52,
+            "vega": 58.45,
+            "rho": -13.21
+          }
+        },
+        {
+          "strike": 670.0,
+          "otm_side": "put",
+          "bid_ask_iv": [
+            0.2851579948,
+            0.2862162538
+          ],
+          "archived_otm_iv": 0.2951,
+          "call_greeks": {
+            "delta": 79.85,
+            "gamma": 0.45,
+            "theta": -30.34,
+            "vega": 63.19,
+            "rho": 50.87
+          },
+          "put_greeks": {
+            "delta": -21.21,
+            "gamma": 0.44,
+            "theta": -24.92,
+            "vega": 65.15,
+            "rho": -15.79
+          }
+        },
+        {
+          "strike": 680.0,
+          "otm_side": "put",
+          "bid_ask_iv": [
+            0.2714930599,
+            0.2725889871
+          ],
+          "archived_otm_iv": 0.2822,
+          "call_greeks": {
+            "delta": 76.35,
+            "gamma": 0.53,
+            "theta": -30.42,
+            "vega": 69.29,
+            "rho": 49.29
+          },
+          "put_greeks": {
+            "delta": -25.33,
+            "gamma": 0.5,
+            "theta": -26.06,
+            "vega": 71.9,
+            "rho": -18.87
+          }
+        },
+        {
+          "strike": 690.0,
+          "otm_side": "put",
+          "bid_ask_iv": [
+            0.2578595131,
+            0.2588659931
+          ],
+          "archived_otm_iv": 0.2695,
+          "call_greeks": {
+            "delta": 71.2,
+            "gamma": 0.62,
+            "theta": -31.52,
+            "vega": 76.67,
+            "rho": 46.43
+          },
+          "put_greeks": {
+            "delta": -30.19,
+            "gamma": 0.58,
+            "theta": -26.8,
+            "vega": 78.36,
+            "rho": -22.51
+          }
+        },
+        {
+          "strike": 700.0,
+          "otm_side": "put",
+          "bid_ask_iv": [
+            0.2440087392,
+            0.2451851695
+          ],
+          "archived_otm_iv": 0.257,
+          "call_greeks": {
+            "delta": 65.12,
+            "gamma": 0.7,
+            "theta": -31.97,
+            "vega": 83.13,
+            "rho": 42.88
+          },
+          "put_greeks": {
+            "delta": -35.87,
+            "gamma": 0.65,
+            "theta": -26.96,
+            "vega": 83.97,
+            "rho": -26.77
+          }
+        },
+        {
+          "strike": 710.0,
+          "otm_side": "put",
+          "bid_ask_iv": [
+            0.23011581,
+            0.2312430371
+          ],
+          "archived_otm_iv": 0.2448,
+          "call_greeks": {
+            "delta": 58.04,
+            "gamma": 0.78,
+            "theta": -31.58,
+            "vega": 87.82,
+            "rho": 38.56
+          },
+          "put_greeks": {
+            "delta": -42.4,
+            "gamma": 0.71,
+            "theta": -26.36,
+            "vega": 88.02,
+            "rho": -31.69
+          }
+        },
+        {
+          "strike": 716.0,
+          "otm_side": "call",
+          "bid_ask_iv": [
+            0.2291459665,
+            0.2302616942
+          ],
+          "archived_otm_iv": 0.2148,
+          "call_greeks": {
+            "delta": 53.33,
+            "gamma": 0.82,
+            "theta": -30.66,
+            "vega": 89.34,
+            "rho": 35.62
+          },
+          "put_greeks": {
+            "delta": -46.72,
+            "gamma": 0.74,
+            "theta": -25.54,
+            "vega": 89.35,
+            "rho": -34.95
+          }
+        },
+        {
+          "strike": 720.0,
+          "otm_side": "call",
+          "bid_ask_iv": [
+            0.2231295379,
+            0.2242461845
+          ],
+          "archived_otm_iv": 0.2096,
+          "call_greeks": {
+            "delta": 49.97,
+            "gamma": 0.85,
+            "theta": -29.88,
+            "vega": 89.65,
+            "rho": 33.49
+          },
+          "put_greeks": {
+            "delta": -49.75,
+            "gamma": 0.76,
+            "theta": -24.81,
+            "vega": 89.65,
+            "rho": -37.25
+          }
+        },
+        {
+          "strike": 730.0,
+          "otm_side": "call",
+          "bid_ask_iv": [
+            0.2081705978,
+            0.2093270093
+          ],
+          "archived_otm_iv": 0.1968,
+          "call_greeks": {
+            "delta": 40.98,
+            "gamma": 0.88,
+            "theta": -26.99,
+            "vega": 87.35,
+            "rho": 27.68
+          },
+          "put_greeks": {
+            "delta": -57.72,
+            "gamma": 0.78,
+            "theta": -22.24,
+            "vega": 87.97,
+            "rho": -43.33
+          }
+        },
+        {
+          "strike": 740.0,
+          "otm_side": "call",
+          "bid_ask_iv": [
+            0.193687159,
+            0.1947070775
+          ],
+          "archived_otm_iv": 0.184,
+          "call_greeks": {
+            "delta": 31.44,
+            "gamma": 0.86,
+            "theta": -22.79,
+            "vega": 79.76,
+            "rho": 21.38
+          },
+          "put_greeks": {
+            "delta": -65.93,
+            "gamma": 0.77,
+            "theta": -18.71,
+            "vega": 82.4,
+            "rho": -49.68
+          }
+        },
+        {
+          "strike": 750.0,
+          "otm_side": "call",
+          "bid_ask_iv": [
+            0.1801162694,
+            0.1810358959
+          ],
+          "archived_otm_iv": 0.1719,
+          "call_greeks": {
+            "delta": 22.07,
+            "gamma": 0.77,
+            "theta": -17.62,
+            "vega": 66.65,
+            "rho": 15.1
+          },
+          "put_greeks": {
+            "delta": -73.5,
+            "gamma": 0.7,
+            "theta": -14.93,
+            "vega": 73.61,
+            "rho": -55.69
+          }
+        },
+        {
+          "strike": 760.0,
+          "otm_side": "call",
+          "bid_ask_iv": [
+            0.1685871028,
+            0.1698179103
+          ],
+          "archived_otm_iv": 0.1618,
+          "call_greeks": {
+            "delta": 13.97,
+            "gamma": 0.61,
+            "theta": -12.31,
+            "vega": 49.94,
+            "rho": 9.61
+          },
+          "put_greeks": {
+            "delta": -80.37,
+            "gamma": 0.61,
+            "theta": -10.57,
+            "vega": 62.21,
+            "rho": -61.28
+          }
+        },
+        {
+          "strike": 770.0,
+          "otm_side": "call",
+          "bid_ask_iv": [
+            0.1606799933,
+            0.1619004933
+          ],
+          "archived_otm_iv": 0.1549,
+          "call_greeks": {
+            "delta": 8.06,
+            "gamma": 0.43,
+            "theta": -7.86,
+            "vega": 33.61,
+            "rho": 5.57
+          },
+          "put_greeks": {
+            "delta": -84.8,
+            "gamma": 0.5,
+            "theta": -7.93,
+            "vega": 52.85,
+            "rho": -65.27
+          }
+        },
+        {
+          "strike": 780.0,
+          "otm_side": "call",
+          "bid_ask_iv": [
+            0.1558756707,
+            0.1578412683
+          ],
+          "archived_otm_iv": 0.1513,
+          "call_greeks": {
+            "delta": 4.39,
+            "gamma": 0.27,
+            "theta": -4.73,
+            "vega": 20.87,
+            "rho": 3.04
+          },
+          "put_greeks": {
+            "delta": -86.67,
+            "gamma": 0.42,
+            "theta": -7.73,
+            "vega": 48.35,
+            "rho": -67.55
+          }
+        },
+        {
+          "strike": 785.0,
+          "otm_side": "call",
+          "bid_ask_iv": [
+            0.1553720226,
+            0.157253799
+          ],
+          "archived_otm_iv": 0.151,
+          "call_greeks": {
+            "delta": 3.25,
+            "gamma": 0.21,
+            "theta": -3.68,
+            "vega": 16.34,
+            "rho": 2.25
+          },
+          "put_greeks": {
+            "delta": -87.48,
+            "gamma": 0.39,
+            "theta": -7.57,
+            "vega": 46.31,
+            "rho": -68.6
+          }
+        }
+      ],
+      "forward_iv": 0.2084287956,
+      "quote_examples": [
+        {
+          "contract": "SPY261231C00716000",
+          "bid": 20.39,
+          "ask": 20.49,
+          "mid": 20.44,
+          "bid_size": 45,
+          "ask_size": 80,
+          "relative_spread_pct": 0.4892367906,
+          "microprice": 20.426
+        },
+        {
+          "contract": "SPY261231C00787000",
+          "bid": 0.36,
+          "ask": 0.38,
+          "mid": 0.37,
+          "bid_size": 276,
+          "ask_size": 276,
+          "relative_spread_pct": 5.4054054054,
+          "microprice": 0.37
+        }
+      ],
+      "parity": [
+        {
+          "strikes": 34,
+          "fitted_prepaid_forward": 715.92,
+          "fitted_discount_factor": 0.9994,
+          "minimum_uniform_spread_slack_usd": 0.0,
+          "spot": 715.685,
+          "zero_carry_outside": [
+            645.0,
+            650.0,
+            660.0,
+            663.0,
+            667.0,
+            670.0,
+            673.0,
+            679.0,
+            680.0,
+            690.0,
+            691.0,
+            700.0,
+            708.0,
+            710.0,
+            715.0,
+            716.0,
+            720.0,
+            726.0,
+            730.0,
+            739.0,
+            740.0,
+            750.0
+          ],
+          "atm_synthetic_forward": 716.36,
+          "atm_forward_outside": [],
+          "synthetic_forward_intervals": [
+            [
+              645.0,
+              716.3,
+              717.02
+            ],
+            [
+              650.0,
+              716.31,
+              717.03
+            ],
+            [
+              660.0,
+              716.28,
+              716.98
+            ],
+            [
+              663.0,
+              716.29,
+              716.98
+            ],
+            [
+              667.0,
+              716.28,
+              718.53
+            ],
+            [
+              670.0,
+              716.3,
+              718.24
+            ],
+            [
+              673.0,
+              716.27,
+              718.52
+            ],
+            [
+              679.0,
+              716.32,
+              716.93
+            ],
+            [
+              680.0,
+              716.28,
+              716.86
+            ],
+            [
+              690.0,
+              716.26,
+              716.81
+            ],
+            [
+              691.0,
+              716.25,
+              716.82
+            ],
+            [
+              700.0,
+              716.22,
+              716.78
+            ],
+            [
+              708.0,
+              716.2,
+              716.72
+            ],
+            [
+              710.0,
+              716.25,
+              716.72
+            ],
+            [
+              715.0,
+              716.24,
+              716.49
+            ],
+            [
+              716.0,
+              716.23,
+              716.49
+            ],
+            [
+              720.0,
+              716.21,
+              716.43
+            ],
+            [
+              726.0,
+              716.04,
+              716.57
+            ],
+            [
+              730.0,
+              715.95,
+              716.54
+            ],
+            [
+              739.0,
+              715.86,
+              716.51
+            ],
+            [
+              740.0,
+              715.93,
+              716.45
+            ],
+            [
+              746.0,
+              714.68,
+              716.41
+            ],
+            [
+              747.0,
+              714.7,
+              716.45
+            ],
+            [
+              750.0,
+              715.7,
+              716.37
+            ],
+            [
+              751.0,
+              715.63,
+              716.44
+            ],
+            [
+              752.0,
+              714.43,
+              716.45
+            ],
+            [
+              760.0,
+              714.77,
+              717.78
+            ],
+            [
+              769.0,
+              714.44,
+              717.68
+            ],
+            [
+              770.0,
+              714.84,
+              717.67
+            ],
+            [
+              772.0,
+              714.29,
+              717.65
+            ],
+            [
+              780.0,
+              714.19,
+              717.6
+            ],
+            [
+              781.0,
+              714.21,
+              717.6
+            ],
+            [
+              785.0,
+              714.14,
+              717.58
+            ],
+            [
+              787.0,
+              714.1,
+              717.57
+            ]
+          ]
+        },
+        {
+          "strikes": 21,
+          "fitted_prepaid_forward": 718.395,
+          "fitted_discount_factor": 1.0,
+          "minimum_uniform_spread_slack_usd": 0.215,
+          "spot": 715.685,
+          "zero_carry_outside": [
+            645.0,
+            650.0,
+            660.0,
+            670.0,
+            671.0,
+            672.0,
+            680.0,
+            690.0,
+            700.0,
+            710.0,
+            716.0,
+            720.0,
+            730.0,
+            740.0,
+            750.0,
+            757.0,
+            758.0,
+            760.0,
+            770.0,
+            780.0
+          ],
+          "atm_synthetic_forward": 718.765,
+          "atm_forward_outside": [
+            740.0,
+            750.0,
+            758.0,
+            760.0,
+            785.0
+          ],
+          "synthetic_forward_intervals": [
+            [
+              645.0,
+              718.16,
+              720.63
+            ],
+            [
+              650.0,
+              718.27,
+              720.66
+            ],
+            [
+              660.0,
+              718.5,
+              719.05
+            ],
+            [
+              670.0,
+              718.43,
+              719.12
+            ],
+            [
+              671.0,
+              718.37,
+              719.15
+            ],
+            [
+              672.0,
+              718.39,
+              719.18
+            ],
+            [
+              680.0,
+              718.54,
+              719.12
+            ],
+            [
+              690.0,
+              718.42,
+              719.15
+            ],
+            [
+              700.0,
+              718.52,
+              719.1
+            ],
+            [
+              710.0,
+              718.52,
+              719.09
+            ],
+            [
+              716.0,
+              718.61,
+              718.92
+            ],
+            [
+              720.0,
+              718.48,
+              718.88
+            ],
+            [
+              730.0,
+              718.35,
+              718.94
+            ],
+            [
+              740.0,
+              718.13,
+              718.75
+            ],
+            [
+              750.0,
+              717.72,
+              718.49
+            ],
+            [
+              757.0,
+              717.42,
+              719.74
+            ],
+            [
+              758.0,
+              717.42,
+              718.24
+            ],
+            [
+              760.0,
+              717.28,
+              718.18
+            ],
+            [
+              770.0,
+              716.19,
+              719.19
+            ],
+            [
+              780.0,
+              715.77,
+              718.77
+            ],
+            [
+              785.0,
+              715.46,
+              718.58
+            ]
+          ]
+        }
+      ]
+    },
+    "SOFI": {
+      "constant_diffusion_implied_jump_variance": 0.0044915904,
+      "spot": 13.085,
+      "stock_quote_time": "2026-11-25 20:29:56.090288589+00:00",
+      "expiries": [
+        {
+          "atm_straddle_gamma": 35.03,
+          "atm_straddle_theta_per_day": -3.06,
+          "delta_hedged_one_day_breakeven_move": 0.4179801355,
+          "bf25_pts": null,
+          "expiry": "2026-12-24",
+          "dte": 29,
+          "atm_strike": 13.0,
+          "atm_call_iv": 0.6069,
+          "atm_put_iv": 0.6147,
+          "atm_iv": 0.6108,
+          "total_variance": 0.0296417056,
+          "straddle_bid": 1.75,
+          "straddle_mid": 1.79,
+          "straddle_ask": 1.83,
+          "straddle_mid_pct": 13.6797860145,
+          "sigma_move": 2.2528139259,
+          "rr25_call": {
+            "available": false,
+            "absolute_delta_range": [
+              0.375,
+              0.7213
+            ]
+          },
+          "rr25_put": {
+            "available": false,
+            "absolute_delta_range": [
+              0.2801,
+              0.6217
+            ]
+          },
+          "rr25_call_minus_put_pts": null,
+          "atm_call_iv_band": [
+            0.6122671105,
+            0.6328152002
+          ],
+          "atm_put_iv_band": [
+            0.5814526695,
+            0.6156914966
+          ]
+        },
+        {
+          "atm_straddle_gamma": 27.23,
+          "atm_straddle_theta_per_day": -2.23,
+          "delta_hedged_one_day_breakeven_move": 0.4047096954,
+          "bf25_pts": null,
+          "expiry": "2027-01-15",
+          "dte": 51,
+          "atm_strike": 13.0,
+          "atm_call_iv": 0.592,
+          "atm_put_iv": 0.589,
+          "atm_iv": 0.5905,
+          "total_variance": 0.0487211034,
+          "straddle_bid": 2.26,
+          "straddle_mid": 2.29,
+          "straddle_ask": 2.32,
+          "straddle_mid_pct": 17.5009552923,
+          "sigma_move": 2.8882333921,
+          "rr25_call": {
+            "available": false,
+            "absolute_delta_range": [
+              0.4266,
+              0.6964
+            ]
+          },
+          "rr25_put": {
+            "available": false,
+            "absolute_delta_range": [
+              0.303,
+              0.5734
+            ]
+          },
+          "rr25_call_minus_put_pts": null,
+          "atm_call_iv_band": [
+            0.6012830045,
+            0.6219923871
+          ],
+          "atm_put_iv_band": [
+            0.5624752634,
+            0.5728212482
+          ]
+        }
+      ],
+      "front_surface": [
+        {
+          "strike": 12.0,
+          "otm_side": "put",
+          "bid_ask_iv": [
+            0.6316626082,
+            0.6476548716
+          ],
+          "archived_otm_iv": 0.6514,
+          "call_greeks": {
+            "delta": 72.13,
+            "gamma": 14.12,
+            "theta": -1.46,
+            "vega": 1.24,
+            "rho": 0.62
+          },
+          "put_greeks": {
+            "delta": -28.01,
+            "gamma": 14.01,
+            "theta": -1.35,
+            "vega": 1.24,
+            "rho": -0.33
+          }
+        },
+        {
+          "strike": 12.5,
+          "otm_side": "put",
+          "bid_ask_iv": [
+            0.5993902332,
+            0.6355162101
+          ],
+          "archived_otm_iv": 0.6311,
+          "call_greeks": {
+            "delta": 64.33,
+            "gamma": 16.1,
+            "theta": -1.57,
+            "vega": 1.38,
+            "rho": 0.57
+          },
+          "put_greeks": {
+            "delta": -35.71,
+            "gamma": 16.02,
+            "theta": -1.44,
+            "vega": 1.38,
+            "rho": -0.42
+          }
+        },
+        {
+          "strike": 13.0,
+          "otm_side": "put",
+          "bid_ask_iv": [
+            0.5814526695,
+            0.6156914966
+          ],
+          "archived_otm_iv": 0.6147,
+          "call_greeks": {
+            "delta": 55.75,
+            "gamma": 17.63,
+            "theta": -1.59,
+            "vega": 1.46,
+            "rho": 0.5
+          },
+          "put_greeks": {
+            "delta": -44.24,
+            "gamma": 17.4,
+            "theta": -1.47,
+            "vega": 1.46,
+            "rho": -0.53
+          }
+        },
+        {
+          "strike": 13.5,
+          "otm_side": "call",
+          "bid_ask_iv": [
+            0.5771276954,
+            0.6249387067
+          ],
+          "archived_otm_iv": 0.5878,
+          "call_greeks": {
+            "delta": 46.65,
+            "gamma": 18.33,
+            "theta": -1.55,
+            "vega": 1.47,
+            "rho": 0.43
+          },
+          "put_greeks": {
+            "delta": -53.09,
+            "gamma": 17.86,
+            "theta": -1.44,
+            "vega": 1.47,
+            "rho": -0.64
+          }
+        },
+        {
+          "strike": 14.0,
+          "otm_side": "call",
+          "bid_ask_iv": [
+            0.573584956,
+            0.5879430146
+          ],
+          "archived_otm_iv": 0.5694,
+          "call_greeks": {
+            "delta": 37.5,
+            "gamma": 18.05,
+            "theta": -1.42,
+            "vega": 1.4,
+            "rho": 0.35
+          },
+          "put_greeks": {
+            "delta": -62.17,
+            "gamma": 17.77,
+            "theta": -1.3,
+            "vega": 1.4,
+            "rho": -0.76
+          }
+        }
+      ],
+      "forward_iv": 0.5626229235,
+      "quote_examples": [
+        {
+          "contract": "SOFI261224C00013000",
+          "bid": 0.94,
+          "ask": 0.97,
+          "mid": 0.955,
+          "bid_size": 147,
+          "ask_size": 25,
+          "relative_spread_pct": 3.1413612565,
+          "microprice": 0.9656395349
+        },
+        {
+          "contract": "SOFI261224C00014000",
+          "bid": 0.49,
+          "ask": 0.51,
+          "mid": 0.5,
+          "bid_size": 81,
+          "ask_size": 30,
+          "relative_spread_pct": 4.0,
+          "microprice": 0.5045945946
+        }
+      ],
+      "parity": [
+        {
+          "strikes": 5,
+          "fitted_prepaid_forward": 12.52,
+          "fitted_discount_factor": 0.955,
+          "minimum_uniform_spread_slack_usd": 0.0,
+          "spot": 13.085,
+          "zero_carry_outside": [
+            14.0
+          ],
+          "atm_synthetic_forward": 13.12,
+          "atm_forward_outside": [],
+          "synthetic_forward_intervals": [
+            [
+              12.0,
+              13.06,
+              13.18
+            ],
+            [
+              12.5,
+              13.06,
+              13.19
+            ],
+            [
+              13.0,
+              13.08,
+              13.16
+            ],
+            [
+              13.5,
+              13.05,
+              13.17
+            ],
+            [
+              14.0,
+              13.09,
+              13.15
+            ]
+          ]
+        },
+        {
+          "strikes": 3,
+          "fitted_prepaid_forward": 12.78,
+          "fitted_discount_factor": 0.97,
+          "minimum_uniform_spread_slack_usd": 0.0,
+          "spot": 13.085,
+          "zero_carry_outside": [
+            12.0,
+            13.0,
+            14.0
+          ],
+          "atm_synthetic_forward": 13.17,
+          "atm_forward_outside": [],
+          "synthetic_forward_intervals": [
+            [
+              12.0,
+              13.14,
+              13.19
+            ],
+            [
+              13.0,
+              13.14,
+              13.2
+            ],
+            [
+              14.0,
+              13.14,
+              13.2
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "rv": {
+    "source": "AlpacaDataProvider.get_stock_bars, SIP, raw daily closes, SPY",
+    "first": "2026-08-31",
+    "last": "2026-11-24",
+    "rv20": 0.3143518083,
+    "rv60": 0.1998973933
+  },
+  "desk": {
+    "kelly": {
+      "strategy": "GP-selected bull call spread",
+      "unit_loss": 2013.0,
+      "equity": 50000,
+      "exact": 0.3871736291,
+      "quarter": 0.0967934073,
+      "cap": 0.02,
+      "lots": 0,
+      "mean_return": 0.544649101,
+      "second_moment": 2.0147740707
+    },
+    "stress_trade": "Bull put spread",
+    "iv_shock_points": [
+      -5,
+      0,
+      15
+    ],
+    "stress_grid": [
+      {
+        "spot_change": -0.2,
+        "pnl_usd_by_iv_shock": [
+          -2619.1837589693,
+          -2583.8269072058,
+          -2323.1401943814
+        ]
+      },
+      {
+        "spot_change": -0.15,
+        "pnl_usd_by_iv_shock": [
+          -2518.2933899388,
+          -2385.0361790561,
+          -1949.3393170328
+        ]
+      },
+      {
+        "spot_change": -0.1,
+        "pnl_usd_by_iv_shock": [
+          -2062.9337484945,
+          -1838.7473642706,
+          -1409.5787954385
+        ]
+      },
+      {
+        "spot_change": 0,
+        "pnl_usd_by_iv_shock": [
+          89.4728804456,
+          -11.5,
+          -195.0480304522
+        ]
+      },
+      {
+        "spot_change": 0.1,
+        "pnl_usd_by_iv_shock": [
+          938.7738508856,
+          872.6249441435,
+          600.2868699337
+        ]
+      },
+      {
+        "spot_change": 0.2,
+        "pnl_usd_by_iv_shock": [
+          970.1358265305,
+          968.3616086092,
+          893.9329003164
+        ]
+      }
+    ],
+    "stress_base_mid_ivs": {
+      "SPY261231P00715000": 0.223595719,
+      "SPY261231P00679000": 0.2733725452
+    },
+    "execution_walk": {
+      "strategy": "Bull put spread",
+      "credit_mid": 9.815,
+      "credit_natural": 9.7,
+      "min_edge_per_share": 0.25,
+      "reservation_credit": 6.0209407855,
+      "walk_floor": 9.7,
+      "hypothetical_limits": [
+        9.82,
+        9.81,
+        9.8,
+        9.79
+      ],
+      "wait_seconds": 30,
+      "fill": "No fill inferred from quotes.",
+      "equity": 50000,
+      "max_loss_cap": 0.03,
+      "unit_loss": 2630.0,
+      "max_lots_before_other_limits": 0
+    },
+    "short_strangle_tails": [
+      {
+        "mu": 0,
+        "s": 0.0532793211,
+        "VaR95_loss": 2190.3411899552,
+        "CVaR95_loss": 3784.7735808096,
+        "max_lots_at_2500": 0
+      },
+      {
+        "mu": 0,
+        "s": 0.0710390948,
+        "VaR95_loss": 4696.775641384,
+        "CVaR95_loss": 6873.4980261338,
+        "max_lots_at_2500": 0
+      },
+      {
+        "mu": 0,
+        "s": 0.1065586422,
+        "VaR95_loss": 9776.4992310461,
+        "CVaR95_loss": 13278.3907453308,
+        "max_lots_at_2500": 0
+      }
+    ],
+    "gp_up_probability": 0.7683224254,
+    "gp_q10_q50_q90": [
+      695.0831167127,
+      744.2013486672,
+      796.7905334506
+    ],
+    "microstructure_call": {
+      "forecast_intrinsic": 36.2321214036,
+      "reservation": 35.9821214036,
+      "half_spread_over_mid_edge": 0.0027469326
+    }
+  },
+  "strategies": [
+    {
+      "name": "Long call",
+      "source": "chapters/direction.tex:74",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231C00720000",
+          "right": "call",
+          "strike": 720.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 17.98,
+          "ask": 18.08,
+          "mid": 18.03,
+          "delta": 0.4997,
+          "iv": 0.2096,
+          "quote_age_s": 1.314697821,
+          "bid_size": 45,
+          "ask_size": 146,
+          "spread_pct": 0.5546311703,
+          "expected_horizon_value_per_share": 40.1980053094,
+          "expected_leg_pl_usd": 2211.8005309404
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": -1808.0,
+      "mid_option_cash_usd": -1803.0,
+      "total_entry_cash_usd": -1808.0,
+      "total_mid_cash_usd": -1803.0,
+      "spread_drag_usd": 5.0,
+      "max_profit_usd": "unbounded",
+      "max_loss_usd": 1808.0,
+      "breakevens": [
+        738.08
+      ],
+      "net_greeks": {
+        "delta": 49.97,
+        "gamma": 0.85,
+        "theta": -29.88,
+        "vega": 89.65,
+        "rho": 33.49
+      },
+      "mu": 0.0461754116,
+      "s": 0.0710390948,
+      "physical_mean_spot": 751.4005116879,
+      "expected_pl_usd": 2211.8005309404,
+      "residual_iv": null,
+      "note": "",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,-1808.00)(720.000000,-1808.00)(738.080000,0.00)(824.000000,8592.00)"
+    },
+    {
+      "name": "Long put",
+      "source": "chapters/direction.tex:119",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231P00715000",
+          "right": "put",
+          "strike": 715.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 19.62,
+          "ask": 19.77,
+          "mid": 19.695,
+          "delta": -0.4598,
+          "iv": 0.2388,
+          "quote_age_s": 1.320677724,
+          "bid_size": 177,
+          "ask_size": 61,
+          "spread_pct": 0.761614623,
+          "expected_horizon_value_per_share": 38.2540711722,
+          "expected_leg_pl_usd": 1848.4071172205
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": -1977.0,
+      "mid_option_cash_usd": -1969.5,
+      "total_entry_cash_usd": -1977.0,
+      "total_mid_cash_usd": -1969.5,
+      "spread_drag_usd": 7.5,
+      "max_profit_usd": 69523.0,
+      "max_loss_usd": 1977.0,
+      "breakevens": [
+        695.23
+      ],
+      "net_greeks": {
+        "delta": -45.98,
+        "gamma": 0.74,
+        "theta": -25.7,
+        "vega": 89.19,
+        "rho": -34.39
+      },
+      "mu": -0.0461754116,
+      "s": 0.0710390948,
+      "physical_mean_spot": 685.115879366,
+      "expected_pl_usd": 1848.4071172205,
+      "residual_iv": null,
+      "note": "",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,8723.00)(695.230000,-0.00)(715.000000,-1977.00)(824.000000,-1977.00)"
+    },
+    {
+      "name": "Stock plus long call",
+      "source": "chapters/direction.tex:166",
+      "underlying": "SOFI",
+      "spot": 13.085,
+      "dte": 51,
+      "legs": [
+        {
+          "contract": "SOFI270115C00014000",
+          "right": "call",
+          "strike": 14.0,
+          "expiry": "2027-01-15",
+          "side": "buy",
+          "qty": 1,
+          "bid": 0.76,
+          "ask": 0.78,
+          "mid": 0.77,
+          "delta": 0.4266,
+          "iv": 0.5659,
+          "quote_age_s": 5.301874595,
+          "bid_size": 200,
+          "ask_size": 551,
+          "spread_pct": 2.5974025974,
+          "expected_horizon_value_per_share": 2.014175515,
+          "expected_leg_pl_usd": 123.4175514977
+        }
+      ],
+      "stock_shares": 100,
+      "stock_basis": 13.085,
+      "natural_option_cash_usd": -78.0,
+      "mid_option_cash_usd": -77.0,
+      "total_entry_cash_usd": -1386.5,
+      "total_mid_cash_usd": -1385.5,
+      "spread_drag_usd": 1.0,
+      "max_profit_usd": "unbounded",
+      "max_loss_usd": 1386.5,
+      "breakevens": [
+        13.865
+      ],
+      "net_greeks": {
+        "delta": 142.66,
+        "gamma": 14.16,
+        "theta": -1.12,
+        "vega": 1.92,
+        "rho": 0.67
+      },
+      "mu": 0.1214007158,
+      "s": 0.2317650028,
+      "physical_mean_spot": 15.176144588,
+      "expected_pl_usd": 332.5320102999,
+      "residual_iv": null,
+      "note": "51 DTE. Highest listed strike (14) is below 1.10 times spot; 0.4266 delta exceeds the 0.40 ceiling and the ask exceeds 2% of spot.",
+      "chart_options": "xmin=11,xmax=16,xtick={11,12,13,14,15,16}",
+      "coordinates": "(11.000000,-286.50)(13.865000,-0.00)(14.000000,13.50)(16.000000,413.50)"
+    },
+    {
+      "name": "Protective call",
+      "source": "chapters/direction.tex:213",
+      "underlying": "SOFI",
+      "spot": 13.085,
+      "dte": 29,
+      "legs": [
+        {
+          "contract": "SOFI261224C00014000",
+          "right": "call",
+          "strike": 14.0,
+          "expiry": "2026-12-24",
+          "side": "buy",
+          "qty": 1,
+          "bid": 0.49,
+          "ask": 0.51,
+          "mid": 0.5,
+          "delta": 0.375,
+          "iv": 0.5694,
+          "quote_age_s": 8.248102389,
+          "bid_size": 81,
+          "ask_size": 30,
+          "spread_pct": 4.0,
+          "expected_horizon_value_per_share": 0.403063193,
+          "expected_leg_pl_usd": -10.6936806996
+        }
+      ],
+      "stock_shares": -100,
+      "stock_basis": 13.085,
+      "natural_option_cash_usd": -51.0,
+      "mid_option_cash_usd": -50.0,
+      "total_entry_cash_usd": 1257.5,
+      "total_mid_cash_usd": 1258.5,
+      "spread_drag_usd": 1.0,
+      "max_profit_usd": 1257.5,
+      "max_loss_usd": 142.5,
+      "breakevens": [
+        12.575
+      ],
+      "net_greeks": {
+        "delta": -62.5,
+        "gamma": 18.05,
+        "theta": -1.42,
+        "vega": 1.4,
+        "rho": 0.35
+      },
+      "mu": -0.0688670669,
+      "s": 0.189384434,
+      "physical_mean_spot": 12.4352191532,
+      "expected_pl_usd": 54.2844039815,
+      "residual_iv": null,
+      "note": "Highest listed call; delta 0.375 exceeds the preferred 0.35 ceiling.",
+      "chart_options": "xmin=11,xmax=16,xtick={11,12,13,14,15,16}",
+      "coordinates": "(11.000000,157.50)(12.575000,-0.00)(14.000000,-142.50)(16.000000,-142.50)"
+    },
+    {
+      "name": "Long straddle",
+      "source": "chapters/volatility.tex:89",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231C00716000",
+          "right": "call",
+          "strike": 716.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 20.39,
+          "ask": 20.49,
+          "mid": 20.44,
+          "delta": 0.5333,
+          "iv": 0.2148,
+          "quote_age_s": 1.335597743,
+          "bid_size": 45,
+          "ask_size": 80,
+          "spread_pct": 0.4892367906,
+          "expected_horizon_value_per_share": 28.9581534624,
+          "expected_leg_pl_usd": 846.8153462376
+        },
+        {
+          "contract": "SPY261231P00716000",
+          "right": "put",
+          "strike": 716.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 20.0,
+          "ask": 20.16,
+          "mid": 20.08,
+          "delta": -0.4672,
+          "iv": 0.2376,
+          "quote_age_s": 1.321472812,
+          "bid_size": 182,
+          "ask_size": 62,
+          "spread_pct": 0.796812749,
+          "expected_horizon_value_per_share": 25.9743741276,
+          "expected_leg_pl_usd": 581.4374127573
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": -4065.0,
+      "mid_option_cash_usd": -4052.0,
+      "total_entry_cash_usd": -4065.0,
+      "total_mid_cash_usd": -4052.0,
+      "spread_drag_usd": 13.0,
+      "max_profit_usd": "unbounded",
+      "max_loss_usd": 4065.0,
+      "breakevens": [
+        675.35,
+        756.65
+      ],
+      "net_greeks": {
+        "delta": 6.61,
+        "gamma": 1.56,
+        "theta": -56.2,
+        "vega": 178.69,
+        "rho": 0.67
+      },
+      "mu": 0.0,
+      "s": 0.0959027779,
+      "physical_mean_spot": 718.9837793348,
+      "expected_pl_usd": 1428.2527589949,
+      "residual_iv": null,
+      "note": "",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,6735.00)(675.350000,-0.00)(716.000000,-4065.00)(756.650000,-0.00)(824.000000,6735.00)"
+    },
+    {
+      "name": "Short straddle",
+      "source": "chapters/volatility.tex:137",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231C00716000",
+          "right": "call",
+          "strike": 716.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 20.39,
+          "ask": 20.49,
+          "mid": 20.44,
+          "delta": 0.5333,
+          "iv": 0.2148,
+          "quote_age_s": 1.335597743,
+          "bid_size": 45,
+          "ask_size": 80,
+          "spread_pct": 0.4892367906,
+          "expected_horizon_value_per_share": 14.9278365369,
+          "expected_leg_pl_usd": 546.2163463098
+        },
+        {
+          "contract": "SPY261231P00716000",
+          "right": "put",
+          "strike": 716.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 20.0,
+          "ask": 20.16,
+          "mid": 20.08,
+          "delta": -0.4672,
+          "iv": 0.2376,
+          "quote_age_s": 1.321472812,
+          "bid_size": 182,
+          "ask_size": 62,
+          "spread_pct": 0.796812749,
+          "expected_horizon_value_per_share": 14.3060603903,
+          "expected_leg_pl_usd": 569.3939609711
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": 4039.0,
+      "mid_option_cash_usd": 4052.0,
+      "total_entry_cash_usd": 4039.0,
+      "total_mid_cash_usd": 4052.0,
+      "spread_drag_usd": 13.0,
+      "max_profit_usd": 4039.0,
+      "max_loss_usd": "unbounded",
+      "breakevens": [
+        675.61,
+        756.39
+      ],
+      "net_greeks": {
+        "delta": -6.61,
+        "gamma": -1.56,
+        "theta": 56.2,
+        "vega": -178.69,
+        "rho": -0.67
+      },
+      "mu": 0.0,
+      "s": 0.0511481482,
+      "physical_mean_spot": 716.6217761466,
+      "expected_pl_usd": 1115.6103072809,
+      "residual_iv": null,
+      "note": "36 DTE exceeds the preferred 7–30 DTE.",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,-6761.00)(675.610000,0.00)(716.000000,4039.00)(756.390000,0.00)(824.000000,-6761.00)"
+    },
+    {
+      "name": "Long strangle",
+      "source": "chapters/volatility.tex:180",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231P00673000",
+          "right": "put",
+          "strike": 673.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 8.8,
+          "ask": 8.87,
+          "mid": 8.835,
+          "delta": -0.2237,
+          "iv": 0.2912,
+          "quote_age_s": 1.316362525,
+          "bid_size": 198,
+          "ask_size": 61,
+          "spread_pct": 0.792303339,
+          "expected_horizon_value_per_share": 9.7013835464,
+          "expected_leg_pl_usd": 83.1383546357
+        },
+        {
+          "contract": "SPY261231C00750000",
+          "right": "call",
+          "strike": 750.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 4.74,
+          "ask": 4.8,
+          "mid": 4.77,
+          "delta": 0.2207,
+          "iv": 0.1719,
+          "quote_age_s": 1.316457772,
+          "bid_size": 5,
+          "ask_size": 328,
+          "spread_pct": 1.2578616352,
+          "expected_horizon_value_per_share": 15.2607781015,
+          "expected_leg_pl_usd": 1046.0778101547
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": -1367.0,
+      "mid_option_cash_usd": -1360.5,
+      "total_entry_cash_usd": -1367.0,
+      "total_mid_cash_usd": -1360.5,
+      "spread_drag_usd": 6.5,
+      "max_profit_usd": "unbounded",
+      "max_loss_usd": 1367.0,
+      "breakevens": [
+        659.33,
+        763.67
+      ],
+      "net_greeks": {
+        "delta": -0.3,
+        "gamma": 1.23,
+        "theta": -42.92,
+        "vega": 133.83,
+        "rho": -1.56
+      },
+      "mu": 0.0,
+      "s": 0.0959027779,
+      "physical_mean_spot": 718.9837793348,
+      "expected_pl_usd": 1129.2161647904,
+      "residual_iv": null,
+      "note": "",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,5133.00)(659.330000,-0.00)(673.000000,-1367.00)(750.000000,-1367.00)(763.670000,-0.00)(824.000000,6033.00)",
+      "strike_gaps": [
+        77.0
+      ],
+      "absolute_premium_over_first_width": 0.1775324675
+    },
+    {
+      "name": "Short strangle",
+      "source": "chapters/volatility.tex:230",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231P00667000",
+          "right": "put",
+          "strike": 667.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 7.86,
+          "ask": 7.94,
+          "mid": 7.9,
+          "delta": -0.201,
+          "iv": 0.2989,
+          "quote_age_s": 1.3396425,
+          "bid_size": 135,
+          "ask_size": 193,
+          "spread_pct": 1.0126582278,
+          "expected_horizon_value_per_share": 1.2879703895,
+          "expected_leg_pl_usd": 657.2029610528
+        },
+        {
+          "contract": "SPY261231C00752000",
+          "right": "call",
+          "strike": 752.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 4.2,
+          "ask": 4.27,
+          "mid": 4.235,
+          "delta": 0.2031,
+          "iv": 0.1697,
+          "quote_age_s": 1.31341777,
+          "bid_size": 63,
+          "ask_size": 272,
+          "spread_pct": 1.652892562,
+          "expected_horizon_value_per_share": 3.4878539639,
+          "expected_leg_pl_usd": 71.2146036123
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": 1206.0,
+      "mid_option_cash_usd": 1213.5,
+      "total_entry_cash_usd": 1206.0,
+      "total_mid_cash_usd": 1213.5,
+      "spread_drag_usd": 7.5,
+      "max_profit_usd": 1206.0,
+      "max_loss_usd": "unbounded",
+      "breakevens": [
+        654.94,
+        764.06
+      ],
+      "net_greeks": {
+        "delta": -0.21,
+        "gamma": -1.16,
+        "theta": 41.05,
+        "vega": -126.61,
+        "rho": 1.05
+      },
+      "mu": 0.0,
+      "s": 0.0511481482,
+      "physical_mean_spot": 716.6217761466,
+      "expected_pl_usd": 728.4175646651,
+      "residual_iv": null,
+      "note": "",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,-4694.00)(654.940000,0.00)(667.000000,1206.00)(752.000000,1206.00)(764.060000,0.00)(824.000000,-5994.00)",
+      "strike_gaps": [
+        85.0
+      ],
+      "absolute_premium_over_first_width": 0.1418823529
+    },
+    {
+      "name": "Covered call",
+      "source": "chapters/decay.tex:80",
+      "underlying": "SOFI",
+      "spot": 13.085,
+      "dte": 29,
+      "legs": [
+        {
+          "contract": "SOFI261224C00014000",
+          "right": "call",
+          "strike": 14.0,
+          "expiry": "2026-12-24",
+          "side": "sell",
+          "qty": 1,
+          "bid": 0.49,
+          "ask": 0.51,
+          "mid": 0.5,
+          "delta": 0.375,
+          "iv": 0.5694,
+          "quote_age_s": 8.248102389,
+          "bid_size": 81,
+          "ask_size": 30,
+          "spread_pct": 4.0,
+          "expected_horizon_value_per_share": 0.502296969,
+          "expected_leg_pl_usd": -1.2296969037
+        }
+      ],
+      "stock_shares": 100,
+      "stock_basis": 13.085,
+      "natural_option_cash_usd": 49.0,
+      "mid_option_cash_usd": 50.0,
+      "total_entry_cash_usd": -1259.5,
+      "total_mid_cash_usd": -1258.5,
+      "spread_drag_usd": 1.0,
+      "max_profit_usd": 140.5,
+      "max_loss_usd": 1259.5,
+      "breakevens": [
+        12.595
+      ],
+      "net_greeks": {
+        "delta": 62.5,
+        "gamma": -18.05,
+        "theta": 1.42,
+        "vega": -1.4,
+        "rho": -0.35
+      },
+      "mu": 0.0258251501,
+      "s": 0.1291257504,
+      "physical_mean_spot": 13.5397312106,
+      "expected_pl_usd": 44.2434241569,
+      "residual_iv": null,
+      "note": "Highest listed call; delta 0.375 exceeds the preferred 0.35 ceiling.",
+      "chart_options": "xmin=11,xmax=16,xtick={11,12,13,14,15,16}",
+      "coordinates": "(11.000000,-159.50)(12.595000,-0.00)(14.000000,140.50)(16.000000,140.50)"
+    },
+    {
+      "name": "Cash-secured put",
+      "source": "chapters/decay.tex:135",
+      "underlying": "SOFI",
+      "spot": 13.085,
+      "dte": 29,
+      "legs": [
+        {
+          "contract": "SOFI261224P00012000",
+          "right": "put",
+          "strike": 12.0,
+          "expiry": "2026-12-24",
+          "side": "sell",
+          "qty": 1,
+          "bid": 0.45,
+          "ask": 0.47,
+          "mid": 0.46,
+          "delta": -0.2801,
+          "iv": 0.6514,
+          "quote_age_s": 9.875310663,
+          "bid_size": 75,
+          "ask_size": 257,
+          "spread_pct": 4.347826087,
+          "expected_horizon_value_per_share": 0.1371257859,
+          "expected_leg_pl_usd": 31.287421409
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 13.085,
+      "natural_option_cash_usd": 45.0,
+      "mid_option_cash_usd": 46.0,
+      "total_entry_cash_usd": 45.0,
+      "total_mid_cash_usd": 46.0,
+      "spread_drag_usd": 1.0,
+      "max_profit_usd": 45.0,
+      "max_loss_usd": 1155.0,
+      "breakevens": [
+        11.55
+      ],
+      "net_greeks": {
+        "delta": 28.01,
+        "gamma": -14.01,
+        "theta": 1.35,
+        "vega": -1.24,
+        "rho": 0.33
+      },
+      "mu": 0.0344335334,
+      "s": 0.1291257504,
+      "physical_mean_spot": 13.656789526,
+      "expected_pl_usd": 31.287421409,
+      "residual_iv": null,
+      "note": "Bid exceeds the preferred 3% spot credit.",
+      "chart_options": "xmin=11,xmax=16,xtick={11,12,13,14,15,16}",
+      "coordinates": "(11.000000,-55.00)(11.550000,0.00)(12.000000,45.00)(16.000000,45.00)"
+    },
+    {
+      "name": "Wheel (assigned branch)",
+      "source": "chapters/decay.tex:207",
+      "underlying": "SOFI",
+      "spot": 13.085,
+      "dte": 29,
+      "legs": [
+        {
+          "contract": "SOFI261224C00014000",
+          "right": "call",
+          "strike": 14.0,
+          "expiry": "2026-12-24",
+          "side": "sell",
+          "qty": 1,
+          "bid": 0.49,
+          "ask": 0.51,
+          "mid": 0.5,
+          "delta": 0.375,
+          "iv": 0.5694,
+          "quote_age_s": 8.248102389,
+          "bid_size": 81,
+          "ask_size": 30,
+          "spread_pct": 4.0,
+          "expected_horizon_value_per_share": 0.5547474601,
+          "expected_leg_pl_usd": -6.4747460145
+        }
+      ],
+      "stock_shares": 100,
+      "stock_basis": 12.0,
+      "natural_option_cash_usd": 94.0,
+      "mid_option_cash_usd": 96.0,
+      "total_entry_cash_usd": -1106.0,
+      "total_mid_cash_usd": -1104.0,
+      "spread_drag_usd": 2.0,
+      "max_profit_usd": 294.0,
+      "max_loss_usd": 1106.0,
+      "breakevens": [
+        11.06
+      ],
+      "net_greeks": {
+        "delta": 62.5,
+        "gamma": -18.05,
+        "theta": 1.42,
+        "vega": -1.4,
+        "rho": -0.35
+      },
+      "mu": 0.0258251501,
+      "s": 0.1377341338,
+      "physical_mean_spot": 13.5552920988,
+      "expected_pl_usd": 194.0544638666,
+      "residual_iv": null,
+      "note": "Conditional proxy only. Sell the observed 29-day put; assume assignment at its strike, then a recovery to the sampled spot and an identical fresh 29-day call market. The printed call symbol identifies the historical proxy, not a future order. No second fill, future quote, assignment or unconditional cycle EV is observed.",
+      "chart_options": "xmin=11,xmax=16,xtick={11,12,13,14,15,16}",
+      "coordinates": "(11.000000,-6.00)(11.060000,0.00)(14.000000,294.00)(16.000000,294.00)",
+      "phase1_put": {
+        "contract": "SOFI261224P00012000",
+        "right": "put",
+        "strike": 12.0,
+        "expiry": "2026-12-24",
+        "side": "sell",
+        "qty": 1,
+        "bid": 0.45,
+        "ask": 0.47,
+        "mid": 0.46,
+        "delta": -0.2801,
+        "iv": 0.6514,
+        "quote_age_s": 9.875310663,
+        "bid_size": 75,
+        "ask_size": 257,
+        "spread_pct": 4.347826087
+      },
+      "phase1_greeks": {
+        "delta": 28.01,
+        "gamma": -14.01,
+        "theta": 1.35,
+        "vega": -1.24,
+        "rho": 0.33
+      },
+      "phase1_unassigned_profit_usd": 45.0
+    },
+    {
+      "name": "Collar",
+      "source": "chapters/skew.tex:80",
+      "underlying": "SOFI",
+      "spot": 13.085,
+      "dte": 51,
+      "legs": [
+        {
+          "contract": "SOFI270115P00012000",
+          "right": "put",
+          "strike": 12.0,
+          "expiry": "2027-01-15",
+          "side": "buy",
+          "qty": 1,
+          "bid": 0.66,
+          "ask": 0.67,
+          "mid": 0.665,
+          "delta": -0.303,
+          "iv": 0.6197,
+          "quote_age_s": 5.864972219,
+          "bid_size": 161,
+          "ask_size": 4,
+          "spread_pct": 1.5037593985,
+          "expected_horizon_value_per_share": 0.3319427058,
+          "expected_leg_pl_usd": -33.8057294194
+        },
+        {
+          "contract": "SOFI270115C00014000",
+          "right": "call",
+          "strike": 14.0,
+          "expiry": "2027-01-15",
+          "side": "sell",
+          "qty": 1,
+          "bid": 0.76,
+          "ask": 0.78,
+          "mid": 0.77,
+          "delta": 0.4266,
+          "iv": 0.5659,
+          "quote_age_s": 5.301874595,
+          "bid_size": 200,
+          "ask_size": 551,
+          "spread_pct": 2.5974025974,
+          "expected_horizon_value_per_share": 1.079905352,
+          "expected_leg_pl_usd": -31.9905351995
+        }
+      ],
+      "stock_shares": 100,
+      "stock_basis": 13.085,
+      "natural_option_cash_usd": 9.0,
+      "mid_option_cash_usd": 10.5,
+      "total_entry_cash_usd": -1299.5,
+      "total_mid_cash_usd": -1298.0,
+      "spread_drag_usd": 1.5,
+      "max_profit_usd": 100.5,
+      "max_loss_usd": 99.5,
+      "breakevens": [
+        12.995
+      ],
+      "net_greeks": {
+        "delta": 27.04,
+        "gamma": -2.64,
+        "theta": 0.13,
+        "vega": -0.21,
+        "rho": -1.32
+      },
+      "mu": 0.0441457148,
+      "s": 0.1986557167,
+      "physical_mean_spot": 13.9481139399,
+      "expected_pl_usd": 20.5151293757,
+      "residual_iv": null,
+      "note": "",
+      "chart_options": "xmin=11,xmax=16,xtick={11,12,13,14,15,16}",
+      "coordinates": "(11.000000,-99.50)(12.000000,-99.50)(12.995000,0.00)(14.000000,100.50)(16.000000,100.50)",
+      "strike_gaps": [
+        2.0
+      ],
+      "absolute_premium_over_first_width": 0.045
+    },
+    {
+      "name": "Call ratio backspread",
+      "source": "chapters/skew.tex:144",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231C00716000",
+          "right": "call",
+          "strike": 716.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 20.39,
+          "ask": 20.49,
+          "mid": 20.44,
+          "delta": 0.5333,
+          "iv": 0.2148,
+          "quote_age_s": 1.335597743,
+          "bid_size": 45,
+          "ask_size": 80,
+          "spread_pct": 0.4892367906,
+          "expected_horizon_value_per_share": 46.2767307997,
+          "expected_leg_pl_usd": -2588.6730799662
+        },
+        {
+          "contract": "SPY261231C00751000",
+          "right": "call",
+          "strike": 751.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 2,
+          "bid": 4.45,
+          "ask": 4.53,
+          "mid": 4.49,
+          "delta": 0.2117,
+          "iv": 0.1707,
+          "quote_age_s": 1.313887745,
+          "bid_size": 138,
+          "ask_size": 318,
+          "spread_pct": 1.7817371938,
+          "expected_horizon_value_per_share": 25.9788468488,
+          "expected_leg_pl_usd": 4289.7693697587
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": 1133.0,
+      "mid_option_cash_usd": 1146.0,
+      "total_entry_cash_usd": 1133.0,
+      "total_mid_cash_usd": 1146.0,
+      "spread_drag_usd": 13.0,
+      "max_profit_usd": "unbounded",
+      "max_loss_usd": 2367.0,
+      "breakevens": [
+        727.33,
+        774.67
+      ],
+      "net_greeks": {
+        "delta": -10.99,
+        "gamma": 0.68,
+        "theta": -3.46,
+        "vega": 40.78,
+        "rho": -6.64
+      },
+      "mu": 0.0426234569,
+      "s": 0.0887988685,
+      "physical_mean_spot": 749.7997736398,
+      "expected_pl_usd": 1701.0962897925,
+      "residual_iv": null,
+      "note": "",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,1133.00)(716.000000,1133.00)(727.330000,-0.00)(751.000000,-2367.00)(774.670000,-0.00)(824.000000,4933.00)",
+      "strike_gaps": [
+        35.0
+      ],
+      "absolute_premium_over_first_width": 0.3237142857
+    },
+    {
+      "name": "Bullish risk reversal",
+      "source": "chapters/skew.tex:205",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231P00673000",
+          "right": "put",
+          "strike": 673.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 8.8,
+          "ask": 8.87,
+          "mid": 8.835,
+          "delta": -0.2237,
+          "iv": 0.2912,
+          "quote_age_s": 1.316362525,
+          "bid_size": 198,
+          "ask_size": 61,
+          "spread_pct": 0.792303339,
+          "expected_horizon_value_per_share": 1.0401952196,
+          "expected_leg_pl_usd": 775.9804780393
+        },
+        {
+          "contract": "SPY261231C00750000",
+          "right": "call",
+          "strike": 750.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 4.74,
+          "ask": 4.8,
+          "mid": 4.77,
+          "delta": 0.2207,
+          "iv": 0.1719,
+          "quote_age_s": 1.316457772,
+          "bid_size": 5,
+          "ask_size": 328,
+          "spread_pct": 1.2578616352,
+          "expected_horizon_value_per_share": 17.0102155528,
+          "expected_leg_pl_usd": 1221.0215552815
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": 400.0,
+      "mid_option_cash_usd": 406.5,
+      "total_entry_cash_usd": 400.0,
+      "total_mid_cash_usd": 406.5,
+      "spread_drag_usd": 6.5,
+      "max_profit_usd": "unbounded",
+      "max_loss_usd": 66900.0,
+      "breakevens": [
+        669.0
+      ],
+      "net_greeks": {
+        "delta": 44.44,
+        "gamma": 0.31,
+        "theta": 7.68,
+        "vega": -0.53,
+        "rho": 31.76
+      },
+      "mu": 0.0390715021,
+      "s": 0.0639351853,
+      "physical_mean_spot": 745.7239429905,
+      "expected_pl_usd": 1997.0020333208,
+      "residual_iv": null,
+      "note": "",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,-6100.00)(669.000000,0.00)(673.000000,400.00)(750.000000,400.00)(824.000000,7800.00)",
+      "strike_gaps": [
+        77.0
+      ],
+      "absolute_premium_over_first_width": 0.0519480519
+    },
+    {
+      "name": "Event long straddle",
+      "source": "chapters/events.tex:133",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231C00716000",
+          "right": "call",
+          "strike": 716.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 20.39,
+          "ask": 20.49,
+          "mid": 20.44,
+          "delta": 0.5333,
+          "iv": 0.2148,
+          "quote_age_s": 1.335597743,
+          "bid_size": 45,
+          "ask_size": 80,
+          "spread_pct": 0.4892367906,
+          "expected_horizon_value_per_share": 32.4198623393,
+          "expected_leg_pl_usd": 1192.9862339253
+        },
+        {
+          "contract": "SPY261231P00716000",
+          "right": "put",
+          "strike": 716.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 20.0,
+          "ask": 20.16,
+          "mid": 20.08,
+          "delta": -0.4672,
+          "iv": 0.2376,
+          "quote_age_s": 1.321472812,
+          "bid_size": 182,
+          "ask_size": 62,
+          "spread_pct": 0.796812749,
+          "expected_horizon_value_per_share": 28.6600962443,
+          "expected_leg_pl_usd": 850.0096244316
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": -4065.0,
+      "mid_option_cash_usd": -4052.0,
+      "total_entry_cash_usd": -4065.0,
+      "total_mid_cash_usd": -4052.0,
+      "spread_drag_usd": 13.0,
+      "max_profit_usd": "unbounded",
+      "max_loss_usd": 4065.0,
+      "breakevens": [
+        675.35,
+        756.65
+      ],
+      "net_greeks": {
+        "delta": 6.61,
+        "gamma": 1.56,
+        "theta": -56.2,
+        "vega": 178.69,
+        "rho": 0.67
+      },
+      "mu": 0.0,
+      "s": 0.1065586422,
+      "physical_mean_spot": 719.7597660949,
+      "expected_pl_usd": 2042.9958583569,
+      "residual_iv": null,
+      "note": "36-day expiry proxy. SPY is an ETF; no single-name earnings announcement or verified event premium. This is an expiry scenario, not a verified event entry.",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,6735.00)(675.350000,-0.00)(716.000000,-4065.00)(756.650000,-0.00)(824.000000,6735.00)"
+    },
+    {
+      "name": "Event short straddle",
+      "source": "chapters/events.tex:191",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231C00716000",
+          "right": "call",
+          "strike": 716.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 20.39,
+          "ask": 20.49,
+          "mid": 20.44,
+          "delta": 0.5333,
+          "iv": 0.2148,
+          "quote_age_s": 1.335597743,
+          "bid_size": 45,
+          "ask_size": 80,
+          "spread_pct": 0.4892367906,
+          "expected_horizon_value_per_share": 14.4954856511,
+          "expected_leg_pl_usd": 589.4514348878
+        },
+        {
+          "contract": "SPY261231P00716000",
+          "right": "put",
+          "strike": 716.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 20.0,
+          "ask": 20.16,
+          "mid": 20.08,
+          "delta": -0.4672,
+          "iv": 0.2376,
+          "quote_age_s": 1.321472812,
+          "bid_size": 182,
+          "ask_size": 62,
+          "spread_pct": 0.796812749,
+          "expected_horizon_value_per_share": 13.9250615352,
+          "expected_leg_pl_usd": 607.4938464828
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": 4039.0,
+      "mid_option_cash_usd": 4052.0,
+      "total_entry_cash_usd": 4039.0,
+      "total_mid_cash_usd": 4052.0,
+      "spread_drag_usd": 13.0,
+      "max_profit_usd": 4039.0,
+      "max_loss_usd": "unbounded",
+      "breakevens": [
+        675.61,
+        756.39
+      ],
+      "net_greeks": {
+        "delta": -6.61,
+        "gamma": -1.56,
+        "theta": 56.2,
+        "vega": -178.69,
+        "rho": -0.67
+      },
+      "mu": 0.0,
+      "s": 0.0497273663,
+      "physical_mean_spot": 716.5704241159,
+      "expected_pl_usd": 1196.9452813706,
+      "residual_iv": null,
+      "note": "36-day expiry proxy. SPY is an ETF; no single-name earnings announcement or verified event premium. This is an expiry scenario, not a verified event entry.",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,-6761.00)(675.610000,0.00)(716.000000,4039.00)(756.390000,0.00)(824.000000,-6761.00)"
+    },
+    {
+      "name": "Event short strangle",
+      "source": "chapters/events.tex:244",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231P00667000",
+          "right": "put",
+          "strike": 667.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 7.86,
+          "ask": 7.94,
+          "mid": 7.9,
+          "delta": -0.201,
+          "iv": 0.2989,
+          "quote_age_s": 1.3396425,
+          "bid_size": 135,
+          "ask_size": 193,
+          "spread_pct": 1.0126582278,
+          "expected_horizon_value_per_share": 1.1492437535,
+          "expected_leg_pl_usd": 671.0756246519
+        },
+        {
+          "contract": "SPY261231C00752000",
+          "right": "call",
+          "strike": 752.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 4.2,
+          "ask": 4.27,
+          "mid": 4.235,
+          "delta": 0.2031,
+          "iv": 0.1697,
+          "quote_age_s": 1.31341777,
+          "bid_size": 63,
+          "ask_size": 272,
+          "spread_pct": 1.652892562,
+          "expected_horizon_value_per_share": 3.215481092,
+          "expected_leg_pl_usd": 98.4518908043
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": 1206.0,
+      "mid_option_cash_usd": 1213.5,
+      "total_entry_cash_usd": 1206.0,
+      "total_mid_cash_usd": 1213.5,
+      "spread_drag_usd": 7.5,
+      "max_profit_usd": 1206.0,
+      "max_loss_usd": "unbounded",
+      "breakevens": [
+        654.94,
+        764.06
+      ],
+      "net_greeks": {
+        "delta": -0.21,
+        "gamma": -1.16,
+        "theta": 41.05,
+        "vega": -126.61,
+        "rho": 1.05
+      },
+      "mu": 0.0,
+      "s": 0.0497273663,
+      "physical_mean_spot": 716.5704241159,
+      "expected_pl_usd": 769.5275154562,
+      "residual_iv": null,
+      "note": "36-day expiry proxy. SPY is an ETF; no single-name earnings announcement or verified event premium. This is an expiry scenario, not a verified event entry.",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,-4694.00)(654.940000,0.00)(667.000000,1206.00)(752.000000,1206.00)(764.060000,0.00)(824.000000,-5994.00)",
+      "strike_gaps": [
+        85.0
+      ],
+      "absolute_premium_over_first_width": 0.1418823529
+    },
+    {
+      "name": "Protective put",
+      "source": "chapters/convexity.tex:76",
+      "underlying": "SOFI",
+      "spot": 13.085,
+      "dte": 51,
+      "legs": [
+        {
+          "contract": "SOFI270115P00012000",
+          "right": "put",
+          "strike": 12.0,
+          "expiry": "2027-01-15",
+          "side": "buy",
+          "qty": 1,
+          "bid": 0.66,
+          "ask": 0.67,
+          "mid": 0.665,
+          "delta": -0.303,
+          "iv": 0.6197,
+          "quote_age_s": 5.864972219,
+          "bid_size": 161,
+          "ask_size": 4,
+          "spread_pct": 1.5037593985,
+          "expected_horizon_value_per_share": 0.4109931621,
+          "expected_leg_pl_usd": -25.9006837864
+        }
+      ],
+      "stock_shares": 100,
+      "stock_basis": 13.085,
+      "natural_option_cash_usd": -67.0,
+      "mid_option_cash_usd": -66.5,
+      "total_entry_cash_usd": -1375.5,
+      "total_mid_cash_usd": -1375.0,
+      "spread_drag_usd": 0.5,
+      "max_profit_usd": "unbounded",
+      "max_loss_usd": 175.5,
+      "breakevens": [
+        13.755
+      ],
+      "net_greeks": {
+        "delta": 69.7,
+        "gamma": 11.52,
+        "theta": -0.99,
+        "vega": 1.71,
+        "rho": -0.65
+      },
+      "mu": 0.0551821435,
+      "s": 0.2317650028,
+      "physical_mean_spot": 14.2037524646,
+      "expected_pl_usd": 85.9745626772,
+      "residual_iv": null,
+      "note": "51 DTE; the protective put ask exceeds the preferred 4% spot insurance budget.",
+      "chart_options": "xmin=11,xmax=16,xtick={11,12,13,14,15,16}",
+      "coordinates": "(11.000000,-175.50)(12.000000,-175.50)(13.755000,-0.00)(16.000000,224.50)"
+    },
+    {
+      "name": "Short stock plus long put",
+      "source": "chapters/convexity.tex:123",
+      "underlying": "SOFI",
+      "spot": 13.085,
+      "dte": 51,
+      "legs": [
+        {
+          "contract": "SOFI270115P00012000",
+          "right": "put",
+          "strike": 12.0,
+          "expiry": "2027-01-15",
+          "side": "buy",
+          "qty": 1,
+          "bid": 0.66,
+          "ask": 0.67,
+          "mid": 0.665,
+          "delta": -0.303,
+          "iv": 0.6197,
+          "quote_age_s": 5.864972219,
+          "bid_size": 161,
+          "ask_size": 4,
+          "spread_pct": 1.5037593985,
+          "expected_horizon_value_per_share": 1.1887964338,
+          "expected_leg_pl_usd": 51.8796433787
+        }
+      ],
+      "stock_shares": -100,
+      "stock_basis": 13.085,
+      "natural_option_cash_usd": -67.0,
+      "mid_option_cash_usd": -66.5,
+      "total_entry_cash_usd": 1241.5,
+      "total_mid_cash_usd": 1242.0,
+      "spread_drag_usd": 0.5,
+      "max_profit_usd": 2441.5,
+      "max_loss_usd": "unbounded",
+      "breakevens": [
+        12.415
+      ],
+      "net_greeks": {
+        "delta": -130.3,
+        "gamma": 11.52,
+        "theta": -0.99,
+        "vega": 1.71,
+        "rho": -0.65
+      },
+      "mu": -0.1214007158,
+      "s": 0.2428014315,
+      "physical_mean_spot": 11.9357976189,
+      "expected_pl_usd": 166.7998814864,
+      "residual_iv": null,
+      "note": "51 DTE; a short stock locate and borrow fee are unobserved.",
+      "chart_options": "xmin=11,xmax=16,xtick={11,12,13,14,15,16}",
+      "coordinates": "(11.000000,241.50)(12.000000,41.50)(12.415000,-0.00)(16.000000,-358.50)"
+    },
+    {
+      "name": "OTM put spread hedge",
+      "source": "chapters/convexity.tex:181",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231P00690000",
+          "right": "put",
+          "strike": 690.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 12.13,
+          "ask": 12.21,
+          "mid": 12.17,
+          "delta": -0.3019,
+          "iv": 0.2695,
+          "quote_age_s": 1.314862578,
+          "bid_size": 130,
+          "ask_size": 55,
+          "spread_pct": 0.6573541495,
+          "expected_horizon_value_per_share": 24.6409941869,
+          "expected_leg_pl_usd": 1243.0994186876
+        },
+        {
+          "contract": "SPY261231P00645000",
+          "right": "put",
+          "strike": 645.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 5.29,
+          "ask": 5.35,
+          "mid": 5.32,
+          "delta": -0.1362,
+          "iv": 0.328,
+          "quote_age_s": 1.316327751,
+          "bid_size": 222,
+          "ask_size": 292,
+          "spread_pct": 1.1278195489,
+          "expected_horizon_value_per_share": 7.1408331555,
+          "expected_leg_pl_usd": -185.0833155497
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": -692.0,
+      "mid_option_cash_usd": -685.0,
+      "total_entry_cash_usd": -692.0,
+      "total_mid_cash_usd": -685.0,
+      "spread_drag_usd": 7.0,
+      "max_profit_usd": 3808.0,
+      "max_loss_usd": 692.0,
+      "breakevens": [
+        683.08
+      ],
+      "net_greeks": {
+        "delta": -16.57,
+        "gamma": 0.28,
+        "theta": -5.58,
+        "vega": 29.29,
+        "rho": -12.38
+      },
+      "mu": -0.0461754116,
+      "s": 0.081694959,
+      "physical_mean_spot": 685.6736238853,
+      "expected_pl_usd": 1058.0161031379,
+      "residual_iv": null,
+      "note": "Deltas meet the target bands; the best near-target hedge is cheaper than the usual 20–30% width budget.",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,3808.00)(645.000000,3808.00)(683.080000,-0.00)(690.000000,-692.00)(824.000000,-692.00)",
+      "strike_gaps": [
+        45.0
+      ],
+      "absolute_premium_over_first_width": 0.1537777778
+    },
+    {
+      "name": "Call calendar",
+      "source": "chapters/relative.tex:112",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231C00716000",
+          "right": "call",
+          "strike": 716.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 20.39,
+          "ask": 20.49,
+          "mid": 20.44,
+          "delta": 0.5333,
+          "iv": 0.2148,
+          "quote_age_s": 1.335597743,
+          "bid_size": 45,
+          "ask_size": 80,
+          "spread_pct": 0.4892367906,
+          "expected_horizon_value_per_share": 13.4180318685,
+          "expected_leg_pl_usd": 697.1968131474
+        },
+        {
+          "contract": "SPY270129C00716000",
+          "right": "call",
+          "strike": 716.0,
+          "expiry": "2027-01-29",
+          "side": "buy",
+          "qty": 1,
+          "bid": 27.58,
+          "ask": 27.76,
+          "mid": 27.67,
+          "delta": 0.5476,
+          "iv": 0.2101,
+          "quote_age_s": 0.5370168,
+          "bid_size": 44,
+          "ask_size": 78,
+          "spread_pct": 0.6505240332,
+          "expected_horizon_value_per_share": 21.2993317633,
+          "expected_leg_pl_usd": -646.0668236696
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": -737.0,
+      "mid_option_cash_usd": -723.0,
+      "total_entry_cash_usd": -737.0,
+      "total_mid_cash_usd": -723.0,
+      "spread_drag_usd": 14.0,
+      "max_profit_usd": 906.2010570103,
+      "max_loss_usd": 737.0,
+      "breakevens": [
+        693.5618973783,
+        740.0253186623
+      ],
+      "net_greeks": {
+        "delta": 1.43,
+        "gamma": -0.2,
+        "theta": 7.21,
+        "vega": 30.26,
+        "rho": 29.23
+      },
+      "mu": 0.0,
+      "s": 0.0461754116,
+      "physical_mean_spot": 716.4483874007,
+      "expected_pl_usd": 51.1299894777,
+      "residual_iv": 0.2041150124,
+      "note": "Mandated front/back tenors are 36/65 versus preferred 7–30/30–60 days.",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,-734.49)(611.375000,-733.53)(614.750000,-732.24)(618.125000,-730.54)(621.500000,-728.31)(624.875000,-725.41)(628.250000,-721.69)(631.625000,-716.95)(635.000000,-710.98)(638.375000,-703.50)(641.750000,-694.22)(645.125000,-682.82)(648.500000,-668.92)(651.875000,-652.10)(655.250000,-631.92)(658.625000,-607.90)(662.000000,-579.52)(665.375000,-546.24)(668.750000,-507.50)(672.125000,-462.71)(675.500000,-411.29)(678.875000,-352.67)(682.250000,-286.26)(685.625000,-211.52)(689.000000,-127.92)(692.375000,-34.99)(693.561897,0.00)(695.750000,67.73)(699.125000,180.60)(702.500000,303.96)(705.875000,438.05)(709.250000,583.06)(712.625000,739.10)(716.000000,906.20)(719.375000,746.82)(722.750000,598.35)(726.125000,460.60)(729.500000,333.32)(732.875000,216.21)(736.250000,108.91)(739.625000,11.01)(740.025319,-0.00)(743.000000,-77.94)(746.375000,-158.41)(749.750000,-230.90)(753.125000,-295.92)(756.500000,-353.99)(759.875000,-405.63)(763.250000,-451.37)(766.625000,-491.69)(770.000000,-527.10)(773.375000,-558.05)(776.750000,-585.00)(780.125000,-608.36)(783.500000,-628.53)(786.875000,-645.87)(790.250000,-660.72)(793.625000,-673.38)(797.000000,-684.13)(800.375000,-693.22)(803.750000,-700.87)(807.125000,-707.30)(810.500000,-712.67)(813.875000,-717.13)(817.250000,-720.84)(820.625000,-723.90)(824.000000,-726.41)",
+      "upside_limit_usd": -737.0
+    },
+    {
+      "name": "Call diagonal",
+      "source": "chapters/relative.tex:176",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231C00739000",
+          "right": "call",
+          "strike": 739.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 8.5,
+          "ask": 8.58,
+          "mid": 8.54,
+          "delta": 0.324,
+          "iv": 0.1853,
+          "quote_age_s": 1.317382755,
+          "bid_size": 54,
+          "ask_size": 246,
+          "spread_pct": 0.9367681499,
+          "expected_horizon_value_per_share": 14.7306823198,
+          "expected_leg_pl_usd": -623.068231977
+        },
+        {
+          "contract": "SPY270129C00716000",
+          "right": "call",
+          "strike": 716.0,
+          "expiry": "2027-01-29",
+          "side": "buy",
+          "qty": 1,
+          "bid": 27.58,
+          "ask": 27.76,
+          "mid": 27.67,
+          "delta": 0.5476,
+          "iv": 0.2101,
+          "quote_age_s": 0.5370168,
+          "bid_size": 44,
+          "ask_size": 78,
+          "spread_pct": 0.6505240332,
+          "expected_horizon_value_per_share": 34.0442858197,
+          "expected_leg_pl_usd": 628.4285819655
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": -1926.0,
+      "mid_option_cash_usd": -1913.0,
+      "total_entry_cash_usd": -1926.0,
+      "total_mid_cash_usd": -1913.0,
+      "spread_drag_usd": 13.0,
+      "max_profit_usd": 1139.4503338722,
+      "max_loss_usd": 1926.0,
+      "breakevens": [
+        721.2678028026
+      ],
+      "net_greeks": {
+        "delta": 22.36,
+        "gamma": -0.24,
+        "theta": -0.18,
+        "vega": 38.82,
+        "rho": 42.83
+      },
+      "mu": 0.0248636832,
+      "s": 0.0568312758,
+      "physical_mean_spot": 734.8884405655,
+      "expected_pl_usd": 5.3603499885,
+      "residual_iv": 0.2041150124,
+      "note": "36-day front versus preferred 20–35; 65-day back. Check debit against width.",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,-1923.49)(611.375000,-1922.53)(614.750000,-1921.24)(618.125000,-1919.54)(621.500000,-1917.31)(624.875000,-1914.41)(628.250000,-1910.69)(631.625000,-1905.95)(635.000000,-1899.98)(638.375000,-1892.50)(641.750000,-1883.22)(645.125000,-1871.82)(648.500000,-1857.92)(651.875000,-1841.10)(655.250000,-1820.92)(658.625000,-1796.90)(662.000000,-1768.52)(665.375000,-1735.24)(668.750000,-1696.50)(672.125000,-1651.71)(675.500000,-1600.29)(678.875000,-1541.67)(682.250000,-1475.26)(685.625000,-1400.52)(689.000000,-1316.92)(692.375000,-1223.99)(695.750000,-1121.27)(699.125000,-1008.40)(702.500000,-885.04)(705.875000,-750.95)(709.250000,-605.94)(712.625000,-449.90)(716.000000,-282.80)(719.375000,-104.68)(721.267803,-0.00)(722.750000,84.35)(726.125000,284.10)(729.500000,494.32)(732.875000,714.71)(736.250000,944.91)(739.000000,1139.45)(739.625000,1122.01)(743.000000,1033.06)(746.375000,952.59)(749.750000,880.10)(753.125000,815.08)(756.500000,757.01)(759.875000,705.37)(763.250000,659.63)(766.625000,619.31)(770.000000,583.90)(773.375000,552.95)(776.750000,526.00)(780.125000,502.64)(783.500000,482.47)(786.875000,465.13)(790.250000,450.28)(793.625000,437.62)(797.000000,426.87)(800.375000,417.78)(803.750000,410.13)(807.125000,403.70)(810.500000,398.33)(813.875000,393.87)(817.250000,390.16)(820.625000,387.10)(824.000000,384.59)",
+      "upside_limit_usd": 374.0
+    },
+    {
+      "name": "GP-selected bull call spread",
+      "source": "chapters/regime.tex:161",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231C00716000",
+          "right": "call",
+          "strike": 716.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 20.39,
+          "ask": 20.49,
+          "mid": 20.44,
+          "delta": 0.5333,
+          "iv": 0.2148,
+          "quote_age_s": 1.335597743,
+          "bid_size": 45,
+          "ask_size": 80,
+          "spread_pct": 0.4892367906,
+          "expected_horizon_value_per_share": 34.3471990008,
+          "expected_leg_pl_usd": 1385.7199000847
+        },
+        {
+          "contract": "SPY261231C00787000",
+          "right": "call",
+          "strike": 787.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 0.36,
+          "ask": 0.38,
+          "mid": 0.37,
+          "delta": 0.0288,
+          "iv": 0.151,
+          "quote_age_s": 1.604042976,
+          "bid_size": 276,
+          "ask_size": 276,
+          "spread_pct": 5.4054054054,
+          "expected_horizon_value_per_share": 3.2534125969,
+          "expected_leg_pl_usd": -289.3412596875
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": -2013.0,
+      "mid_option_cash_usd": -2007.0,
+      "total_entry_cash_usd": -2013.0,
+      "total_mid_cash_usd": -2007.0,
+      "spread_drag_usd": 6.0,
+      "max_profit_usd": 5087.0,
+      "max_loss_usd": 2013.0,
+      "breakevens": [
+        736.13
+      ],
+      "net_greeks": {
+        "delta": 50.45,
+        "gamma": 0.63,
+        "theta": -27.34,
+        "vega": 74.57,
+        "rho": 33.63
+      },
+      "mu": 0.0390715021,
+      "s": 0.0532793211,
+      "physical_mean_spot": 745.2583756269,
+      "expected_pl_usd": 1096.3786403973,
+      "residual_iv": null,
+      "note": "Scenario quantiles, not a fitted GP forecast; short nearest the 90th percentile.",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,-2013.00)(716.000000,-2013.00)(736.130000,-0.00)(787.000000,5087.00)(824.000000,5087.00)",
+      "strike_gaps": [
+        71.0
+      ],
+      "absolute_premium_over_first_width": 0.2835211268
+    },
+    {
+      "name": "Edge-filtered long call",
+      "source": "chapters/microstructure.tex:97",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231C00720000",
+          "right": "call",
+          "strike": 720.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 17.98,
+          "ask": 18.08,
+          "mid": 18.03,
+          "delta": 0.4997,
+          "iv": 0.2096,
+          "quote_age_s": 1.314697821,
+          "bid_size": 45,
+          "ask_size": 146,
+          "spread_pct": 0.5546311703,
+          "expected_horizon_value_per_share": 36.2321214036,
+          "expected_leg_pl_usd": 1815.212140364
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": -1808.0,
+      "mid_option_cash_usd": -1803.0,
+      "total_entry_cash_usd": -1808.0,
+      "total_mid_cash_usd": -1803.0,
+      "spread_drag_usd": 5.0,
+      "max_profit_usd": "unbounded",
+      "max_loss_usd": 1808.0,
+      "breakevens": [
+        738.08
+      ],
+      "net_greeks": {
+        "delta": 49.97,
+        "gamma": 0.85,
+        "theta": -29.88,
+        "vega": 89.65,
+        "rho": 33.49
+      },
+      "mu": 0.0426234569,
+      "s": 0.0639351853,
+      "physical_mean_spot": 748.3774304274,
+      "expected_pl_usd": 1815.212140364,
+      "residual_iv": null,
+      "note": "OI and volume absent from snapshot.",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,-1808.00)(720.000000,-1808.00)(738.080000,0.00)(824.000000,8592.00)"
+    },
+    {
+      "name": "Bull call spread",
+      "source": "chapters/mixed.tex:81",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231C00708000",
+          "right": "call",
+          "strike": 708.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 25.45,
+          "ask": 25.87,
+          "mid": 25.66,
+          "delta": 0.5955,
+          "iv": 0.2253,
+          "quote_age_s": 1.323307763,
+          "bid_size": 116,
+          "ask_size": 159,
+          "spread_pct": 1.6367887763,
+          "expected_horizon_value_per_share": 42.330360238,
+          "expected_leg_pl_usd": 1646.0360237975
+        },
+        {
+          "contract": "SPY261231C00787000",
+          "right": "call",
+          "strike": 787.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 0.36,
+          "ask": 0.38,
+          "mid": 0.37,
+          "delta": 0.0288,
+          "iv": 0.151,
+          "quote_age_s": 1.604042976,
+          "bid_size": 276,
+          "ask_size": 276,
+          "spread_pct": 5.4054054054,
+          "expected_horizon_value_per_share": 4.6795332006,
+          "expected_leg_pl_usd": -431.9533200646
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": -2551.0,
+      "mid_option_cash_usd": -2529.0,
+      "total_entry_cash_usd": -2551.0,
+      "total_mid_cash_usd": -2529.0,
+      "spread_drag_usd": 22.0,
+      "max_profit_usd": 5349.0,
+      "max_loss_usd": 2551.0,
+      "breakevens": [
+        733.51
+      ],
+      "net_greeks": {
+        "delta": 56.67,
+        "gamma": 0.58,
+        "theta": -28.38,
+        "vega": 72.3,
+        "rho": 37.5
+      },
+      "mu": 0.0390715021,
+      "s": 0.0603832306,
+      "physical_mean_spot": 745.5593152416,
+      "expected_pl_usd": 1214.0827037329,
+      "residual_iv": null,
+      "note": "Maximum listed strike is just below 110% spot; debit/width misses 40–60%.",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,-2551.00)(708.000000,-2551.00)(733.510000,-0.00)(787.000000,5349.00)(824.000000,5349.00)",
+      "strike_gaps": [
+        79.0
+      ],
+      "absolute_premium_over_first_width": 0.3229113924
+    },
+    {
+      "name": "Bull put spread",
+      "source": "chapters/mixed.tex:126",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231P00715000",
+          "right": "put",
+          "strike": 715.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 19.62,
+          "ask": 19.77,
+          "mid": 19.695,
+          "delta": -0.4598,
+          "iv": 0.2388,
+          "quote_age_s": 1.320677724,
+          "bid_size": 177,
+          "ask_size": 61,
+          "spread_pct": 0.761614623,
+          "expected_horizon_value_per_share": 6.7610933099,
+          "expected_leg_pl_usd": 1285.890669009
+        },
+        {
+          "contract": "SPY261231P00679000",
+          "right": "put",
+          "strike": 679.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 9.84,
+          "ask": 9.92,
+          "mid": 9.88,
+          "delta": -0.2488,
+          "iv": 0.2835,
+          "quote_age_s": 1.314922793,
+          "bid_size": 134,
+          "ask_size": 59,
+          "spread_pct": 0.8097165992,
+          "expected_horizon_value_per_share": 0.9901525244,
+          "expected_leg_pl_usd": -892.984747562
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": 970.0,
+      "mid_option_cash_usd": 981.5,
+      "total_entry_cash_usd": 970.0,
+      "total_mid_cash_usd": 981.5,
+      "spread_drag_usd": 11.5,
+      "max_profit_usd": 970.0,
+      "max_loss_usd": 2630.0,
+      "breakevens": [
+        705.3
+      ],
+      "net_greeks": {
+        "delta": 21.1,
+        "gamma": -0.24,
+        "theta": -0.26,
+        "vega": -17.96,
+        "rho": 15.86
+      },
+      "mu": 0.0284156379,
+      "s": 0.0532793211,
+      "physical_mean_spot": 737.3591647739,
+      "expected_pl_usd": 392.905921447,
+      "residual_iv": null,
+      "note": "",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,-2630.00)(679.000000,-2630.00)(705.300000,-0.00)(715.000000,970.00)(824.000000,970.00)",
+      "strike_gaps": [
+        36.0
+      ],
+      "absolute_premium_over_first_width": 0.2694444444
+    },
+    {
+      "name": "Bear call spread",
+      "source": "chapters/mixed.tex:170",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231C00720000",
+          "right": "call",
+          "strike": 720.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 17.98,
+          "ask": 18.08,
+          "mid": 18.03,
+          "delta": 0.4997,
+          "iv": 0.2096,
+          "quote_age_s": 1.314697821,
+          "bid_size": 45,
+          "ask_size": 146,
+          "spread_pct": 0.5546311703,
+          "expected_horizon_value_per_share": 6.877532249,
+          "expected_leg_pl_usd": 1110.2467750988
+        },
+        {
+          "contract": "SPY261231C00772000",
+          "right": "call",
+          "strike": 772.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 1.06,
+          "ask": 1.1,
+          "mid": 1.08,
+          "delta": 0.0716,
+          "iv": 0.154,
+          "quote_age_s": 1.397027707,
+          "bid_size": 150,
+          "ask_size": 618,
+          "spread_pct": 3.7037037037,
+          "expected_horizon_value_per_share": 0.4775637662,
+          "expected_leg_pl_usd": -62.2436233795
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": 1688.0,
+      "mid_option_cash_usd": 1695.0,
+      "total_entry_cash_usd": 1688.0,
+      "total_mid_cash_usd": 1695.0,
+      "spread_drag_usd": 7.0,
+      "max_profit_usd": 1688.0,
+      "max_loss_usd": 3512.0,
+      "breakevens": [
+        736.88
+      ],
+      "net_greeks": {
+        "delta": -42.81,
+        "gamma": -0.46,
+        "theta": 22.76,
+        "vega": -58.94,
+        "rho": -28.54
+      },
+      "mu": -0.0248636832,
+      "s": 0.0532793211,
+      "physical_mean_spot": 699.1013928612,
+      "expected_pl_usd": 1048.0031517193,
+      "residual_iv": null,
+      "note": "",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,1688.00)(720.000000,1688.00)(736.880000,0.00)(772.000000,-3512.00)(824.000000,-3512.00)",
+      "strike_gaps": [
+        52.0
+      ],
+      "absolute_premium_over_first_width": 0.3246153846
+    },
+    {
+      "name": "Bear put spread",
+      "source": "chapters/mixed.tex:211",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231P00715000",
+          "right": "put",
+          "strike": 715.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 19.62,
+          "ask": 19.77,
+          "mid": 19.695,
+          "delta": -0.4598,
+          "iv": 0.2388,
+          "quote_age_s": 1.320677724,
+          "bid_size": 177,
+          "ask_size": 61,
+          "spread_pct": 0.761614623,
+          "expected_horizon_value_per_share": 36.2100112749,
+          "expected_leg_pl_usd": 1644.0011274899
+        },
+        {
+          "contract": "SPY261231P00645000",
+          "right": "put",
+          "strike": 645.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 5.29,
+          "ask": 5.35,
+          "mid": 5.32,
+          "delta": -0.1362,
+          "iv": 0.328,
+          "quote_age_s": 1.316327751,
+          "bid_size": 222,
+          "ask_size": 292,
+          "spread_pct": 1.1278195489,
+          "expected_horizon_value_per_share": 3.4215026078,
+          "expected_leg_pl_usd": 186.8497392151
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": -1448.0,
+      "mid_option_cash_usd": -1437.5,
+      "total_entry_cash_usd": -1448.0,
+      "total_mid_cash_usd": -1437.5,
+      "spread_drag_usd": 10.5,
+      "max_profit_usd": 5552.0,
+      "max_loss_usd": 1448.0,
+      "breakevens": [
+        700.52
+      ],
+      "net_greeks": {
+        "delta": -32.36,
+        "gamma": 0.44,
+        "theta": -4.48,
+        "vega": 40.12,
+        "rho": -24.26
+      },
+      "mu": -0.0461754116,
+      "s": 0.0603832306,
+      "physical_mean_spot": 684.6363228204,
+      "expected_pl_usd": 1830.8508667049,
+      "residual_iv": null,
+      "note": "Minimum listed strike is just above 90% spot; debit/width misses 35–55%.",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,5552.00)(645.000000,5552.00)(700.520000,0.00)(715.000000,-1448.00)(824.000000,-1448.00)",
+      "strike_gaps": [
+        70.0
+      ],
+      "absolute_premium_over_first_width": 0.2068571429
+    },
+    {
+      "name": "Iron condor",
+      "source": "chapters/mixed.tex:275",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231P00645000",
+          "right": "put",
+          "strike": 645.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 5.29,
+          "ask": 5.35,
+          "mid": 5.32,
+          "delta": -0.1362,
+          "iv": 0.328,
+          "quote_age_s": 1.316327751,
+          "bid_size": 222,
+          "ask_size": 292,
+          "spread_pct": 1.1278195489,
+          "expected_horizon_value_per_share": 0.1235538416,
+          "expected_leg_pl_usd": -522.6446158373
+        },
+        {
+          "contract": "SPY261231P00679000",
+          "right": "put",
+          "strike": 679.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 9.84,
+          "ask": 9.92,
+          "mid": 9.88,
+          "delta": -0.2488,
+          "iv": 0.2835,
+          "quote_age_s": 1.314922793,
+          "bid_size": 134,
+          "ask_size": 59,
+          "spread_pct": 0.8097165992,
+          "expected_horizon_value_per_share": 1.9494040925,
+          "expected_leg_pl_usd": 789.0595907469
+        },
+        {
+          "contract": "SPY261231C00747000",
+          "right": "call",
+          "strike": 747.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 5.62,
+          "ask": 5.7,
+          "mid": 5.66,
+          "delta": 0.248,
+          "iv": 0.1754,
+          "quote_age_s": 1.323197755,
+          "bid_size": 120,
+          "ask_size": 294,
+          "spread_pct": 1.4134275618,
+          "expected_horizon_value_per_share": 3.3650494062,
+          "expected_leg_pl_usd": 225.4950593803
+        },
+        {
+          "contract": "SPY261231C00781000",
+          "right": "call",
+          "strike": 781.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 0.54,
+          "ask": 0.58,
+          "mid": 0.56,
+          "delta": 0.0413,
+          "iv": 0.1512,
+          "quote_age_s": 1.543607966,
+          "bid_size": 567,
+          "ask_size": 602,
+          "spread_pct": 7.1428571429,
+          "expected_horizon_value_per_share": 0.41435574,
+          "expected_leg_pl_usd": -16.5644260024
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": 953.0,
+      "mid_option_cash_usd": 966.0,
+      "total_entry_cash_usd": 953.0,
+      "total_mid_cash_usd": 966.0,
+      "spread_drag_usd": 13.0,
+      "max_profit_usd": 953.0,
+      "max_loss_usd": 2447.0,
+      "breakevens": [
+        669.47,
+        756.53
+      ],
+      "net_greeks": {
+        "delta": -9.41,
+        "gamma": -0.74,
+        "theta": 19.47,
+        "vega": -73.37,
+        "rho": -5.68
+      },
+      "mu": 0.0,
+      "s": 0.0461754116,
+      "physical_mean_spot": 716.4483874007,
+      "expected_pl_usd": 475.3456082876,
+      "residual_iv": null,
+      "note": "Equal wings. The upper wing is under 5% from the short call. No archived equal width meets both 5–10% distances with both shorts at 15–25 delta.",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,-2447.00)(645.000000,-2447.00)(669.470000,0.00)(679.000000,953.00)(747.000000,953.00)(756.530000,0.00)(781.000000,-2447.00)(824.000000,-2447.00)",
+      "strike_gaps": [
+        34.0,
+        68.0,
+        34.0
+      ],
+      "absolute_premium_over_first_width": 0.2802941176
+    },
+    {
+      "name": "Iron butterfly",
+      "source": "chapters/mixed.tex:323",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231P00663000",
+          "right": "put",
+          "strike": 663.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 7.31,
+          "ask": 7.38,
+          "mid": 7.345,
+          "delta": -0.1873,
+          "iv": 0.3042,
+          "quote_age_s": 1.338412518,
+          "bid_size": 90,
+          "ask_size": 217,
+          "spread_pct": 0.9530292716,
+          "expected_horizon_value_per_share": 0.6122402702,
+          "expected_leg_pl_usd": -676.7759729759
+        },
+        {
+          "contract": "SPY261231P00716000",
+          "right": "put",
+          "strike": 716.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 20.0,
+          "ask": 20.16,
+          "mid": 20.08,
+          "delta": -0.4672,
+          "iv": 0.2376,
+          "quote_age_s": 1.321472812,
+          "bid_size": 182,
+          "ask_size": 62,
+          "spread_pct": 0.796812749,
+          "expected_horizon_value_per_share": 12.9696444678,
+          "expected_leg_pl_usd": 703.0355532223
+        },
+        {
+          "contract": "SPY261231C00716000",
+          "right": "call",
+          "strike": 716.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 1,
+          "bid": 20.39,
+          "ask": 20.49,
+          "mid": 20.44,
+          "delta": 0.5333,
+          "iv": 0.2148,
+          "quote_age_s": 1.335597743,
+          "bid_size": 45,
+          "ask_size": 80,
+          "spread_pct": 0.4892367906,
+          "expected_horizon_value_per_share": 13.4180318685,
+          "expected_leg_pl_usd": 697.1968131474
+        },
+        {
+          "contract": "SPY261231C00769000",
+          "right": "call",
+          "strike": 769.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 1.32,
+          "ask": 1.37,
+          "mid": 1.345,
+          "delta": 0.0855,
+          "iv": 0.1555,
+          "quote_age_s": 1.361597098,
+          "bid_size": 130,
+          "ask_size": 564,
+          "spread_pct": 3.717472119,
+          "expected_horizon_value_per_share": 0.9311993557,
+          "expected_leg_pl_usd": -43.8800644258
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": 3164.0,
+      "mid_option_cash_usd": 3183.0,
+      "total_entry_cash_usd": 3164.0,
+      "total_mid_cash_usd": 3183.0,
+      "spread_drag_usd": 19.0,
+      "max_profit_usd": 3164.0,
+      "max_loss_usd": 2136.0,
+      "breakevens": [
+        684.36,
+        747.64
+      ],
+      "net_greeks": {
+        "delta": -16.79,
+        "gamma": -0.72,
+        "theta": 23.99,
+        "vega": -83.13,
+        "rho": -8.71
+      },
+      "mu": 0.0,
+      "s": 0.0461754116,
+      "physical_mean_spot": 716.4483874007,
+      "expected_pl_usd": 679.576328968,
+      "residual_iv": null,
+      "note": "36 DTE versus preferred 7–30 DTE.",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,-2136.00)(663.000000,-2136.00)(684.360000,0.00)(716.000000,3164.00)(747.640000,0.00)(769.000000,-2136.00)(824.000000,-2136.00)",
+      "strike_gaps": [
+        53.0,
+        53.0
+      ],
+      "absolute_premium_over_first_width": 0.5969811321
+    },
+    {
+      "name": "Put broken-wing butterfly",
+      "source": "chapters/mixed.tex:394",
+      "underlying": "SPY",
+      "spot": 715.685,
+      "dte": 36,
+      "legs": [
+        {
+          "contract": "SPY261231P00726000",
+          "right": "put",
+          "strike": 726.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 24.15,
+          "ask": 24.58,
+          "mid": 24.365,
+          "delta": -0.5448,
+          "iv": 0.226,
+          "quote_age_s": 1.653783045,
+          "bid_size": 84,
+          "ask_size": 83,
+          "spread_pct": 1.7648265955,
+          "expected_horizon_value_per_share": 17.5701760726,
+          "expected_leg_pl_usd": -700.982392744
+        },
+        {
+          "contract": "SPY261231P00716000",
+          "right": "put",
+          "strike": 716.0,
+          "expiry": "2026-12-31",
+          "side": "sell",
+          "qty": 2,
+          "bid": 20.0,
+          "ask": 20.16,
+          "mid": 20.08,
+          "delta": -0.4672,
+          "iv": 0.2376,
+          "quote_age_s": 1.321472812,
+          "bid_size": 182,
+          "ask_size": 62,
+          "spread_pct": 0.796812749,
+          "expected_horizon_value_per_share": 12.5487390549,
+          "expected_leg_pl_usd": 1490.2521890236
+        },
+        {
+          "contract": "SPY261231P00691000",
+          "right": "put",
+          "strike": 691.0,
+          "expiry": "2026-12-31",
+          "side": "buy",
+          "qty": 1,
+          "bid": 12.36,
+          "ask": 12.45,
+          "mid": 12.405,
+          "delta": -0.3072,
+          "iv": 0.2683,
+          "quote_age_s": 1.326862345,
+          "bid_size": 153,
+          "ask_size": 55,
+          "spread_pct": 0.7255139057,
+          "expected_horizon_value_per_share": 4.3744934403,
+          "expected_leg_pl_usd": -807.550655974
+        }
+      ],
+      "stock_shares": 0,
+      "stock_basis": 715.685,
+      "natural_option_cash_usd": 297.0,
+      "mid_option_cash_usd": 339.0,
+      "total_entry_cash_usd": 297.0,
+      "total_mid_cash_usd": 339.0,
+      "spread_drag_usd": 42.0,
+      "max_profit_usd": 1297.0,
+      "max_loss_usd": 1203.0,
+      "breakevens": [
+        703.03
+      ],
+      "net_greeks": {
+        "delta": 8.24,
+        "gamma": -0.12,
+        "theta": 0.88,
+        "vega": -10.65,
+        "rho": 6.15
+      },
+      "mu": 0.0071039095,
+      "s": 0.0532793211,
+      "physical_mean_spot": 721.8110337493,
+      "expected_pl_usd": -18.2808596944,
+      "residual_iv": null,
+      "note": "ATM body; $10 upper and $25 lower wing, require positive natural credit.",
+      "chart_options": "xmin=608,xmax=824,xtick={625,650,675,700,725,750,775,800}",
+      "coordinates": "(608.000000,-1203.00)(691.000000,-1203.00)(703.030000,-0.00)(716.000000,1297.00)(726.000000,297.00)(824.000000,297.00)",
+      "strike_gaps": [
+        25.0,
+        10.0
+      ],
+      "absolute_premium_over_first_width": 0.1188
+    }
+  ]
+}

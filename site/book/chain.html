@@ -46,7 +46,7 @@ aria-hidden="true">↗</span></a>
 </li>
 <li><a href="#fields-liquidity-and-admissible-rows">Fields, liquidity, and admissible rows</a>
 </li>
-<li><a href="#sec:quotes">One illustrative market</a>
+<li><a href="#sec:quotes">The archived market snapshots</a>
 </li>
 <li><a href="#chain-hygiene-checks-before-pricing">Chain hygiene checks before pricing</a>
 </li>
@@ -67,7 +67,7 @@ aria-hidden="true">↗</span></a>
 <div class="reader-toolbar"><a class="reader-back" href="../book.html">Option Strategies from the
 Chain</a>
 <a class="button primary pdf-button" href="option-strategies-practical-guide.pdf" download>Download
-PDF · 1.05 MB</a>
+PDF · 1.19 MB</a>
 </div>
 <p class="chapter-label">Chapter 1 <span> / </span> Market mechanics from the chain</p>
 <h1 id="ch:chain">Reading the option chain</h1>
@@ -83,9 +83,9 @@ obligation it defines, which clock stamped its quote, and how much liquidity sit
 four fields: the option root, the expiration date in <code>YYMMDD</code> format, the contract type
 (<code>C</code> for call or <code>P</code> for put), and the strike price multiplied by
 1<span>,</span>000 and zero-padded to eight digits. For instance, the 21-character identifier
-<code>XYZ   270115C00105000</code> denotes root <code>XYZ</code> padded to six characters, expiring
-15 January 2027, a call with strike $105.000. Many brokerage APIs strip the spaces and present
-<code>XYZ270115C00105000</code>, while some terminals display human-readable dates and decimal
+<code>SPY   261231C00716000</code> denotes root <code>SPY</code> padded to six characters, expiring
+31 December 2026, a call with strike $716.000. Many brokerage APIs strip the spaces and present
+<code>SPY261231C00716000</code>, while some terminals display human-readable dates and decimal
 strikes. Always normalize incoming symbols to a canonical key before joining quotes, positions, and
 fills.</p>
 <p>The symbol string alone does not specify the full legal obligation. Contract metadata governed by
@@ -143,8 +143,8 @@ receipt timestamp (when your process ingested it), and the decision timestamp (w
 order-routing check ran). The refresh timer in a graphical dashboard tells you only when the screen
 repainted, not when the exchange last updated the contract.</p>
 <p>Cross-leg clock skew is a quiet source of phantom arbitrage and bad fills. Chains fetched via
-paginated REST calls or throttled snapshots can capture the 100 call before a fifty-cent jump in the
-underlying and the 105 call after it. Before evaluating a multi-leg spread, compare the oldest quote
+paginated REST calls or throttled snapshots can capture the 716 call before a fifty-cent jump in the
+underlying and the 720 call after it. Before evaluating a multi-leg spread, compare the oldest quote
 timestamp among the candidate legs against the latest underlying quote timestamp. Reject the
 candidate package—or force a fresh snapshot—if the underlying moved materially since the oldest leg
 updated or if any leg exceeds a maximum quote-age threshold (for example, 2–5 seconds for active
@@ -273,326 +273,797 @@ rather than universal constants. Liquid index ETFs routinely quote one-cent spre
 class="math inline">&lt;1\%</span> of mid), whereas mid-cap single stocks may rarely dip below 4–6%.
 Calibrate screening limits against the historical quote distribution of the names you actually
 trade.</p>
-<h2 id="sec:quotes">One illustrative market</h2>
-<p>Every numeric example and payoff diagram in this book draws from a single, internally consistent
-illustrative option chain so that strategies can be compared directly on equal footing. All prices
-are hypothetical and constructed purely for worked calculation.</p>
-<p>Spot is <span class="math inline">S_0 = 100.00</span>. Both expiration slices share one
-synchronized clock, zero risk-free rate (<span class="math inline">r=0</span>), zero dividends
-(<span class="math inline">q=0</span>), and standard 100-share contracts (<span class="math
-inline">M=100</span>). The front expiration has <span class="math inline">30</span> calendar days
-remaining (<span class="math inline">T_1 = 30/365 \approx 0.08219</span> years) and the back
-expiration has <span class="math inline">60</span> calendar days remaining (<span class="math
-inline">T_2 = 60/365 \approx 0.16438</span> years). Midpoint prices equal exact Black–Scholes
-European values computed from the stated strike implied volatility, rounded to the nearest cent,
-while delta and other Greeks use the unrounded model values. The front slice exhibits both downside
-equity skew (48.00% IV at the 80 strike falling linearly to 36.00% at the 120 strike) and
-term-structure backwardation (42.00% ATM front IV versus 38.00% ATM back IV, consistent with a
-scheduled near-term catalyst). Stock shares are assumed executable at $100.00 without commission,
-and every single-package example fits inside displayed size.</p>
-<div aria-labelledby="tab:chain30-caption" class="table-scroll" id="tab:chain30" role="region"
-tabindex="0">
+<h2 id="sec:quotes">The archived market snapshots</h2>
+<p>Every archived option quote, chain table, and priced strategy example in this book uses real
+archived market data from a single synchronized minute: <strong>25 November 2026 at 15:30 Eastern
+time</strong> (<code>2026-11-25 20:30:00 UTC</code>), recorded from the <strong>Alpaca OPRA option
+feed</strong> (archived 1-minute samples) alongside <strong>SIP stock midpoints</strong>. Realized
+volatility in Chapters <a href="surface.html#ch:surface">3</a>, <a
+href="volatility.html#ch:volatility">6</a>, <a href="selection.html#ch:selection">15</a>, and <a
+href="workflow.html#ch:workflow">19</a> uses 61 separate daily SPY SIP closes through 24 November
+2026, while three explicitly labeled pedagogical illustrations remain stylized (the <span
+class="math inline">S=K=100, \sigma=40\%</span> BSM scaling curve in Chapter <a
+href="greeks.html#ch:greeks">4</a>, the hypothetical 250-day IVR/IVP range in Chapter <a
+href="surface.html#ch:surface">3</a>, and the <span class="math inline">\$100.20 / \$100 /
+\$1.20</span> ex-dividend rule check in Chapter <a href="decay.html#ch:decay">7</a>). Later chapters
+refer back to this archived minute rather than repeating its provenance.</p>
+<p>Two underlyings serve distinct roles throughout the book:</p>
+<ul>
+<li>
+<p><strong>SPY (main option chain):</strong> SIP midpoint $715.685 (stamped <code>20:29:56.81
+UTC</code>). The front expiration is <strong>2026-12-31</strong> (36 DTE, ATM strike 716; Table <a
+href="#tab:real-spy-2026-12-31">1.2</a>) and the back expiration is <strong>2027-01-29</strong> (65
+DTE, ATM strike 716; Table <a href="#tab:real-spy-2027-01-29">1.3</a>). Quote ages (min/median/max)
+depend on the slice population: the printed 17-row grids span 0.97/1.32/1.94 s (front) and
+0.53/0.63/1.37 s (back); the retained archive file (<code>theory/data/snapshot_spy.csv</code>) spans
+0.97/1.32/4.46 s across 68 front quotes (maximum on the 752 put <code>SPY261231P00752000</code> at
+4.46 s) and 0.53/0.63/1.37 s across 42 back quotes; and the full OPRA 1-minute sample spans
+0.60/1.33/4.46 s across 286 front quotes and 0.53/0.62/2.15 s across 250 back quotes. Both full SPY
+slices pass a 5 s freshness ceiling, whereas both contain individual quotes above 2 s—so freshness
+must always be verified leg by leg. SPY anchors every option-only strategy, surface diagnostic,
+sizing study, and execution walk. The printed tables show a representative 17-strike grid from 645
+to 785; several worked structures in Part II also use strikes omitted from that printed grid in the
+same retained 1-minute SPY chain (including 667, 673, 679, 708, 715, 739, 747, 751, 752, 781, and
+the above-grid 787 call).</p>
+</li>
+<li>
+<p><strong>SOFI (stock-backed strategies):</strong> SIP midpoint $13.085 (stamped <code>20:29:56.09
+UTC</code>). The front expiration is <strong>2026-12-24</strong> (29 DTE, ATM strike 13, quote ages
+3.46/4.53/9.88 s; Table <a href="#tab:real-sofi-2026-12-24">1.4</a>) and the back expiration is
+<strong>2027-01-15</strong> (51 DTE, ATM strike 13, ages 2.92/5.18/8.91 s; Table <a
+href="#tab:real-sofi-2027-01-15">1.5</a>). SOFI anchors every stock-plus-option strategy (covered
+call, cash-secured put, wheel, collar, protective put, short stock plus long put, stock plus long
+call, and protective call), where 100-share stock notional ($1<span>,</span>308.50) fits a typical
+retail account whereas 100 shares of SPY ($71<span>,</span>568.50) would dwarf it.</p>
+</li>
+</ul>
+<p>All contract quotes, displayed sizes, and vendor Greeks come from that archived minute, with
+standard <span class="math inline">M=100</span> American-style physically settled contracts. Sample
+quote age is measured from each exchange quote timestamp to the <code>20:30:00 UTC</code> sample
+label. Because the archive records no stock bid/ask or stock depth, stock legs use the SIP midpoint
+as an entry proxy. Natural option cash uses the ask for buys and the bid for sales, subject to
+displayed size; it is a quote benchmark rather than an observed fill. All dollar P/L figures are per
+100-share package before commissions, exchange fees, financing carry, stock borrow fees, and
+dividends. Equally important, the archive does <em>not</em> observe future fills, open interest,
+session volume, fee schedules, dividend declarations, short-stock borrow availability,
+Gaussian-process (GP) signals, or trailing 252-day IV percentile; wherever a live rule depends on
+those fields, the text notes the limitation explicitly rather than inventing numbers.</p>
+<div aria-labelledby="tab:real-spy-2026-12-31-caption" class="table-scroll"
+id="tab:real-spy-2026-12-31" role="region" tabindex="0">
 <table>
-<caption id="tab:chain30-caption">Table 1.2. Illustrative front-month option chain (30 DTE, <span
-class="math inline">S_0=100</span>, <span class="math inline">r=q=0</span>, <span class="math
-inline">M=100</span>). All prices are dollars per share.</caption>
+<caption id="tab:real-spy-2026-12-31-caption">Table 1.2. SPY 2026-12-31 (36 DTE). Alpaca OPRA feed,
+archived 1-minute samples; 25 Nov 2026, 15:30 ET. SIP midpoint $715.685. Option quote age
+(min/median/max): 0.97/1.32/1.94 s. Prices in dollars per share; IV in percent.</caption>
 <thead>
 <tr>
 <th class="num" rowspan="2" scope="col"><span class="math inline">K</span>
 </th>
-<th class="center" colspan="3" scope="colgroup">Call</th>
-<th class="center" colspan="3" scope="colgroup">Put</th>
-<th class="num" rowspan="2" scope="col">IV (%)</th>
-<th class="center" colspan="2" scope="colgroup">Delta</th>
+<th class="center" colspan="5" scope="colgroup">Calls</th>
+<th class="center" colspan="5" scope="colgroup">Puts</th>
 </tr>
 <tr>
 <th class="num" scope="col">Bid</th>
-<th class="num" scope="col">Mid</th>
 <th class="num" scope="col">Ask</th>
+<th class="num" scope="col">Mid</th>
+<th class="num" scope="col">IV</th>
+<th class="num" scope="col"><span class="math inline">\Delta</span>
+</th>
 <th class="num" scope="col">Bid</th>
-<th class="num" scope="col">Mid</th>
 <th class="num" scope="col">Ask</th>
-<th class="num" scope="col">Call</th>
-<th class="num" scope="col">Put</th>
+<th class="num" scope="col">Mid</th>
+<th class="num" scope="col">IV</th>
+<th class="num" scope="col"><span class="math inline">\Delta</span>
+</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td class="num">80</td>
-<td class="num">20.21</td>
-<td class="num">20.27</td>
-<td class="num">20.33</td>
-<td class="num">0.21</td>
-<td class="num">0.27</td>
-<td class="num">0.33</td>
-<td class="num">48.00</td>
-<td class="num">0.95</td>
-<td class="num">-0.05</td>
+<td class="num">645</td>
+<td class="num">76.65</td>
+<td class="num">77.31</td>
+<td class="num">76.980</td>
+<td class="num">29.66</td>
+<td class="num">0.8856</td>
+<td class="num">5.29</td>
+<td class="num">5.35</td>
+<td class="num">5.320</td>
+<td class="num">32.80</td>
+<td class="num">-0.1362</td>
 </tr>
 <tr>
-<td class="num">85</td>
-<td class="num">15.61</td>
-<td class="num">15.66</td>
-<td class="num">15.71</td>
-<td class="num">0.61</td>
-<td class="num">0.66</td>
-<td class="num">0.71</td>
-<td class="num">46.50</td>
-<td class="num">0.90</td>
-<td class="num">-0.10</td>
+<td class="num">650</td>
+<td class="num">72.14</td>
+<td class="num">72.80</td>
+<td class="num">72.470</td>
+<td class="num">29.16</td>
+<td class="num">0.8726</td>
+<td class="num">5.77</td>
+<td class="num">5.83</td>
+<td class="num">5.800</td>
+<td class="num">32.11</td>
+<td class="num">-0.1486</td>
 </tr>
 <tr>
-<td class="num">90</td>
-<td class="num">11.37</td>
-<td class="num">11.43</td>
-<td class="num">11.49</td>
-<td class="num">1.37</td>
-<td class="num">1.43</td>
-<td class="num">1.49</td>
-<td class="num">45.00</td>
-<td class="num">0.81</td>
-<td class="num">-0.19</td>
+<td class="num">660</td>
+<td class="num">63.26</td>
+<td class="num">63.90</td>
+<td class="num">63.580</td>
+<td class="num">28.06</td>
+<td class="num">0.8429</td>
+<td class="num">6.92</td>
+<td class="num">6.98</td>
+<td class="num">6.950</td>
+<td class="num">30.80</td>
+<td class="num">-0.1775</td>
 </tr>
 <tr>
-<td class="num">95</td>
-<td class="num">7.70</td>
-<td class="num">7.75</td>
-<td class="num">7.80</td>
-<td class="num">2.70</td>
-<td class="num">2.75</td>
-<td class="num">2.80</td>
-<td class="num">43.50</td>
-<td class="num">0.68</td>
-<td class="num">-0.32</td>
+<td class="num">670</td>
+<td class="num">54.69</td>
+<td class="num">56.56</td>
+<td class="num">55.625</td>
+<td class="num">28.04</td>
+<td class="num">0.7985</td>
+<td class="num">8.32</td>
+<td class="num">8.39</td>
+<td class="num">8.355</td>
+<td class="num">29.51</td>
+<td class="num">-0.2121</td>
 </tr>
 <tr>
-<td class="num">100</td>
+<td class="num">680</td>
+<td class="num">46.39</td>
+<td class="num">46.89</td>
+<td class="num">46.640</td>
+<td class="num">25.84</td>
+<td class="num">0.7635</td>
+<td class="num">10.03</td>
+<td class="num">10.11</td>
+<td class="num">10.070</td>
+<td class="num">28.22</td>
+<td class="num">-0.2533</td>
+</tr>
+<tr>
+<td class="num">690</td>
+<td class="num">38.47</td>
+<td class="num">38.94</td>
+<td class="num">38.705</td>
+<td class="num">24.68</td>
+<td class="num">0.7120</td>
+<td class="num">12.13</td>
+<td class="num">12.21</td>
+<td class="num">12.170</td>
+<td class="num">26.95</td>
+<td class="num">-0.3019</td>
+</tr>
+<tr>
+<td class="num">700</td>
+<td class="num">31.01</td>
+<td class="num">31.47</td>
+<td class="num">31.240</td>
+<td class="num">23.51</td>
+<td class="num">0.6512</td>
+<td class="num">14.69</td>
+<td class="num">14.79</td>
+<td class="num">14.740</td>
+<td class="num">25.70</td>
+<td class="num">-0.3587</td>
+</tr>
+<tr>
+<td class="num">710</td>
+<td class="num">24.18</td>
+<td class="num">24.55</td>
+<td class="num">24.365</td>
+<td class="num">22.33</td>
+<td class="num">0.5804</td>
+<td class="num">17.83</td>
+<td class="num">17.93</td>
+<td class="num">17.880</td>
+<td class="num">24.48</td>
+<td class="num">-0.4240</td>
+</tr>
+<tr>
+<td class="num">716</td>
+<td class="num">20.39</td>
+<td class="num">20.49</td>
+<td class="num">20.440</td>
+<td class="num">21.48</td>
+<td class="num">0.5333</td>
+<td class="num">20.00</td>
+<td class="num">20.16</td>
+<td class="num">20.080</td>
+<td class="num">23.76</td>
+<td class="num">-0.4672</td>
+</tr>
+<tr>
+<td class="num">720</td>
+<td class="num">17.98</td>
+<td class="num">18.08</td>
+<td class="num">18.030</td>
+<td class="num">20.96</td>
+<td class="num">0.4997</td>
+<td class="num">21.65</td>
+<td class="num">21.77</td>
+<td class="num">21.710</td>
+<td class="num">23.30</td>
+<td class="num">-0.4975</td>
+</tr>
+<tr>
+<td class="num">730</td>
+<td class="num">12.55</td>
+<td class="num">12.65</td>
+<td class="num">12.600</td>
+<td class="num">19.68</td>
+<td class="num">0.4098</td>
+<td class="num">26.11</td>
+<td class="num">26.60</td>
+<td class="num">26.355</td>
+<td class="num">22.20</td>
+<td class="num">-0.5772</td>
+</tr>
+<tr>
+<td class="num">740</td>
+<td class="num">8.10</td>
+<td class="num">8.18</td>
+<td class="num">8.140</td>
+<td class="num">18.40</td>
+<td class="num">0.3144</td>
+<td class="num">31.73</td>
+<td class="num">32.17</td>
+<td class="num">31.950</td>
+<td class="num">21.24</td>
+<td class="num">-0.6593</td>
+</tr>
+<tr>
+<td class="num">750</td>
 <td class="num">4.74</td>
 <td class="num">4.80</td>
-<td class="num">4.86</td>
-<td class="num">4.74</td>
-<td class="num">4.80</td>
-<td class="num">4.86</td>
-<td class="num">42.00</td>
-<td class="num">0.52</td>
-<td class="num">-0.48</td>
+<td class="num">4.770</td>
+<td class="num">17.19</td>
+<td class="num">0.2207</td>
+<td class="num">38.43</td>
+<td class="num">39.04</td>
+<td class="num">38.735</td>
+<td class="num">20.75</td>
+<td class="num">-0.7350</td>
 </tr>
 <tr>
-<td class="num">105</td>
-<td class="num">2.61</td>
-<td class="num">2.66</td>
-<td class="num">2.71</td>
-<td class="num">7.61</td>
-<td class="num">7.66</td>
-<td class="num">7.71</td>
-<td class="num">40.50</td>
-<td class="num">0.36</td>
-<td class="num">-0.64</td>
+<td class="num">760</td>
+<td class="num">2.50</td>
+<td class="num">2.56</td>
+<td class="num">2.530</td>
+<td class="num">16.18</td>
+<td class="num">0.1397</td>
+<td class="num">44.78</td>
+<td class="num">47.73</td>
+<td class="num">46.255</td>
+<td class="num">20.22</td>
+<td class="num">-0.8037</td>
 </tr>
 <tr>
-<td class="num">110</td>
-<td class="num">1.22</td>
-<td class="num">1.28</td>
-<td class="num">1.34</td>
-<td class="num">11.22</td>
-<td class="num">11.28</td>
-<td class="num">11.34</td>
-<td class="num">39.00</td>
-<td class="num">0.21</td>
-<td class="num">-0.79</td>
+<td class="num">770</td>
+<td class="num">1.23</td>
+<td class="num">1.27</td>
+<td class="num">1.250</td>
+<td class="num">15.49</td>
+<td class="num">0.0806</td>
+<td class="num">53.60</td>
+<td class="num">56.39</td>
+<td class="num">54.995</td>
+<td class="num">20.83</td>
+<td class="num">-0.8480</td>
 </tr>
 <tr>
-<td class="num">115</td>
-<td class="num">0.47</td>
-<td class="num">0.52</td>
-<td class="num">0.57</td>
-<td class="num">15.47</td>
-<td class="num">15.52</td>
-<td class="num">15.57</td>
-<td class="num">37.50</td>
-<td class="num">0.11</td>
-<td class="num">-0.89</td>
+<td class="num">780</td>
+<td class="num">0.58</td>
+<td class="num">0.62</td>
+<td class="num">0.600</td>
+<td class="num">15.13</td>
+<td class="num">0.0439</td>
+<td class="num">63.02</td>
+<td class="num">66.39</td>
+<td class="num">64.705</td>
+<td class="num">22.84</td>
+<td class="num">-0.8667</td>
 </tr>
 <tr>
-<td class="num">120</td>
-<td class="num">0.12</td>
-<td class="num">0.18</td>
-<td class="num">0.24</td>
-<td class="num">20.12</td>
-<td class="num">20.18</td>
-<td class="num">20.24</td>
-<td class="num">36.00</td>
-<td class="num">0.04</td>
-<td class="num">-0.96</td>
+<td class="num">785</td>
+<td class="num">0.41</td>
+<td class="num">0.44</td>
+<td class="num">0.425</td>
+<td class="num">15.10</td>
+<td class="num">0.0325</td>
+<td class="num">67.86</td>
+<td class="num">71.27</td>
+<td class="num">69.565</td>
+<td class="num">23.79</td>
+<td class="num">-0.8748</td>
 </tr>
 </tbody>
 </table>
 </div>
-<div aria-labelledby="tab:chain60-caption" class="table-scroll" id="tab:chain60" role="region"
-tabindex="0">
+<div aria-labelledby="tab:real-spy-2027-01-29-caption" class="table-scroll"
+id="tab:real-spy-2027-01-29" role="region" tabindex="0">
 <table>
-<caption id="tab:chain60-caption">Table 1.3. Illustrative back-month option chain (60 DTE, <span
-class="math inline">S_0=100</span>, <span class="math inline">r=q=0</span>, <span class="math
-inline">M=100</span>). All prices are dollars per share.</caption>
+<caption id="tab:real-spy-2027-01-29-caption">Table 1.3. SPY 2027-01-29 (65 DTE). Alpaca OPRA feed,
+archived 1-minute samples; 25 Nov 2026, 15:30 ET. SIP midpoint $715.685. Option quote age
+(min/median/max): 0.53/0.63/1.37 s. Prices in dollars per share; IV in percent.</caption>
 <thead>
 <tr>
 <th class="num" rowspan="2" scope="col"><span class="math inline">K</span>
 </th>
-<th class="center" colspan="3" scope="colgroup">Call</th>
-<th class="center" colspan="3" scope="colgroup">Put</th>
-<th class="num" rowspan="2" scope="col">IV (%)</th>
-<th class="center" colspan="2" scope="colgroup">Delta</th>
+<th class="center" colspan="5" scope="colgroup">Calls</th>
+<th class="center" colspan="5" scope="colgroup">Puts</th>
 </tr>
 <tr>
 <th class="num" scope="col">Bid</th>
-<th class="num" scope="col">Mid</th>
 <th class="num" scope="col">Ask</th>
+<th class="num" scope="col">Mid</th>
+<th class="num" scope="col">IV</th>
+<th class="num" scope="col"><span class="math inline">\Delta</span>
+</th>
 <th class="num" scope="col">Bid</th>
-<th class="num" scope="col">Mid</th>
 <th class="num" scope="col">Ask</th>
-<th class="num" scope="col">Call</th>
-<th class="num" scope="col">Put</th>
+<th class="num" scope="col">Mid</th>
+<th class="num" scope="col">IV</th>
+<th class="num" scope="col"><span class="math inline">\Delta</span>
+</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td class="num">80</td>
-<td class="num">20.68</td>
-<td class="num">20.74</td>
-<td class="num">20.80</td>
-<td class="num">0.68</td>
+<td class="num">645</td>
+<td class="num">82.14</td>
+<td class="num">84.53</td>
+<td class="num">83.335</td>
+<td class="num">28.87</td>
+<td class="num">0.8347</td>
+<td class="num">8.90</td>
+<td class="num">8.98</td>
+<td class="num">8.940</td>
+<td class="num">29.98</td>
+<td class="num">-0.1732</td>
+</tr>
+<tr>
+<td class="num">650</td>
+<td class="num">77.89</td>
+<td class="num">80.19</td>
+<td class="num">79.040</td>
+<td class="num">28.42</td>
+<td class="num">0.8218</td>
+<td class="num">9.53</td>
+<td class="num">9.62</td>
+<td class="num">9.575</td>
+<td class="num">29.44</td>
+<td class="num">-0.1856</td>
+</tr>
+<tr>
+<td class="num">660</td>
+<td class="num">69.54</td>
+<td class="num">70.01</td>
+<td class="num">69.775</td>
+<td class="num">26.53</td>
+<td class="num">0.8004</td>
+<td class="num">10.96</td>
+<td class="num">11.04</td>
+<td class="num">11.000</td>
+<td class="num">28.37</td>
+<td class="num">-0.2130</td>
+</tr>
+<tr>
+<td class="num">670</td>
+<td class="num">61.15</td>
+<td class="num">61.74</td>
+<td class="num">61.445</td>
+<td class="num">25.54</td>
+<td class="num">0.7679</td>
+<td class="num">12.62</td>
+<td class="num">12.72</td>
+<td class="num">12.670</td>
+<td class="num">27.31</td>
+<td class="num">-0.2445</td>
+</tr>
+<tr>
+<td class="num">680</td>
+<td class="num">53.23</td>
+<td class="num">53.69</td>
+<td class="num">53.460</td>
+<td class="num">24.61</td>
+<td class="num">0.7300</td>
+<td class="num">14.57</td>
+<td class="num">14.69</td>
+<td class="num">14.630</td>
+<td class="num">26.27</td>
+<td class="num">-0.2806</td>
+</tr>
+<tr>
+<td class="num">690</td>
+<td class="num">45.45</td>
+<td class="num">46.01</td>
+<td class="num">45.730</td>
+<td class="num">23.60</td>
+<td class="num">0.6873</td>
+<td class="num">16.86</td>
+<td class="num">17.03</td>
+<td class="num">16.945</td>
+<td class="num">25.27</td>
+<td class="num">-0.3217</td>
+</tr>
+<tr>
+<td class="num">700</td>
+<td class="num">38.24</td>
+<td class="num">38.64</td>
+<td class="num">38.440</td>
+<td class="num">22.64</td>
+<td class="num">0.6385</td>
+<td class="num">19.54</td>
+<td class="num">19.72</td>
+<td class="num">19.630</td>
+<td class="num">24.26</td>
+<td class="num">-0.3680</td>
+</tr>
+<tr>
+<td class="num">710</td>
+<td class="num">31.41</td>
+<td class="num">31.78</td>
+<td class="num">31.595</td>
+<td class="num">21.66</td>
+<td class="num">0.5835</td>
+<td class="num">22.69</td>
+<td class="num">22.89</td>
+<td class="num">22.790</td>
+<td class="num">23.28</td>
+<td class="num">-0.4196</td>
+</tr>
+<tr>
+<td class="num">716</td>
+<td class="num">27.58</td>
+<td class="num">27.76</td>
+<td class="num">27.670</td>
+<td class="num">21.01</td>
+<td class="num">0.5476</td>
+<td class="num">24.84</td>
+<td class="num">24.97</td>
+<td class="num">24.905</td>
+<td class="num">22.68</td>
+<td class="num">-0.4532</td>
+</tr>
+<tr>
+<td class="num">720</td>
+<td class="num">25.09</td>
+<td class="num">25.27</td>
+<td class="num">25.180</td>
+<td class="num">20.59</td>
+<td class="num">0.5224</td>
+<td class="num">26.39</td>
+<td class="num">26.61</td>
+<td class="num">26.500</td>
+<td class="num">22.35</td>
+<td class="num">-0.4765</td>
+</tr>
+<tr>
+<td class="num">730</td>
+<td class="num">19.32</td>
+<td class="num">19.44</td>
+<td class="num">19.380</td>
+<td class="num">19.53</td>
+<td class="num">0.4551</td>
+<td class="num">30.50</td>
+<td class="num">30.97</td>
+<td class="num">30.735</td>
+<td class="num">21.38</td>
+<td class="num">-0.5380</td>
+</tr>
+<tr>
+<td class="num">740</td>
+<td class="num">14.25</td>
+<td class="num">14.36</td>
+<td class="num">14.305</td>
+<td class="num">18.49</td>
+<td class="num">0.3829</td>
+<td class="num">35.61</td>
+<td class="num">36.12</td>
+<td class="num">35.865</td>
+<td class="num">20.65</td>
+<td class="num">-0.6018</td>
+</tr>
+<tr>
+<td class="num">750</td>
+<td class="num">10.00</td>
+<td class="num">10.10</td>
+<td class="num">10.050</td>
+<td class="num">17.51</td>
+<td class="num">0.3083</td>
+<td class="num">41.61</td>
+<td class="num">42.28</td>
+<td class="num">41.945</td>
+<td class="num">20.19</td>
+<td class="num">-0.6640</td>
+</tr>
+<tr>
+<td class="num">760</td>
+<td class="num">6.64</td>
+<td class="num">6.73</td>
+<td class="num">6.685</td>
+<td class="num">16.61</td>
+<td class="num">0.2356</td>
+<td class="num">48.55</td>
+<td class="num">49.36</td>
+<td class="num">48.955</td>
+<td class="num">20.05</td>
+<td class="num">-0.7203</td>
+</tr>
+<tr>
+<td class="num">770</td>
+<td class="num">4.19</td>
+<td class="num">4.26</td>
+<td class="num">4.225</td>
+<td class="num">15.85</td>
+<td class="num">0.1702</td>
+<td class="num">55.07</td>
+<td class="num">58.00</td>
+<td class="num">56.535</td>
+<td class="num">19.96</td>
+<td class="num">-0.7709</td>
+</tr>
+<tr>
+<td class="num">780</td>
+<td class="num">2.53</td>
+<td class="num">2.60</td>
+<td class="num">2.565</td>
+<td class="num">15.29</td>
+<td class="num">0.1168</td>
+<td class="num">63.83</td>
+<td class="num">66.76</td>
+<td class="num">65.295</td>
+<td class="num">20.76</td>
+<td class="num">-0.8044</td>
+</tr>
+<tr>
+<td class="num">785</td>
+<td class="num">1.95</td>
+<td class="num">2.01</td>
+<td class="num">1.980</td>
+<td class="num">15.08</td>
+<td class="num">0.0952</td>
+<td class="num">68.43</td>
+<td class="num">71.49</td>
+<td class="num">69.960</td>
+<td class="num">21.40</td>
+<td class="num">-0.8158</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div aria-labelledby="tab:real-sofi-2026-12-24-caption" class="table-scroll"
+id="tab:real-sofi-2026-12-24" role="region" tabindex="0">
+<table>
+<caption id="tab:real-sofi-2026-12-24-caption">Table 1.4. SOFI 2026-12-24 (29 DTE). Alpaca OPRA
+feed, archived 1-minute samples; 25 Nov 2026, 15:30 ET. SIP midpoint $13.085. Option quote age
+(min/median/max): 3.46/4.53/9.88 s. Prices in dollars per share; IV in percent.</caption>
+<thead>
+<tr>
+<th class="num" rowspan="2" scope="col"><span class="math inline">K</span>
+</th>
+<th class="center" colspan="5" scope="colgroup">Calls</th>
+<th class="center" colspan="5" scope="colgroup">Puts</th>
+</tr>
+<tr>
+<th class="num" scope="col">Bid</th>
+<th class="num" scope="col">Ask</th>
+<th class="num" scope="col">Mid</th>
+<th class="num" scope="col">IV</th>
+<th class="num" scope="col"><span class="math inline">\Delta</span>
+</th>
+<th class="num" scope="col">Bid</th>
+<th class="num" scope="col">Ask</th>
+<th class="num" scope="col">Mid</th>
+<th class="num" scope="col">IV</th>
+<th class="num" scope="col"><span class="math inline">\Delta</span>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="num">12</td>
+<td class="num">1.53</td>
+<td class="num">1.63</td>
+<td class="num">1.580</td>
+<td class="num">64.48</td>
+<td class="num">0.7213</td>
+<td class="num">0.45</td>
+<td class="num">0.47</td>
+<td class="num">0.460</td>
+<td class="num">65.14</td>
+<td class="num">-0.2801</td>
+</tr>
+<tr>
+<td class="num">12.5</td>
+<td class="num">1.21</td>
+<td class="num">1.29</td>
+<td class="num">1.250</td>
+<td class="num">62.76</td>
+<td class="num">0.6433</td>
+<td class="num">0.60</td>
+<td class="num">0.65</td>
+<td class="num">0.625</td>
+<td class="num">63.11</td>
+<td class="num">-0.3571</td>
+</tr>
+<tr>
+<td class="num">13</td>
+<td class="num">0.94</td>
+<td class="num">0.97</td>
+<td class="num">0.955</td>
+<td class="num">60.69</td>
+<td class="num">0.5575</td>
+<td class="num">0.81</td>
+<td class="num">0.86</td>
+<td class="num">0.835</td>
+<td class="num">61.47</td>
+<td class="num">-0.4424</td>
+</tr>
+<tr>
+<td class="num">13.5</td>
+<td class="num">0.67</td>
 <td class="num">0.74</td>
-<td class="num">0.80</td>
-<td class="num">43.00</td>
-<td class="num">0.91</td>
-<td class="num">-0.09</td>
+<td class="num">0.705</td>
+<td class="num">58.78</td>
+<td class="num">0.4665</td>
+<td class="num">1.07</td>
+<td class="num">1.12</td>
+<td class="num">1.095</td>
+<td class="num">60.35</td>
+<td class="num">-0.5309</td>
 </tr>
 <tr>
-<td class="num">85</td>
-<td class="num">16.35</td>
-<td class="num">16.40</td>
-<td class="num">16.45</td>
-<td class="num">1.35</td>
+<td class="num">14</td>
+<td class="num">0.49</td>
+<td class="num">0.51</td>
+<td class="num">0.500</td>
+<td class="num">56.94</td>
+<td class="num">0.3750</td>
+<td class="num">1.36</td>
 <td class="num">1.40</td>
-<td class="num">1.45</td>
-<td class="num">41.75</td>
-<td class="num">0.85</td>
-<td class="num">-0.15</td>
+<td class="num">1.380</td>
+<td class="num">57.99</td>
+<td class="num">-0.6217</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div aria-labelledby="tab:real-sofi-2027-01-15-caption" class="table-scroll"
+id="tab:real-sofi-2027-01-15" role="region" tabindex="0">
+<table>
+<caption id="tab:real-sofi-2027-01-15-caption">Table 1.5. SOFI 2027-01-15 (51 DTE). Alpaca OPRA
+feed, archived 1-minute samples; 25 Nov 2026, 15:30 ET. SIP midpoint $13.085. Option quote age
+(min/median/max): 2.92/5.18/8.91 s. Prices in dollars per share; IV in percent.</caption>
+<thead>
+<tr>
+<th class="num" rowspan="2" scope="col"><span class="math inline">K</span>
+</th>
+<th class="center" colspan="5" scope="colgroup">Calls</th>
+<th class="center" colspan="5" scope="colgroup">Puts</th>
 </tr>
 <tr>
-<td class="num">90</td>
-<td class="num">12.39</td>
-<td class="num">12.45</td>
-<td class="num">12.51</td>
-<td class="num">2.39</td>
-<td class="num">2.45</td>
-<td class="num">2.51</td>
-<td class="num">40.50</td>
-<td class="num">0.77</td>
-<td class="num">-0.23</td>
+<th class="num" scope="col">Bid</th>
+<th class="num" scope="col">Ask</th>
+<th class="num" scope="col">Mid</th>
+<th class="num" scope="col">IV</th>
+<th class="num" scope="col"><span class="math inline">\Delta</span>
+</th>
+<th class="num" scope="col">Bid</th>
+<th class="num" scope="col">Ask</th>
+<th class="num" scope="col">Mid</th>
+<th class="num" scope="col">IV</th>
+<th class="num" scope="col"><span class="math inline">\Delta</span>
+</th>
 </tr>
+</thead>
+<tbody>
 <tr>
-<td class="num">95</td>
-<td class="num">8.95</td>
-<td class="num">9.00</td>
-<td class="num">9.05</td>
-<td class="num">3.95</td>
-<td class="num">4.00</td>
-<td class="num">4.05</td>
-<td class="num">39.25</td>
+<td class="num">12</td>
+<td class="num">1.81</td>
+<td class="num">1.85</td>
+<td class="num">1.830</td>
+<td class="num">62.36</td>
+<td class="num">0.6964</td>
 <td class="num">0.66</td>
-<td class="num">-0.34</td>
+<td class="num">0.67</td>
+<td class="num">0.665</td>
+<td class="num">61.97</td>
+<td class="num">-0.3030</td>
 </tr>
 <tr>
-<td class="num">100</td>
-<td class="num">6.08</td>
-<td class="num">6.14</td>
-<td class="num">6.20</td>
-<td class="num">6.08</td>
-<td class="num">6.14</td>
-<td class="num">6.20</td>
-<td class="num">38.00</td>
-<td class="num">0.53</td>
-<td class="num">-0.47</td>
+<td class="num">13</td>
+<td class="num">1.21</td>
+<td class="num">1.25</td>
+<td class="num">1.230</td>
+<td class="num">59.20</td>
+<td class="num">0.5666</td>
+<td class="num">1.05</td>
+<td class="num">1.07</td>
+<td class="num">1.060</td>
+<td class="num">58.90</td>
+<td class="num">-0.4335</td>
 </tr>
 <tr>
-<td class="num">105</td>
-<td class="num">3.86</td>
-<td class="num">3.91</td>
-<td class="num">3.96</td>
-<td class="num">8.86</td>
-<td class="num">8.91</td>
-<td class="num">8.96</td>
-<td class="num">36.75</td>
-<td class="num">0.40</td>
-<td class="num">-0.60</td>
-</tr>
-<tr>
-<td class="num">110</td>
-<td class="num">2.24</td>
-<td class="num">2.30</td>
-<td class="num">2.36</td>
-<td class="num">12.24</td>
-<td class="num">12.30</td>
-<td class="num">12.36</td>
-<td class="num">35.50</td>
-<td class="num">0.28</td>
-<td class="num">-0.72</td>
-</tr>
-<tr>
-<td class="num">115</td>
-<td class="num">1.17</td>
-<td class="num">1.22</td>
-<td class="num">1.27</td>
-<td class="num">16.17</td>
-<td class="num">16.22</td>
-<td class="num">16.27</td>
-<td class="num">34.25</td>
-<td class="num">0.17</td>
-<td class="num">-0.83</td>
-</tr>
-<tr>
-<td class="num">120</td>
-<td class="num">0.52</td>
-<td class="num">0.58</td>
-<td class="num">0.64</td>
-<td class="num">20.52</td>
-<td class="num">20.58</td>
-<td class="num">20.64</td>
-<td class="num">33.00</td>
-<td class="num">0.10</td>
-<td class="num">-0.90</td>
+<td class="num">14</td>
+<td class="num">0.76</td>
+<td class="num">0.78</td>
+<td class="num">0.770</td>
+<td class="num">56.59</td>
+<td class="num">0.4266</td>
+<td class="num">1.58</td>
+<td class="num">1.62</td>
+<td class="num">1.600</td>
+<td class="num">56.58</td>
+<td class="num">-0.5734</td>
 </tr>
 </tbody>
 </table>
 </div>
 <h2 id="chain-hygiene-checks-before-pricing">Chain hygiene checks before pricing</h2>
-<p>Read across the 30-day <span class="math inline">K=105</span> row in Table <a
-href="#tab:chain30">1.2</a>. Buying the call at the offer costs $2.71, selling at the bid brings
-$2.61, and the midpoint is $2.66. Its ten-cent spread equals 3.76% of mid—easily inside a 10%
-liquidity screen. Now inspect the 120 call: its twelve-cent spread ($0.12 by $0.24, mid $0.18)
-consumes 66.67% of midpoint, and the 80 put ($0.21 by $0.33, mid $0.27) consumes 44.44%. Nearly
-identical dollar widths produce radically different fractional costs across the smile. Several
-catalogue examples in Part II deliberately include these 80 and 120 wings (such as the 80/90/110/120
-iron condor) so you can see exactly how wing friction eats into net credit.</p>
+<p>Real quotes behave differently from textbook tables in both spread geometry and quote freshness.
+Read across the ATM <span class="math inline">K=716</span> row in Table <a
+href="#tab:real-spy-2026-12-31">1.2</a>: <code>SPY261231C00716000</code> quotes $20.39 bid by $20.49
+ask (displayed size <span class="math inline">45 \times 80</span>, midpoint $20.440), so its $0.10
+spread equals only 0.49% of midpoint. Now move out to the far upside wing:
+<code>SPY261231C00787000</code> from the same archived chain quotes $0.36 by $0.38 (size <span
+class="math inline">276 \times 276</span>, midpoint $0.370), where a two-cent spread consumes 5.41%
+of midpoint (and the 785 call in Table <a href="#tab:real-spy-2026-12-31">1.2</a> is $0.41 by $0.44,
+or 7.06% of its $0.425 midpoint). Now compare SOFI in Table <a
+href="#tab:real-sofi-2026-12-24">1.4</a>: the ATM 13 call (<code>SOFI261224C00013000</code>) quotes
+$0.94 by $0.97 (size <span class="math inline">147 \times 25</span>, mid $0.955, 3.14% spread), the
+14 call (<code>SOFI261224C00014000</code>) quotes $0.49 by $0.51 (size <span class="math inline">81
+\times 30</span>, mid $0.500, 4.00% spread), and the 13.5 call ($0.67 by $0.74, mid $0.705) reaches
+9.93% of mid. Quote clocks also diverge by liquidity tier: every SPY quote in the printed 17-row
+grids is under two seconds old (while the full OPRA 1-minute sample reaches 4.46 s on the front and
+2.15 s on the back), whereas SOFI’s quote ages run from 2.92 s to 9.88 s across both
+expiries—exceeding a strict 5-second freshness screen on several strikes.</p>
 <p>Before trusting any live chain for surface fitting or strategy selection, run four no-arbitrage
 integrity checks across the quotes:</p>
 <ol>
 <li>
 <p><strong>Put–call parity within the spread.</strong> At zero carry for European options, the
-synthetic forward <span class="math inline">C(K) - P(K)</span> matches spot less strike. On a live
-chain where the underlying itself trades at bid <span class="math inline">S_b</span> and ask <span
-class="math inline">S_a</span>, executable no-arbitrage requires the option and stock intervals to
-overlap: <span class="math display">C_b(K) - P_a(K) \le S_a - K
+synthetic forward interval <span class="math inline">[K + C_b(K) - P_a(K),\; K + C_a(K) -
+P_b(K)]</span> must contain spot (or overlap the stock bid/ask interval <span class="math
+inline">[S_b, S_a]</span>): <span class="math display">C_b(K) - P_a(K) \le S_a - K
 \qquad\text{and}\qquad
-C_a(K) - P_b(K) \ge S_b - K.</span> With our illustrative chain’s explicitly frictionless shares
-(<span class="math inline">S_b = S_a = S_0 = 100</span>), this reduces to <span class="math
-inline">C_b(K) - P_a(K) \le S_0 - K \le C_a(K) - P_b(K)</span>. At the 30-day 90 strike in Table <a
-href="#tab:chain30">1.2</a>, <span class="math inline">C_b - P_a = 11.37 - 1.49 = 9.88</span> and
-<span class="math inline">C_a - P_b = 11.49 - 1.37 = 10.12</span>; the exact difference <span
-class="math inline">100 - 90 = 10.00</span> sits dead center inside <span class="math inline">[9.88,
-10.12]</span>. On a real chain, persistent parity violations point to a stale leg, an unmodeled
-dividend, a hard-to-borrow stock fee, or early exercise value in deep American puts.</p>
+C_a(K) - P_b(K) \ge S_b - K.</span> On a real American equity or ETF chain with positive interest
+rates and dividends, however, zero-carry spot routinely falls <em>outside</em> that interval because
+the market prices a forward above spot. Check both zero-carry spot and the ATM synthetic forward
+midpoint (a unit-discount diagnostic):</p>
+<ul>
+<li>
+<p><em>SPY 36 DTE (Table <a href="#tab:real-spy-2026-12-31">1.2</a>):</em> at <span class="math
+inline">K=716</span>, <span class="math inline">716 + 20.39 - 20.16 = \$716.23</span> and <span
+class="math inline">716 + 20.49 - 20.00 = \$716.49</span>, centering the ATM synthetic forward at
+$716.360—$0.675 above SIP spot $715.685. Across all 34 checked strike pairs in the archived 36-day
+chain, <strong>22 exclude zero-carry spot $715.685</strong>, whereas <strong>0 exclude the ATM
+synthetic forward $716.360</strong>; fitting both prepaid forward ($715.92) and discount factor
+(0.9994) across strikes requires $0.0000/share of extra spread slack.</p>
+</li>
+<li>
+<p><em>SPY 65 DTE (Table <a href="#tab:real-spy-2027-01-29">1.3</a>):</em> across 21 checked pairs,
+<strong>20 exclude zero-carry spot</strong>, and <strong>5 pairs</strong> (strikes 740, 750, 758,
+760, and 785) even exclude the fixed ATM synthetic forward $718.765 (missing by $0.015, $0.275,
+$0.525, $0.585, and $0.185 respectively, so holding $718.765 fixed requires $0.585/share of uniform
+extra slack). Jointly fitting the prepaid forward ($718.395) and discount factor (1.0000) across all
+21 pairs reduces the minimum uniform extra spread slack to <strong>$0.2150/share</strong>. Because
+the archive does not provide a dividend schedule, financing curve, or exercise premium, it cannot
+decompose this residual; American early-exercise value on deep in-the-money puts, discrete dividend
+expectations, financing carry, and sub-second asynchronous updates are plausible explanations
+consistent with the observed intervals.</p>
+</li>
+<li>
+<p><em>SOFI (Tables <a href="#tab:real-sofi-2026-12-24">1.4</a>–<a
+href="#tab:real-sofi-2027-01-15">1.5</a>):</em> 1 of 5 front pairs (strike 14) and 3 of 3 back pairs
+exclude zero-carry spot $13.085, while 0 exclude their respective ATM synthetic forwards ($13.120
+and $13.170, with $0.0000/share extra slack).</p>
+</li>
+</ul>
+<p>Report out-of-band parity intervals honestly as observed; never “repair” them silently or mistake
+a carry- or exercise-driven offset for risk-free arbitrage.</p>
 </li>
 <li>
 <p><strong>Strike monotonicity.</strong> Call prices must be nonincreasing in strike and put prices
@@ -605,29 +1076,30 @@ quoted grid.)</p>
 <p><strong>Butterfly convexity.</strong> For equally spaced strikes <span class="math inline">K_1
 &lt; K_2 &lt; K_3</span>, the long call butterfly midpoint <span class="math inline">C(K_1) -
 2C(K_2) + C(K_3)</span> must be non-negative; otherwise the implied risk-neutral density turns
-negative. Checking Table <a href="#tab:chain30">1.2</a> around <span class="math
-inline">K=100</span> gives <span class="math inline">7.75 - 2(4.80) + 2.66 = 0.81 &gt; 0</span>.</p>
+negative. Checking the equally spaced 700/710/720 calls in Table <a
+href="#tab:real-spy-2026-12-31">1.2</a> gives <span class="math inline">31.240 - 2(24.365) + 18.030
+= \$0.540 &gt; 0</span>.</p>
 </li>
 <li>
 <p><strong>Calendar monotonicity.</strong> At zero carry, a longer-dated option at the same strike
 cannot be worth less than a shorter-dated option: <span class="math inline">C(K, T_2) \ge C(K,
 T_1)</span> and <span class="math inline">T_2\sigma_2^2(K) \ge T_1\sigma_1^2(K)</span>. Even though
-Table <a href="#tab:chain60">1.3</a> quotes lower annualized IV than Table <a
-href="#tab:chain30">1.2</a>, total variance at <span class="math inline">K=100</span> increases from
-<span class="math inline">(30/365)(0.42)^2 = 0.01450</span> to <span class="math
-inline">(60/365)(0.38)^2 = 0.02374</span>, and every 60-day call mid strictly exceeds its 30-day
-counterpart.</p>
+SPY 65-day ATM vendor IV (21.84% mean) sits slightly below 36-day ATM IV (22.62% mean), ATM total
+variance rises cleanly from 0.005047 to 0.008498, and every 65-day call midpoint in Table <a
+href="#tab:real-spy-2027-01-29">1.3</a> strictly exceeds its 36-day counterpart in Table <a
+href="#tab:real-spy-2026-12-31">1.2</a> (likewise, SOFI ATM total variance rises from 0.029642 at 29
+DTE to 0.048721 at 51 DTE even as ATM IV steps from 61.08% to 59.05%).</p>
 </li>
 </ol>
 <p>When a live chain fails any of these four checks, do not patch the numbers downstream in your
-volatility solver. Stop and inspect the clocks, dividend schedule, borrow rate, and deliverable
-metadata first.</p>
+volatility solver. Stop and inspect the clocks, carry and dividend schedule, borrow rate,
+early-exercise premia, and deliverable metadata first.</p>
 <nav class="page-turns" aria-label="Chapter navigation"><a
 href="../book.html#contents"><small>Previous</small>Table of contents</a>
 <a href="cashflows.html"><small>Next</small>Executable prices and forecast cashflows</a>
 </nav>
 <div class="reader-download"><span>Complete book · Print edition</span><a class="button primary
-pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.05 MB</a>
+pdf-button" href="option-strategies-practical-guide.pdf" download>Download PDF · 1.19 MB</a>
 </div>
 </article>
 </div>
