@@ -79,6 +79,7 @@ tests/*
 !tests/test_gauss_existing_adapters.py
 !tests/test_live_session_safety.py
 !tests/test_momentum_strategy.py
+!tests/test_option_strategies.py
 !tests/fixtures/
 tests/fixtures/*
 !tests/fixtures/gauss_session_day.json

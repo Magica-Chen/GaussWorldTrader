@@ -29,6 +29,7 @@ from src.settings import get_alpaca_base_url
 from src.strategy import get_strategy_registry
 from src.ui.account_views import AccountViewsMixin
 from src.ui.analysis_views import AnalysisViewsMixin
+from src.ui.options_views import OptionsViewsMixin
 from src.ui.market_views import MarketViewsMixin
 from src.ui.trading_views import TradingViewsMixin
 from src.ui.ui_components import UIComponents
@@ -60,7 +61,8 @@ def _format_raw(data):
     return data if isinstance(data, dict | list | str | int | float) else repr(data)
 
 
-class Dashboard(MarketViewsMixin, AccountViewsMixin, TradingViewsMixin, AnalysisViewsMixin):
+class Dashboard(OptionsViewsMixin, MarketViewsMixin, AccountViewsMixin,
+                TradingViewsMixin, AnalysisViewsMixin):
     """
     Main dashboard class combining all view mixins.
 
@@ -267,7 +269,7 @@ class Dashboard(MarketViewsMixin, AccountViewsMixin, TradingViewsMixin, Analysis
             selected_tab = st.radio(
                 "Choose a section:",
                 ["🧭 Gauss Session", "📊 Market Overview", "📅 Earnings Calendar", "💼 Account Info", "🔍 Live Analysis", "👁️ Watchlist",
-                 "📈 Strategy Backtest", "⚡ Trade & Order", "📰 News & Report"],
+                 "🎯 Options Desk", "📈 Strategy Backtest", "⚡ Trade & Order", "📰 News & Report"],
                 key="main_navigation",
                 format_func=lambda label: label.split(" ", 1)[1],
                 label_visibility="collapsed"
@@ -277,17 +279,19 @@ class Dashboard(MarketViewsMixin, AccountViewsMixin, TradingViewsMixin, Analysis
                 from src.ui.four_agent_dashboard import render_gauss_session
 
                 st.caption("Service status and audited controls")
-            elif selected_tab != "📅 Earnings Calendar":
+            elif selected_tab not in {"📅 Earnings Calendar", "🎯 Options Desk"}:
                 self.initialize_modules()
                 self.render_account_tier_sidebar()
 
             st.divider()
-            if selected_tab not in {"🧭 Gauss Session", "📅 Earnings Calendar"}:
+            if selected_tab not in {"🧭 Gauss Session", "📅 Earnings Calendar", "🎯 Options Desk"}:
                 self.render_market_status_sidebar()
                 self.render_portfolio_quick_view()
 
         if selected_tab == "🧭 Gauss Session":
             render_gauss_session()
+        elif selected_tab == "🎯 Options Desk":
+            self.render_options_desk()
         elif selected_tab == "📊 Market Overview":
             self.render_market_overview_tab()
         elif selected_tab == "📅 Earnings Calendar":

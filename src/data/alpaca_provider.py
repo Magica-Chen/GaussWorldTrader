@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 import logging
 import re
 from typing import List, Dict, Any, Optional
@@ -253,7 +253,7 @@ class AlpacaDataProvider:
     
     def get_option_latest_quote(self, symbol: str, feed: str | None = None) -> Dict[str, Any]:
         """Get latest quote for an option"""
-        feed = feed or ('opra' if self.settings.session_runtime.data_profile == 'SUBSCRIBED_REALTIME' else 'indicative')
+        feed = self.options_feed if feed is None else feed
 
         request = OptionLatestQuoteRequest(
             symbol_or_symbols=symbol,
@@ -275,18 +275,39 @@ class AlpacaDataProvider:
             'feed_type': feed
         }
     
-    def get_options_chain(self, underlying_symbol: str) -> pd.DataFrame:
-        """Get options chain for an underlying symbol"""
-        feed = 'opra' if self.settings.session_runtime.data_profile == 'SUBSCRIBED_REALTIME' else 'indicative'
+    @property
+    def options_feed(self) -> str:
+        profile = self.settings.session_runtime.data_profile
+        return "opra" if profile == "SUBSCRIBED_REALTIME" else "indicative"
 
+    def get_options_chain(
+        self, underlying_symbol: str, *, expiration_gte: date | None = None,
+        expiration_lte: date | None = None, strike_gte: float | None = None,
+        strike_lte: float | None = None, option_type: str | None = None,
+        root_symbol: str | None = None,
+    ) -> pd.DataFrame:
+        """Return option snapshots within the supplied strike and expiry bounds."""
         request = OptionChainRequest(
-            underlying_symbol=underlying_symbol,
-            feed=feed
+            underlying_symbol=underlying_symbol, feed=self.options_feed, type=option_type,
+            root_symbol=root_symbol,
+            expiration_date_gte=expiration_gte, expiration_date_lte=expiration_lte,
+            strike_price_gte=strike_gte, strike_price_lte=strike_lte,
         )
+        snapshots = self.option_historical_client.get_option_chain(request)
+        frame = self._process_options_chain(snapshots)
+        if root_symbol is not None and not frame.empty:
+            frame = frame.loc[frame.underlying_symbol == root_symbol].copy()
+        frame.attrs["feed"] = self.options_feed
+        return frame
 
-        chain = self.option_historical_client.get_option_chain(request)
-        return self._process_options_chain(chain, underlying_symbol)
-    
+    def option_penny_program(self, symbol: str) -> bool:
+        """Read the price increment flag omitted by the pinned SDK's OptionContract model."""
+        contract = self.trading_client.get(f"/options/contracts/{symbol}")
+        flag = contract["ppind"]
+        if not isinstance(flag, bool):
+            raise ValueError(f"Invalid Penny Program indicator for {symbol}.")
+        return flag
+
     def get_crypto_bars(self, symbol: str, timeframe: str = '1Day',
                        start: Optional[datetime] = None,
                        end: Optional[datetime] = None,
@@ -480,7 +501,7 @@ class AlpacaDataProvider:
             "strike_price": int(strike_str) / 1000,
         }
     
-    def _process_options_chain(self, chain_response, underlying_symbol: str) -> pd.DataFrame:
+    def _process_options_chain(self, chain_response) -> pd.DataFrame:
         """Process options chain response into DataFrame"""
         data = []
 
@@ -489,18 +510,21 @@ class AlpacaDataProvider:
             if parsed is None:
                 continue
 
-            latest_quote = getattr(snapshot, "latest_quote", None) or {}
+            latest_quote = snapshot.latest_quote
             latest_trade = getattr(snapshot, "latest_trade", None)
-            greeks = getattr(snapshot, "greeks", None) or {}
+            greeks = snapshot.greeks
 
             data.append({
                 'symbol': symbol,
-                'underlying_symbol': parsed['underlying_symbol'] or underlying_symbol,
+                'underlying_symbol': parsed['underlying_symbol'],
                 'option_type': parsed['option_type'],
                 'strike_price': parsed['strike_price'],
                 'expiration_date': parsed['expiration_date'],
                 'bid_price': getattr(latest_quote, 'bid_price', None),
                 'ask_price': getattr(latest_quote, 'ask_price', None),
+                'bid_size': getattr(latest_quote, 'bid_size', None),
+                'ask_size': getattr(latest_quote, 'ask_size', None),
+                'quote_timestamp': getattr(latest_quote, 'timestamp', None),
                 'last_price': getattr(latest_trade, 'price', None),
                 'volume': None,
                 'open_interest': None,
@@ -512,7 +536,12 @@ class AlpacaDataProvider:
                 'implied_volatility': getattr(snapshot, 'implied_volatility', None),
             })
 
-        return pd.DataFrame(data)
+        frame = pd.DataFrame(data)
+        if not frame.empty:
+            numeric = ["bid_price", "ask_price", "bid_size", "ask_size", "last_price",
+                       "delta", "gamma", "theta", "vega", "rho", "implied_volatility"]
+            frame[numeric] = frame[numeric].apply(pd.to_numeric)
+        return frame
     
     def get_data_feed_info(self) -> Dict[str, Any]:
         """Get account tier and data-feed information for the UI."""

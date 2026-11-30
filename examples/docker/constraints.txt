@@ -1,0 +1,26 @@
+# Direct dependencies pinned for the paper runtime and dashboard image.
+pandas==2.3.1
+numpy==2.2.6
+requests==2.32.4
+python-dotenv==1.1.1
+alpaca-py==0.42.0
+ta-lib==0.6.5
+scipy==1.16.1
+scikit-learn==1.7.1
+vectorbt==0.28.5
+matplotlib==3.10.5
+plotly==6.3.0
+seaborn==0.13.2
+streamlit==1.54.0
+yfinance==0.2.58
+fredapi==0.5.2
+finnhub-python==2.4.24
+sqlalchemy==2.0.43
+pydantic==2.11.7
+httpx==0.28.1
+pytz==2025.2
+loguru==0.7.3
+rich==14.1.0
+typer==0.16.0
+aiohttp==3.12.15
+websockets==13.1

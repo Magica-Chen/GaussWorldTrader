@@ -173,6 +173,7 @@ class TradingOptionEngine(TradingEngine):
         qty: int = 1,
         limit_price: float | None = None,
         time_in_force: str | TimeInForce = "day",
+        *, full_response: bool = False, client_order_id: str | None = None,
     ) -> Dict[str, Any]:
         """Submit a multi-leg (MLEG) limit order."""
         if not legs:
@@ -184,6 +185,7 @@ class TradingOptionEngine(TradingEngine):
 
         order_request = LimitOrderRequest(
             order_class=OrderClass.MLEG,
+            client_order_id=client_order_id,
             qty=int(qty),
             type=OrderType.LIMIT,
             time_in_force=self._coerce_time_in_force(time_in_force),
@@ -202,7 +204,7 @@ class TradingOptionEngine(TradingEngine):
             limit_price,
         )
         self._notify_order(order_dict)
-        return order_dict
+        return order.model_dump(mode="json") if full_response else order_dict
 
     def check_expiration(self, symbol: str) -> Optional[int]:
         """Check days until expiration for an option symbol.
@@ -245,7 +247,9 @@ class TradingOptionEngine(TradingEngine):
         return order_dict
 
     def place_limit_order(self, symbol: str, qty: float, limit_price: float,
-                         side: str = 'buy', time_in_force: str = 'day') -> Dict[str, Any]:
+                         side: str = 'buy', time_in_force: str = 'day',
+                         *, full_response: bool = False,
+                         client_order_id: str | None = None) -> Dict[str, Any]:
         """Place a limit order for options.
 
         Args:
@@ -263,7 +267,7 @@ class TradingOptionEngine(TradingEngine):
             qty=int(abs(qty)),
             side=OrderSide.BUY if side.lower() == 'buy' else OrderSide.SELL,
             time_in_force=TimeInForce.DAY if time_in_force == 'day' else TimeInForce.GTC,
-            limit_price=limit_price
+            limit_price=limit_price, client_order_id=client_order_id,
         )
         order = self._submit_order(order_request)
 
@@ -272,7 +276,7 @@ class TradingOptionEngine(TradingEngine):
             f"Option limit order placed: {side} {int(qty)} contracts of {symbol} at ${limit_price}"
         )
         self._notify_order(order_dict)
-        return order_dict
+        return order.model_dump(mode="json") if full_response else order_dict
 
     def buy_to_open(self, symbol: str, qty: int,
                     limit_price: float = None) -> Dict[str, Any]:
