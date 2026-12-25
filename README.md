@@ -294,6 +294,8 @@ TOML list. The one-shot scanner uses its three default strategies when its list 
 | `ALPACA_BASE_URL` | Paper/live endpoint for general account and interactive trading paths |
 | `FINNHUB_API_KEY` | Earnings calendar, company news, and supported fundamentals |
 | `FRED_API_KEY` | Economic series and scheduled release dates |
+| `ASSETFEED_API_KEY` | Optional [AssetFeed](https://assetfeed.com/market-data/api?utm_source=github&utm_medium=pr&utm_campaign=integrations&utm_content=GaussWorldTrader) daily mention counts for the `multi_agent` sentiment agent in `llm` mode |
+| `ASSETFEED_DAYS` | Days of mention counts to read: 7 (default), 3, or 14, 30, 90, 180, 365 if the key includes them |
 | `GAUSS_CONFIG` | Default session TOML path; alternatively pass `--config` |
 | `GAUSS_MODE`, `GAUSS_ENVIRONMENT` | Session execution mode and paper/live account environment |
 | `GAUSS_DATABASE_PATH` | Shared session database; default `results/gauss/session.sqlite3` |
